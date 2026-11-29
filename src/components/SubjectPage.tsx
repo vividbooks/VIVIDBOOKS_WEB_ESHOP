@@ -7,6 +7,8 @@ import { TopNav } from './TopNav';
 import { UnifiedBookCard } from './UnifiedBookCard';
 import { ImageWithFallback } from './figma/ImageWithFallback';
 import digitalSeriesImg from 'figma:asset/cf223de1d9c5d972540d939e1fb808679daac389.png';
+import { SubjectAuthorCards } from './SubjectAuthorCards';
+import { authorsForSubject } from '../data/subjectAuthors';
 import { SUBJECT_CONFIGS, type SubjectConfig } from './subjectConfigs';
 import { SEOHead, breadcrumbJsonLd, faqJsonLd } from './SEOHead';
 import { buildOgImageAlt, resolveShareImageUrl } from '../utils/ogImage';
@@ -929,6 +931,9 @@ export function SubjectPage({
                     ) : null}
                   </AnimatePresence>
                 </div>
+              ) : null}
+              {!isTestVariant ? (
+                <SubjectAuthorCards authors={authorsForSubject(subject)} className="mt-6" />
               ) : null}
             </div>
           </div>

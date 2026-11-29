@@ -7,6 +7,8 @@ import { ImageWithFallback } from './figma/ImageWithFallback';
 import { UnifiedBookCard } from './UnifiedBookCard';
 import { ProductInlineVideo } from './ProductInlineVideo';
 import { SUBJECT_CONFIGS } from './subjectConfigs';
+import { SubjectAuthorCards } from './SubjectAuthorCards';
+import { authorsForProduct } from '../data/subjectAuthors';
 import { SEOHead, productJsonLd, breadcrumbJsonLd } from './SEOHead';
 import { buildOgImageAlt, resolveShareImageUrl } from '../utils/ogImage';
 import { marketingUrl } from '../config/marketingSite';
@@ -1629,8 +1631,14 @@ export function ProductDetailPage({
               {formatTypography(product.name)}
             </h1>
 
-            {/* Authors */}
-            {product.autori && (
+            {/* Authors: karty s fotkou u známých autorů, jinak textový řádek */}
+            {authorsForProduct(product.autori, product.category).length > 0 ? (
+              <SubjectAuthorCards
+                authors={authorsForProduct(product.autori, product.category)}
+                size="sm"
+                className="mb-7"
+              />
+            ) : product.autori && (
               <div className="flex items-center gap-2 mb-6">
                 <User2 className="w-4 h-4 text-[#001161]/30 flex-shrink-0" />
                 <p className="font-['Fenomen_Sans',sans-serif] text-[15px] text-[#001161]/60">{product.autori}</p>
