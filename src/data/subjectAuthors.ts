@@ -7,6 +7,7 @@ import imgKaterinaMachovaOndrejova from '../assets/team/katerina-machova-ondrejo
 import imgKarelVojir from '../assets/team/karel-vojir.jpg';
 import imgAdamNejedly from '../assets/team/adam-nejedly.jpg';
 import imgNadaVondrova from '../assets/team/nada-vondrova.jpg';
+import imgAlexandrStropek from '../assets/team/alexandr-stropek.webp';
 
 /** Autor učebnic s fotkou pro kartu „AUTOR / AUTORKA“ na stránce předmětu a v detailu sešitu. */
 export type SubjectAuthor = {
@@ -36,6 +37,10 @@ const A = {
   rosova: { id: 'rosova', name: 'Anna Rosová', female: true, match: 'Rosov' },
   vojir: { id: 'vojir', name: 'Karel Vojíř', female: false, photo: imgKarelVojir, match: 'Vojíř' },
   nejedly: { id: 'nejedly', name: 'Adam Nejedlý', female: false, photo: imgAdamNejedly, match: 'Nejedl' },
+  cermak: { id: 'cermak', name: 'Adam Čermák', female: false, match: 'Čermák' },
+  kyjanek: { id: 'kyjanek', name: 'Lukáš Kyjánek', female: false, match: 'Kyjánek' },
+  haspl: { id: 'haspl', name: 'Filip Hašpl', female: false, match: 'Hašpl' },
+  stropek: { id: 'stropek', name: 'Alexandr Stropek', female: false, photo: imgAlexandrStropek, match: 'Stropek' },
 } satisfies Record<string, SubjectAuthor>;
 
 /**
@@ -50,6 +55,12 @@ const BY_SUBJECT: Record<string, SubjectAuthor[]> = {
   'přírodopis': [A.vojir, A.nejedly],
   prvouka: [A.krbcova, A.srailova],
   'český jazyk': [A.machova, A.rosova],
+  dějepis: [A.cermak],
+  zeměpis: [A.kyjanek],
+  vlastivěda: [A.haspl],
+  přírodověda: [A.haspl],
+  'člověk a jeho svět': [A.haspl],
+  informatika: [A.stropek],
 };
 
 const ALL: SubjectAuthor[] = Object.values(A);
