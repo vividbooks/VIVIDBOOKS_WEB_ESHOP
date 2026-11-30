@@ -69,6 +69,8 @@ interface SidebarAccordionSection {
   attentionDot?: boolean;
   /** Trvalé šedé podbarvení položky v menu */
   menuBgClass?: string;
+  /** Když je sekce rozbalovací, klik na nadpis navíc otevře tuhle stránku. */
+  headerInternal?: string;
 }
 
 function MenuAttentionDot() {
@@ -84,8 +86,12 @@ const SIDEBAR_SECTIONS: SidebarAccordionSection[] = [
   {
     title: 'Digitální učebnice',
     menuBgClass: 'bg-gray-100',
+    // Rozklikávací (Vítek 30. 11. 2026): nadpis otevře přehled a rozbalí další části aplikace.
+    headerInternal: '/aplikace',
     items: [
-      { label: 'Digitální učebnice', internal: '/aplikace' },
+      { label: 'Tvorba vlastních materiálů', internal: '/vividboard' },
+      { label: 'Moje třída', internal: '/aplikace/moje-trida' },
+      { label: 'AI asistent', internal: '/aplikace/ai-asistent' },
     ],
   },
   {
@@ -160,8 +166,18 @@ function SidebarAccordion() {
         return (
         <div key={section.title}>
           <button
-            onClick={() => toggle(section.title)}
-            className="w-full flex items-center justify-between px-3 py-[calc(0.375rem*0.85)] rounded-lg font-['Fenomen_Sans',sans-serif] text-[16px] text-[#001161] hover:bg-white border border-transparent hover:border-gray-200 transition-all cursor-pointer"
+            onClick={() => {
+              if (section.headerInternal) {
+                // Rozbalit a otevřít přehled; druhým klikem na téže stránce se sekce zase sbalí.
+                if (location.pathname !== section.headerInternal) {
+                  setOpenSections((prev) => ({ ...prev, [section.title]: true }));
+                  navigate(section.headerInternal);
+                  return;
+                }
+              }
+              toggle(section.title);
+            }}
+            className={`w-full flex items-center justify-between px-3 py-[calc(0.375rem*0.85)] rounded-lg font-['Fenomen_Sans',sans-serif] text-[16px] text-[#001161] hover:bg-white border border-transparent hover:border-gray-200 transition-all cursor-pointer ${section.menuBgClass ? `${section.menuBgClass} hover:!bg-gray-200` : ''}`}
           >
             <span>{section.title}</span>
             <ChevronDown
@@ -589,6 +605,27 @@ export default function CatalogLayout() {
                     className="w-full text-left px-3 py-[calc(0.5rem*0.85)] rounded-lg font-['Fenomen_Sans',sans-serif] text-[16px] text-[#001161] bg-gray-100 hover:bg-gray-200 border border-transparent transition-all"
                   >
                     {'Digitální učebnice'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { navigate('/vividboard'); setMobileSidebarOpen(false); }}
+                    className="w-full text-left pl-6 pr-3 py-[calc(0.5rem*0.85)] rounded-lg font-['Fenomen_Sans',sans-serif] text-[16px] text-[#001161] hover:bg-white border border-transparent hover:border-gray-200 transition-all"
+                  >
+                    {'Tvorba vlastních materiálů'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { navigate('/aplikace/moje-trida'); setMobileSidebarOpen(false); }}
+                    className="w-full text-left pl-6 pr-3 py-[calc(0.5rem*0.85)] rounded-lg font-['Fenomen_Sans',sans-serif] text-[16px] text-[#001161] hover:bg-white border border-transparent hover:border-gray-200 transition-all"
+                  >
+                    {'Moje třída'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { navigate('/aplikace/ai-asistent'); setMobileSidebarOpen(false); }}
+                    className="w-full text-left pl-6 pr-3 py-[calc(0.5rem*0.85)] rounded-lg font-['Fenomen_Sans',sans-serif] text-[16px] text-[#001161] hover:bg-white border border-transparent hover:border-gray-200 transition-all"
+                  >
+                    {'AI asistent'}
                   </button>
                   <button
                     type="button"
