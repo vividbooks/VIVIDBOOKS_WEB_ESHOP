@@ -2396,7 +2396,7 @@ export function ProductDetailPage({
   })();
   /** Pilotáž: co škola získá a rovnou přihláška — v záložce, nebo samostatně u předmětů bez záložek. */
   const pilotBlock = pilotSeries ? (
-      <div className="grid items-start gap-6 font-['Fenomen_Sans',sans-serif] text-[#001161] xl:grid-cols-[0.9fr_1.1fr] xl:gap-10">
+      <div className="grid items-start gap-6 font-['Fenomen_Sans',sans-serif] text-[#001161] lg:grid-cols-2 lg:gap-12">
         <div className="rounded-[24px] bg-[#EFEAFF] p-5 sm:p-8">
           <img src={imgPilotLetadlo} alt="" className="mb-4 h-[92px] w-[100px]" aria-hidden />
           <p className="mb-3 text-[12px] font-extrabold uppercase tracking-[0.12em] text-[#6E3BF0]">{'Pilotní školy'}</p>
@@ -2484,7 +2484,7 @@ export function ProductDetailPage({
           >
             {histGeoWebinar.coverImage ? <img src={histGeoWebinar.coverImage} alt="" className="block h-auto w-full" loading="lazy" /> : null}
           </button>
-          <div className="px-1 text-[#001161] lg:px-2">
+          <div className="text-[#001161]">
             <p className="font-['Fenomen_Sans',sans-serif] mb-3 text-[12px] font-bold uppercase tracking-[0.15em] text-[#E8942A]">
               {'Pozvánka na webinář · DVPP certifikát zdarma'}
             </p>
