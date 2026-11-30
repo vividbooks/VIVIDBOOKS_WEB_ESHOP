@@ -85,7 +85,6 @@ function MenuAttentionDot() {
 const SIDEBAR_SECTIONS: SidebarAccordionSection[] = [
   {
     title: 'Digitální učebnice',
-    menuBgClass: 'bg-gray-100',
     // Rozklikávací (Vítek 30. 11. 2026): nadpis otevře přehled a rozbalí další části aplikace.
     headerInternal: '/aplikace',
     items: [
@@ -122,7 +121,11 @@ const SIDEBAR_SECTIONS: SidebarAccordionSection[] = [
   },
 ];
 
-function SidebarAccordion() {
+/**
+ * `only` / `exclude` vyberou sekce podle názvu; `bare` vynechá horní linku a odsazení
+ * (Digitální učebnice se kreslí zvlášť hned pod 1. stupněm — Vítek 30. 11. 2026).
+ */
+function SidebarAccordion({ only, exclude, bare = false }: { only?: string[]; exclude?: string[]; bare?: boolean } = {}) {
   const navigate = useNavigate();
   const location = useLocation();
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({});
@@ -139,8 +142,8 @@ function SidebarAccordion() {
   };
 
   return (
-    <div className="mt-[calc(0.5rem*0.85)] pt-[calc(0.5rem*0.85)] border-t border-gray-200 flex flex-col gap-[calc(0.5rem*0.85)]">
-      {SIDEBAR_SECTIONS.map(section => {
+    <div className={bare ? 'flex flex-col gap-[calc(0.5rem*0.85)]' : "mt-[calc(0.5rem*0.85)] pt-[calc(0.5rem*0.85)] border-t border-gray-200 flex flex-col gap-[calc(0.5rem*0.85)]"}>
+      {SIDEBAR_SECTIONS.filter((x) => (!only || only.includes(x.title)) && !(exclude || []).includes(x.title)).map(section => {
         // Sekce s jedinou položkou → přímý odkaz bez akordeonu
         if (section.items.length === 1) {
           const item = section.items[0];
@@ -570,6 +573,38 @@ export default function CatalogLayout() {
                   </div>}
                 </div>
 
+                {/* Digitální učebnice hned pod 1. stupněm (stejně jako v bočním menu na počítači) */}
+                <div className="px-[calc(1rem*0.85)] pt-[calc(0.125rem*0.85)] flex flex-col gap-[calc(0.125rem*0.85)]">
+                  <button
+                    type="button"
+                    onClick={() => { navigate('/aplikace'); setMobileSidebarOpen(false); }}
+                    className="w-full text-left px-3 py-[calc(0.5rem*0.85)] rounded-lg font-['Fenomen_Sans',sans-serif] text-[16px] text-[#001161] hover:bg-white border border-transparent transition-all"
+                  >
+                    {'Digitální učebnice'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { navigate('/vividboard'); setMobileSidebarOpen(false); }}
+                    className="w-full text-left pl-6 pr-3 py-[calc(0.5rem*0.85)] rounded-lg font-['Fenomen_Sans',sans-serif] text-[16px] text-[#001161] hover:bg-white border border-transparent hover:border-gray-200 transition-all"
+                  >
+                    {'Tvorba vlastních materiálů'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { navigate('/aplikace/moje-trida'); setMobileSidebarOpen(false); }}
+                    className="w-full text-left pl-6 pr-3 py-[calc(0.5rem*0.85)] rounded-lg font-['Fenomen_Sans',sans-serif] text-[16px] text-[#001161] hover:bg-white border border-transparent hover:border-gray-200 transition-all"
+                  >
+                    {'Moje třída'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { navigate('/aplikace/ai-asistent'); setMobileSidebarOpen(false); }}
+                    className="w-full text-left pl-6 pr-3 py-[calc(0.5rem*0.85)] rounded-lg font-['Fenomen_Sans',sans-serif] text-[16px] text-[#001161] hover:bg-white border border-transparent hover:border-gray-200 transition-all"
+                  >
+                    {'AI asistent'}
+                  </button>
+                </div>
+
                 <div className="px-[calc(1rem*0.85)] pt-[calc(0.125rem*0.85)] pb-[calc(0.55rem*0.85)]">
                   <div className="flex gap-8">
                     <button
@@ -599,34 +634,6 @@ export default function CatalogLayout() {
 
                 {/* Other nav */}
                 <div className="px-[calc(1rem*0.85)] pt-[calc(0.35rem*0.85)] pb-[calc(1rem*0.85)] border-t border-gray-200 mt-[calc(0.65rem*0.85)] flex flex-col gap-[calc(0.125rem*0.85)]">
-                  <button
-                    type="button"
-                    onClick={() => { navigate('/aplikace'); setMobileSidebarOpen(false); }}
-                    className="w-full text-left px-3 py-[calc(0.5rem*0.85)] rounded-lg font-['Fenomen_Sans',sans-serif] text-[16px] text-[#001161] bg-gray-100 hover:bg-gray-200 border border-transparent transition-all"
-                  >
-                    {'Digitální učebnice'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => { navigate('/vividboard'); setMobileSidebarOpen(false); }}
-                    className="w-full text-left pl-6 pr-3 py-[calc(0.5rem*0.85)] rounded-lg font-['Fenomen_Sans',sans-serif] text-[16px] text-[#001161] hover:bg-white border border-transparent hover:border-gray-200 transition-all"
-                  >
-                    {'Tvorba vlastních materiálů'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => { navigate('/aplikace/moje-trida'); setMobileSidebarOpen(false); }}
-                    className="w-full text-left pl-6 pr-3 py-[calc(0.5rem*0.85)] rounded-lg font-['Fenomen_Sans',sans-serif] text-[16px] text-[#001161] hover:bg-white border border-transparent hover:border-gray-200 transition-all"
-                  >
-                    {'Moje třída'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => { navigate('/aplikace/ai-asistent'); setMobileSidebarOpen(false); }}
-                    className="w-full text-left pl-6 pr-3 py-[calc(0.5rem*0.85)] rounded-lg font-['Fenomen_Sans',sans-serif] text-[16px] text-[#001161] hover:bg-white border border-transparent hover:border-gray-200 transition-all"
-                  >
-                    {'AI asistent'}
-                  </button>
                   <button
                     type="button"
                     onClick={() => { navigate('/nove-rvp'); setMobileSidebarOpen(false); }}
@@ -889,6 +896,9 @@ export default function CatalogLayout() {
                         {testExtraButtons(1, "w-full text-left px-3 py-[calc(0.375rem*0.85)] rounded-lg font-['Fenomen_Sans',sans-serif] text-[16px] transition-all cursor-pointer text-[#001161] hover:bg-white border border-transparent hover:border-gray-200")}
                       </div>}
                     </div>
+
+                    {/* Digitální učebnice hned pod 1. stupněm */}
+                    <SidebarAccordion only={['Digitální učebnice']} bare />
                   </div>
 
                   <div className="mt-[calc(0.375rem*0.85)] mb-5 flex gap-8">
@@ -917,7 +927,7 @@ export default function CatalogLayout() {
                   </div>
 
                   {/* Accordion nav sections */}
-                  <SidebarAccordion />
+                  <SidebarAccordion exclude={['Digitální učebnice']} />
                 </>
               )}
             </div>
