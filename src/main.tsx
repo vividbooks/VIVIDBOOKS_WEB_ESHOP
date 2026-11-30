@@ -8,7 +8,10 @@ import { installAdminWriteAuth } from './lib/installAdminWriteAuth';
 import { isVividbooksRemovableCacheKey } from './utils/vividbooksLocalStoragePreserve';
 import { captureMarketingTouchpoint } from './utils/marketingTouchpoints';
 import { installCzechNbsp } from './utils/installCzechNbsp';
+import { installPreviewApiProxy } from './utils/installPreviewApiProxy';
 
+// Náhled na *.vercel.app: API přes stejný původ (CORS) — musí být před prvním fetchem.
+installPreviewApiProxy();
 syncGoogleConsentFromStorage();
 installChunkLoadRecovery();
 installAdminWriteAuth();

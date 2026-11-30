@@ -35,6 +35,10 @@
       "destination": "https://iekkundgizzdbmkzatdl.supabase.co/functions/v1/make-server-93a20b6f/marketing-feed/meta.csv"
     },
     {
+      "source": "/api/app/:path*",
+      "destination": "https://qypiuvqglsmxdsnyazih.supabase.co/functions/v1/api/:path*"
+    },
+    {
       "source": "/api/edge/:path*",
       "destination": "https://iekkundgizzdbmkzatdl.supabase.co/functions/v1/:path*"
     },
