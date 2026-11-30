@@ -1450,22 +1450,30 @@ async function reconcileMissingWonWebhooks(sql: ReturnType<typeof postgres>, ori
   if (!cutoff || !apiToken || !webhookSecret) return;
 
   const candidates = await sql<WonCandidate[]>`
-    select o.id, o.pipedrive_deal_id
-    from public.orders o
-    where o.created_at >= ${cutoff}::timestamptz
-      and o.created_at < now() - interval '5 minutes'
-      and o.status = 'pending_payment'
-      and o.source in ('eshop', 'distributor')
-      and o.pipedrive_deal_id ~ '^[0-9]+$'
-      and o.basecom_order_id is null
-      and mod(abs(hashtextextended(o.id::text, 0) % 60), 60) =
-          mod(floor(extract(epoch from now()) / 60)::bigint, 60)
-      and not exists (
-        select 1 from public.export_queue q
-        where q.order_id = o.id and q.service = 'basecom'
-          and q.status in ('pending', 'processing', 'done')
-      )
-    order by o.created_at asc
+    with eligible as (
+      select o.id, o.pipedrive_deal_id, o.created_at
+      from public.orders o
+      where o.created_at >= ${cutoff}::timestamptz
+        and o.created_at < now() - interval '5 minutes'
+        and o.status in ('pending_payment', 'processing')
+        and o.source in ('eshop', 'distributor')
+        and o.pipedrive_deal_id ~ '^[0-9]+$'
+        and o.basecom_order_id is null
+        and mod(abs(hashtextextended(o.id::text, 0) % 60), 60) =
+            mod(floor(extract(epoch from now()) / 60)::bigint, 60)
+        and not exists (
+          select 1 from public.export_queue q
+          where q.order_id = o.id and q.service = 'basecom'
+            and q.status in ('pending', 'processing', 'done')
+        )
+    ), numbered as (
+      select id, pipedrive_deal_id,
+        row_number() over (order by created_at, id) - 1 as pos,
+        count(*) over () as n
+      from eligible
+    )
+    select id, pipedrive_deal_id from numbered
+    order by mod(pos + floor(extract(epoch from now()) / 3600)::bigint * 30, n)
     limit 30
   `;
   if (!candidates.length) return;

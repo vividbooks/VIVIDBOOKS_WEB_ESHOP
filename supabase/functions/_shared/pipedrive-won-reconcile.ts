@@ -1,3 +1,10 @@
+export function rotatedWonPosition(position: number, count: number, hour: number): number {
+  if (!Number.isInteger(position) || !Number.isInteger(count) || count <= 0 || position < 0 || position >= count) {
+    throw new Error('Invalid cohort position');
+  }
+  return (position + (hour % count) * 30) % count;
+}
+
 export type WonCandidate = { id: string; pipedrive_deal_id: string };
 
 /** Only an explicit won status from the current Pipedrive deal can authorize replay.

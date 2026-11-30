@@ -19,7 +19,7 @@ Deno.test('scheduled scan remains opt-in, verifies won before replay and exclude
   const start = exporter.indexOf('async function reconcileMissingWonWebhooks');
   const end = exporter.indexOf('Deno.serve(', start);
   const block = exporter.slice(start, end);
-  for (const required of ['PIPEDRIVE_INBOUND_RECONCILE_SINCE', 'if (!cutoff || !apiToken || !webhookSecret) return', "status in ('pending', 'processing', 'done')", 'reconcileWonCandidates(', 'pipedrive-inbound-deal']) {
+  for (const required of ['PIPEDRIVE_INBOUND_RECONCILE_SINCE', 'if (!cutoff || !apiToken || !webhookSecret) return', "o.status in ('pending_payment', 'processing')", "q.status in ('pending', 'processing', 'done')", 'row_number() over', 'count(*) over', 'order by mod(pos + floor(extract(epoch from now()) / 3600)::bigint * 30, n)', 'reconcileWonCandidates(', 'pipedrive-inbound-deal']) {
     if (!block.includes(required)) throw new Error(`Reconcile guard missing: ${required}`);
   }
 });

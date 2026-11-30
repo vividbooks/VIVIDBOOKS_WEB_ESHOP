@@ -1,4 +1,4 @@
-import { reconcileWonCandidates, reconciliationCutoff } from './pipedrive-won-reconcile.ts';
+import { reconcileWonCandidates, reconciliationCutoff, rotatedWonPosition } from './pipedrive-won-reconcile.ts';
 
 function assertEqual(actual: unknown, expected: unknown) {
   if (JSON.stringify(actual) !== JSON.stringify(expected)) {
@@ -11,6 +11,20 @@ Deno.test('no historical replay without an explicit valid UTC cutoff', () => {
   assertEqual(reconciliationCutoff('2026-11-31T00:00:00Z'), null);
   assertEqual(reconciliationCutoff('2026-12-01T00:00:00+01:00'), null);
   assertEqual(reconciliationCutoff('2026-12-01T00:00:00Z'), '2026-12-01T00:00:00.000Z');
+});
+
+Deno.test('more than 30 open deals cannot starve a won candidate in the next cohort page', () => {
+  const count = 61;
+  const firstHour = Math.floor(Date.now() / 3600000);
+  const visited = new Set<number>();
+  for (let hour = firstHour; hour < firstHour + count; hour++) {
+    const page = Array.from({ length: count }, (_, pos) => ({
+      pos, rank: rotatedWonPosition(pos, count, hour),
+    })).sort((a, b) => a.rank - b.rank).slice(0, 30);
+    for (const row of page) visited.add(row.pos);
+    if (visited.size === count) break;
+  }
+  assertEqual(visited.size, count);
 });
 
 Deno.test('won reconciliation replays only verified won, retries failures on the next scan', async () => {
