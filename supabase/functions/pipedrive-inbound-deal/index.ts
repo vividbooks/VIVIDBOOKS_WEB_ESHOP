@@ -25,9 +25,9 @@ import { trimCompanyNameForBase } from '../_shared/base-company-name.ts';
  *      upravit. Najdeme původní objednávku přes `order_number`, **přepíšeme `order_items` podle
  *      dealu** (původní `shipping_method`, `payment_status`, `status` i `paid_at` zachováme —
  *      platba převodem ještě nemusí být na účtě, webhook je jen signál pro Base re-export)
- *      a **vždy** zařadíme Base export: pokud máme `basecom_order_id` →
- *      `setOrderStatus` (stav z `BASECOM_ORDER_STATUS_ID_PIPEDRIVE_INBOUND`, fallback
- *      `BASECOM_ORDER_STATUS_ID`); jinak `addOrder` s plným payloadem.
+ *      a zařadíme Base export jen při chybějícím `pending`/`processing`/`done` záznamu:
+ *      pokud máme `basecom_order_id` → `setOrderStatus` (bez stavového ID chyba,
+ *      nikdy druhý `addOrder`); jinak `addOrder` s plným payloadem.
  *
  *      Podvarianta B pro **distributorskou objednávku** (`orders.source='distributor'`,
  *      pipeline 8 „Channel Partners"): objednávka se zakládá na neveřejné stránce bez dopravy
