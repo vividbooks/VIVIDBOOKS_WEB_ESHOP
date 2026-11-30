@@ -122,6 +122,14 @@ const SIDEBAR_SECTIONS: SidebarAccordionSection[] = [
 ];
 
 /**
+ * Stromová struktura podpoložek menu (Vítek 30. 11. 2026): svislá čára s odbočkou ke každé položce,
+ * u poslední položky čára končí u odbočky. Rodič musí mít odsazení `pl-6`.
+ */
+const TREE_ITEM =
+  "relative before:content-[''] before:absolute before:-left-3 before:top-0 before:h-full before:w-px before:bg-[#001161]/20 last:before:h-1/2 " +
+  "after:content-[''] after:absolute after:-left-3 after:top-1/2 after:h-px after:w-2.5 after:bg-[#001161]/20";
+
+/**
  * `only` / `exclude` vyberou sekce podle názvu; `bare` vynechá horní linku a odsazení
  * (Digitální učebnice se kreslí zvlášť hned pod 1. stupněm — Vítek 30. 11. 2026).
  */
@@ -199,7 +207,7 @@ function SidebarAccordion({ only, exclude, bare = false }: { only?: string[]; ex
                 transition={{ duration: 0.2, ease: 'easeInOut' }}
                 className="overflow-hidden"
               >
-                <div className="flex flex-col pl-3 pr-1 pb-[calc(0.25rem*0.85)]">
+                <div className="flex flex-col pl-6 pr-1 pb-[calc(0.25rem*0.85)]">
                   {section.items.map(item => (
                     !item.href && !item.internal ? (
                       <span
@@ -212,7 +220,7 @@ function SidebarAccordion({ only, exclude, bare = false }: { only?: string[]; ex
                     <button
                       key={item.label}
                       onClick={() => handleItem(item)}
-                      className="w-full text-left px-3 py-[calc(0.375rem*0.85)] rounded-lg font-['Fenomen_Sans',sans-serif] text-[16px] text-[#001161] hover:bg-white border border-transparent hover:border-gray-200 transition-all cursor-pointer"
+                      className={`w-full text-left px-3 py-[calc(0.375rem*0.85)] rounded-lg font-['Fenomen_Sans',sans-serif] text-[16px] text-[#001161] hover:bg-white border border-transparent hover:border-gray-200 transition-all cursor-pointer ${TREE_ITEM}`}
                     >
                       {item.label}
                     </button>
@@ -849,7 +857,7 @@ export default function CatalogLayout() {
                     {/* 2. stupeň */}
                     <div className="flex flex-col gap-[calc(0.125rem*0.85)]">
                       {stupenHeading(2, "text-[#001161]/50 font-['Fenomen_Sans',sans-serif] text-[14px] font-bold uppercase tracking-wider px-2 mb-[calc(0.125rem*0.85)]")}
-                      {showStupen(2) && <div className={`flex flex-col ${collapsibleStupne ? 'pl-3' : ''}`}>
+                      {showStupen(2) && <div className={`flex flex-col ${collapsibleStupne ? 'pl-6' : ''}`}>
                         {(groupingMode === 'subject' ? secondGradeSubjects : secondGradeLevels).map(item => {
                           const id    = item.replace(/\s+/g, '-').toLowerCase();
                           const label = menuLabel(item);
@@ -859,7 +867,7 @@ export default function CatalogLayout() {
                             <button
                               key={item}
                               onClick={() => navigate(`${subjectBase}/${slug}`)}
-                              className={`w-full text-left px-3 py-[calc(0.375rem*0.85)] rounded-lg font-['Fenomen_Sans',sans-serif] text-[16px] transition-all cursor-pointer ${
+                              className={`w-full text-left px-3 py-[calc(0.375rem*0.85)] rounded-lg font-['Fenomen_Sans',sans-serif] text-[16px] transition-all cursor-pointer ${collapsibleStupne ? TREE_ITEM : ''} ${
                                 isActive ? 'bg-[#c8d7f7] text-[#001161]' : 'text-[#001161] hover:bg-white border border-transparent hover:border-gray-200'
                               }`}
                             >
@@ -867,14 +875,14 @@ export default function CatalogLayout() {
                             </button>
                           );
                         })}
-                        {testExtraButtons(2, "w-full text-left px-3 py-[calc(0.375rem*0.85)] rounded-lg font-['Fenomen_Sans',sans-serif] text-[16px] transition-all cursor-pointer text-[#001161] hover:bg-white border border-transparent hover:border-gray-200")}
+                        {testExtraButtons(2, "w-full text-left px-3 py-[calc(0.375rem*0.85)] rounded-lg font-['Fenomen_Sans',sans-serif] text-[16px] transition-all cursor-pointer text-[#001161] hover:bg-white border border-transparent hover:border-gray-200" + (collapsibleStupne ? ` ${TREE_ITEM}` : ""))}
                       </div>}
                     </div>
 
                     {/* 1. stupeň */}
                     <div className="flex flex-col gap-[calc(0.125rem*0.85)]">
                       {stupenHeading(1, "text-[#001161]/50 font-['Fenomen_Sans',sans-serif] text-[14px] font-bold uppercase tracking-wider px-2 mb-[calc(0.125rem*0.85)]")}
-                      {showStupen(1) && <div className={`flex flex-col ${collapsibleStupne ? 'pl-3' : ''}`}>
+                      {showStupen(1) && <div className={`flex flex-col ${collapsibleStupne ? 'pl-6' : ''}`}>
                         {(groupingMode === 'subject' ? firstGradeSubjects : firstGradeLevels).map(item => {
                           // Prvouka je v katalogu v sekci „Člověk a jeho svět“.
                           const id    = catalogGroupOf(item).replace(/\s+/g, '-').toLowerCase();
@@ -885,7 +893,7 @@ export default function CatalogLayout() {
                             <button
                               key={item}
                               onClick={() => navigate(`${subjectBase}/${slug}`)}
-                              className={`w-full text-left px-3 py-[calc(0.375rem*0.85)] rounded-lg font-['Fenomen_Sans',sans-serif] text-[16px] transition-all cursor-pointer ${
+                              className={`w-full text-left px-3 py-[calc(0.375rem*0.85)] rounded-lg font-['Fenomen_Sans',sans-serif] text-[16px] transition-all cursor-pointer ${collapsibleStupne ? TREE_ITEM : ''} ${
                                 isActive ? 'bg-[#c8d7f7] text-[#001161]' : 'text-[#001161] hover:bg-white border border-transparent hover:border-gray-200'
                               }`}
                             >
@@ -893,7 +901,7 @@ export default function CatalogLayout() {
                             </button>
                           );
                         })}
-                        {testExtraButtons(1, "w-full text-left px-3 py-[calc(0.375rem*0.85)] rounded-lg font-['Fenomen_Sans',sans-serif] text-[16px] transition-all cursor-pointer text-[#001161] hover:bg-white border border-transparent hover:border-gray-200")}
+                        {testExtraButtons(1, "w-full text-left px-3 py-[calc(0.375rem*0.85)] rounded-lg font-['Fenomen_Sans',sans-serif] text-[16px] transition-all cursor-pointer text-[#001161] hover:bg-white border border-transparent hover:border-gray-200" + (collapsibleStupne ? ` ${TREE_ITEM}` : ""))}
                       </div>}
                     </div>
 
