@@ -13,6 +13,7 @@ import { prepareBasecomContact } from '../_shared/basecom-contact-check.ts';
 import { trimCompanyNameForBase } from '../_shared/base-company-name.ts';
 import { enrichCzechAddressParts, normalizeCzechZip } from '../_shared/czech-address-enrichment.ts';
 import { hasSeparateDeliveryAddress } from '../_shared/checkout-delivery-address.ts';
+import { reconcileWonCandidates, reconciliationCutoff, type WonCandidate } from '../_shared/pipedrive-won-reconcile.ts';
 
 type ExportQueueRow = {
   id: string;
@@ -1438,6 +1439,59 @@ async function handleIdokladExport(sql: postgres.Sql, orderId: string) {
   };
 }
 
+/* Every minute the existing cron checks one of 60 stable cohorts. A DB outage cannot
+ * consume this retry: the next hour scans the cohort again. Only orders created after
+ * an explicit deployment cutoff are eligible; historical incidents require manual approval.
+ * The inbound handler/queue remain the sole writers (no direct BaseLinker call here). */
+async function reconcileMissingWonWebhooks(sql: ReturnType<typeof postgres>, origin: string) {
+  const cutoff = reconciliationCutoff(Deno.env.get('PIPEDRIVE_INBOUND_RECONCILE_SINCE'));
+  const apiToken = Deno.env.get('PIPEDRIVE_API_TOKEN')?.trim();
+  const webhookSecret = Deno.env.get('PIPEDRIVE_INBOUND_WEBHOOK_SECRET')?.trim();
+  if (!cutoff || !apiToken || !webhookSecret) return;
+
+  const candidates = await sql<WonCandidate[]>`
+    select o.id, o.pipedrive_deal_id
+    from public.orders o
+    where o.created_at >= ${cutoff}::timestamptz
+      and o.created_at < now() - interval '5 minutes'
+      and o.status = 'pending_payment'
+      and o.source in ('eshop', 'distributor')
+      and o.pipedrive_deal_id ~ '^[0-9]+$'
+      and o.basecom_order_id is null
+      and mod(abs(hashtextextended(o.id::text, 0) % 60), 60) =
+          mod(floor(extract(epoch from now()) / 60)::bigint, 60)
+      and not exists (
+        select 1 from public.export_queue q
+        where q.order_id = o.id and q.service = 'basecom'
+          and q.status in ('pending', 'processing', 'done')
+      )
+    order by o.created_at asc
+    limit 30
+  `;
+  if (!candidates.length) return;
+  const summary = await reconcileWonCandidates(candidates, async (dealId) => {
+    const url = new URL(`https://api.pipedrive.com/v1/deals/${dealId}`);
+    url.searchParams.set('api_token', apiToken);
+    const res = await fetch(url, { signal: AbortSignal.timeout(10000) });
+    if (!res.ok) throw new Error(`Pipedrive HTTP ${res.status}`);
+    const body = await res.json();
+    if (body?.success !== true || !body?.data) throw new Error('Pipedrive deal unavailable');
+    return String(body.data.status ?? '');
+  }, async (dealId) => {
+    const url = new URL(`${origin}/functions/v1/pipedrive-inbound-deal`);
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-pipedrive-inbound-token': webhookSecret },
+      body: JSON.stringify({ deal_id: Number(dealId) }),
+      signal: AbortSignal.timeout(20000),
+    });
+    if (!response.ok) throw new Error(`Inbound HTTP ${response.status}`);
+    const body = await response.json();
+    if (body?.success !== true) throw new Error(`Inbound did not queue order: ${String(body?.reason || body?.error || 'unknown')}`);
+  });
+  console.log('[pipedrive-won-reconcile]', JSON.stringify(summary));
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders(req.headers.get('origin')) });
@@ -1481,6 +1535,12 @@ Deno.serve(async (req) => {
       `;
     } catch (recoveryErr) {
       console.warn('[process-export-queue] stuck-processing recovery:', recoveryErr);
+    }
+
+    try {
+      await reconcileMissingWonWebhooks(sql, (Deno.env.get('SUPABASE_URL') || new URL(req.url).origin).replace(/\/$/, ''));
+    } catch (reconcileErr) {
+      console.error('[process-export-queue] won reconciliation deferred:', reconcileErr);
     }
 
     const queueItems = await sql<ExportQueueRow[]>`
