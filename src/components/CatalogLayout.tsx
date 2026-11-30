@@ -126,8 +126,10 @@ const SIDEBAR_SECTIONS: SidebarAccordionSection[] = [
  * u poslední položky čára končí u odbočky. Rodič musí mít odsazení `pl-6`.
  */
 const TREE_ITEM =
-  "relative before:content-[''] before:absolute before:-left-3 before:top-0 before:h-full before:w-px before:bg-[#001161]/20 last:before:h-1/2 " +
-  "after:content-[''] after:absolute after:-left-3 after:top-1/2 after:h-px after:w-2.5 after:bg-[#001161]/20";
+  // Plná barva (bez průhlednosti), ať se čáry v místě křížení neztmavují; svislá čára přesahuje o 1 px
+  // nahoru i dolů přes průhledný rámeček tlačítka, takže mezi položkami nevzniká mezera.
+  "relative before:content-[''] before:absolute before:-left-3 before:-top-px before:h-[calc(100%+2px)] before:w-px before:bg-[#c9cde0] last:before:h-[calc(50%+2px)] " +
+  "after:content-[''] after:absolute after:-left-3 after:top-1/2 after:h-px after:w-2.5 after:bg-[#c9cde0]";
 
 /**
  * `only` / `exclude` vyberou sekce podle názvu; `bare` vynechá horní linku a odsazení
