@@ -870,7 +870,7 @@ export default function CatalogLayout() {
                               key={item}
                               onClick={() => navigate(`${subjectBase}/${slug}`)}
                               className={`w-full text-left px-3 py-[calc(0.375rem*0.85)] rounded-lg font-['Fenomen_Sans',sans-serif] text-[16px] transition-all cursor-pointer ${collapsibleStupne ? TREE_ITEM : ''} ${
-                                isActive ? 'bg-[#c8d7f7] text-[#001161]' : 'text-[#001161] hover:bg-white border border-transparent hover:border-gray-200'
+                                isActive ? 'bg-[#c8d7f7] text-[#001161] border border-transparent' : 'text-[#001161] hover:bg-white border border-transparent hover:border-gray-200'
                               }`}
                             >
                               {label}
@@ -896,7 +896,7 @@ export default function CatalogLayout() {
                               key={item}
                               onClick={() => navigate(`${subjectBase}/${slug}`)}
                               className={`w-full text-left px-3 py-[calc(0.375rem*0.85)] rounded-lg font-['Fenomen_Sans',sans-serif] text-[16px] transition-all cursor-pointer ${collapsibleStupne ? TREE_ITEM : ''} ${
-                                isActive ? 'bg-[#c8d7f7] text-[#001161]' : 'text-[#001161] hover:bg-white border border-transparent hover:border-gray-200'
+                                isActive ? 'bg-[#c8d7f7] text-[#001161] border border-transparent' : 'text-[#001161] hover:bg-white border border-transparent hover:border-gray-200'
                               }`}
                             >
                               {label}
