@@ -1,0 +1,55 @@
+{
+  "popis": "Matematické minihry 1. stupně — Rozřaď čísla, tři správné odpovědi (pro web: interaktivní matematika 1. stupně)",
+  "url": "https://minihry.vividbooks.com/",
+  "out": "scripts/web-audit/out/rec/minihra-rozrad-cisla",
+  "mode": "video",
+  "maxSec": 10,
+  "viewport": [
+    1152,
+    800
+  ],
+  "steps": [
+    {
+      "wait": 1500
+    },
+    {
+      "click": "button:has-text('Hraj') >> nth=1"
+    },
+    {
+      "wait": 1500
+    },
+    {
+      "click": "text=Hrát s tímto nastavením"
+    },
+    {
+      "wait": 1500
+    },
+    {
+      "start": true
+    },
+    {
+      "wait": 1200
+    },
+    {
+      "evalClick": "@spravna-odpoved"
+    },
+    {
+      "wait": 2200
+    },
+    {
+      "evalClick": "@spravna-odpoved"
+    },
+    {
+      "wait": 2200
+    },
+    {
+      "evalClick": "@spravna-odpoved"
+    },
+    {
+      "wait": 2200
+    }
+  ],
+  "skripty": {
+    "spravna-odpoved": "(() => { const buckets = [...document.querySelectorAll('div.flex-shrink-0')].map(e => ({ e, m: (e.innerText || '').replace(/\\s+/g, '').match(/^([<=>])(\\d+)$/) })).filter(x => x.m); if (!buckets.length) return null; const n = Number(buckets[0].m[2]); const bTop = Math.min(...buckets.map(b => b.e.getBoundingClientRect().top)); const cands = [...document.querySelectorAll('div')].filter(e => { const r = e.getBoundingClientRect(); const t = (e.innerText || '').trim(); return r.top >= 0 && r.bottom <= bTop + 5 && r.width > 20 && t && t.length < 40 && !/[<>=]/.test(t); }).sort((a, b) => (a.getBoundingClientRect().width * a.getBoundingClientRect().height) - (b.getBoundingClientRect().width * b.getBoundingClientRect().height)); const card = cands.find(e => e.children.length > 0) || cands[0]; if (!card) return null; const t = card.innerText.replace(/\\s+/g, ''); let v; if (/^[\\d+\\-×x*]+$/.test(t)) v = Function('return (' + t.replace(/[×x]/g, '*') + ')')(); else v = [...new Intl.Segmenter('cs', { granularity: 'grapheme' }).segment(t)].length; const want = v < n ? '<' : v > n ? '>' : '='; const b = buckets.find(x => x.m[1] === want); const r = b.e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()"
+  }
+}

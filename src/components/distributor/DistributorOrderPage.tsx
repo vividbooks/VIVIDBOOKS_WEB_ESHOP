@@ -525,7 +525,7 @@ export function DistributorOrderPage() {
               <button
                 type="button"
                 onClick={applySeatAddress}
-                className="ml-auto rounded-full border border-[#001161]/15 px-3 py-1 text-[12px] font-bold text-[#001161] hover:bg-[#001161]/5"
+                className="ml-auto rounded-[8px] border border-[#001161]/15 px-3 py-1 text-[12px] font-bold text-[#001161] hover:bg-[#001161]/5"
               >
                 Použít adresu sídla
               </button>
@@ -599,7 +599,7 @@ export function DistributorOrderPage() {
             <Package className="size-4" />
             Produkty
             {totalPieces > 0 && (
-              <span className="rounded-full bg-[#001161]/10 px-2 py-0.5 text-[12px] font-bold text-[#001161]">
+              <span className="rounded-[8px] bg-[#001161]/10 px-2 py-0.5 text-[12px] font-bold text-[#001161]">
                 {`${totalPieces} ks`}
               </span>
             )}
@@ -650,7 +650,7 @@ export function DistributorOrderPage() {
                       <span className="text-[14px] font-bold text-[#001161]">{category}</span>
                       <span className="text-[12px] text-[#001161]/40">{`${items.length}`}</span>
                       {pieces > 0 && (
-                        <span className="ml-auto rounded-full bg-[#001161]/10 px-2 py-0.5 text-[12px] font-bold text-[#001161]">
+                        <span className="ml-auto rounded-[8px] bg-[#001161]/10 px-2 py-0.5 text-[12px] font-bold text-[#001161]">
                           {`${pieces} ks`}
                         </span>
                       )}

@@ -6,8 +6,9 @@ import { ChunkLoadErrorFallback } from './components/ChunkLoadErrorFallback';
 import { RouteErrorBoundary } from './components/RouteErrorBoundary';
 import { RouteHydrateFallback } from './components/RouteHydrateFallback';
 import Root from './components/Root';
-import { TEST_HOMEPAGE_PATH } from './config/testHomepage';
+import { NEW_HOMEPAGE_AT_ROOT, TEST_HOMEPAGE_PATH } from './config/testHomepage';
 import { RELEASE_PLAN_PATH } from './config/releasePlan';
+import { PILOT_PROGRAM_PATH } from './config/pilotProgram';
 import { CAREER_PREVIEW_PATH, CAREER_PUBLIC, CAREER_PUBLIC_PATH } from './config/careerPreview';
 
 /** React Router 7: u každé `lazy` routy doplnit hydrateFallbackElement. */
@@ -152,10 +153,23 @@ export const router = createBrowserRouter(
           path: RELEASE_PLAN_PATH.slice(1),
           lazy: lazyNamed(() => import('./components/ReleasePlanPage'), 'ReleasePlanPage'),
         },
+        // Neveřejná akce Pilotujte s námi (noindex, nikde neodkázaná, odesílání přihlášek vypnuté).
+        {
+          path: PILOT_PROGRAM_PATH.slice(1),
+          lazy: lazyNamed(() => import('./components/PilotProgramPage'), 'PilotProgramPage'),
+        },
         {
           lazy: lazyDefault(() => import('./components/CatalogLayout')),
           children: [
-            { index: true, lazy: lazyDefault(() => import('./components/CatalogGrid')) },
+            NEW_HOMEPAGE_AT_ROOT
+              ? {
+                  index: true,
+                  lazy: async () => {
+                    const { default: CatalogGrid } = await import('./components/CatalogGrid');
+                    return { Component: () => React.createElement(CatalogGrid, { variant: 'test' }) };
+                  },
+                }
+              : { index: true, lazy: lazyDefault(() => import('./components/CatalogGrid')) },
             // Neveřejná testovací kopie homepage (noindex, nikde neodkázaná) — změny se zapínají přes variant="test".
             {
               path: TEST_HOMEPAGE_PATH.slice(1),
@@ -174,7 +188,11 @@ export const router = createBrowserRouter(
             },
             {
               path: 'predmet/:slug',
-              lazy: lazyNamed(() => import('./components/SubjectPageRoute'), 'SubjectPageRoute'),
+              // Na localhostu je nová verze celý web → stejná stránka jako z nové HP (jinak by menu a HP vedly jinam).
+              lazy: async () => {
+                const { SubjectPageRoute } = await import('./components/SubjectPageRoute');
+                return { Component: () => React.createElement(SubjectPageRoute, { variant: NEW_HOMEPAGE_AT_ROOT ? 'test' : 'live' }) };
+              },
             },
             {
               path: 'produkt/:id',
@@ -198,6 +216,7 @@ export const router = createBrowserRouter(
               path: 'objednavka/sledovani',
               lazy: lazyNamed(() => import('./components/checkout/OrderTrackingPage'), 'OrderTrackingPage'),
             },
+            { path: 'nove-rvp', lazy: lazyNamed(() => import('./components/NoveRvpPage'), 'NoveRvpPage') },
             { path: 'webinare', lazy: lazyNamed(() => import('./components/WebinarsPage'), 'WebinarsPage') },
             {
               path: 'webinare/zaznam/:id',
@@ -254,6 +273,7 @@ export const router = createBrowserRouter(
               lazy: lazyNamed(() => import('./components/OtherProductsPage'), 'OtherProductsPage'),
             },
             { path: 'aplikace', lazy: lazyNamed(() => import('./components/AplikacePage'), 'AplikacePage') },
+            { path: 'aplikace/:funkce', lazy: lazyNamed(() => import('./components/AplikacePage'), 'ExtraFunkcePage') },
             {
               path: 'otevrit',
               lazy: lazyNamed(() => import('./components/OtevritAplikaciPage'), 'OtevritAplikaciPage'),

@@ -414,7 +414,7 @@ export function DvppVideoDetailPage() {
             {videoTopics.length > 0 && (
               <div className="flex items-center gap-2 flex-wrap justify-end">
                 {videoTopics.map(t => (
-                  <span key={t.id} className="px-3 py-1 rounded-full bg-[#001161]/6 text-[#001161]/70 text-[12px] font-bold" style={{ fontFamily: ff }}>
+                  <span key={t.id} className="px-3 py-1 rounded-[8px] bg-[#001161]/6 text-[#001161]/70 text-[12px] font-bold" style={{ fontFamily: ff }}>
                     {t.name}
                   </span>
                 ))}

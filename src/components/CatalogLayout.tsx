@@ -16,7 +16,7 @@ import { projectId, publicAnonKey } from '../utils/supabase/info';
 import { useSchoolOrderDraftMeta } from '../utils/schoolOrderDraft';
 import { subjectToSlug } from '../utils/slugify';
 import { DvppLeadMagnetPage } from './DvppLeadMagnetPage';
-import { TEST_HOMEPAGE_PATH } from '../config/testHomepage';
+import { NEW_HOMEPAGE_AT_ROOT, NEW_SUBJECT_BASE, TEST_HOMEPAGE_PATH } from '../config/testHomepage';
 
 /* ── Logo: viewBox musí pokrýt celý řádek BOOKS (y≈866); 655 ořezával půlku písmen ── */
 const VIVIDBOOKS_LOGO_VIEWBOX = '0 0 1786.62 869.93';
@@ -82,10 +82,16 @@ function MenuAttentionDot() {
 
 const SIDEBAR_SECTIONS: SidebarAccordionSection[] = [
   {
-    title: 'Nová aplikace',
+    title: 'Digitální učebnice',
     menuBgClass: 'bg-gray-100',
     items: [
-      { label: 'Nová aplikace', internal: '/aplikace' },
+      { label: 'Digitální učebnice', internal: '/aplikace' },
+    ],
+  },
+  {
+    title: 'Nové RVP',
+    items: [
+      { label: 'Nové RVP', internal: '/nove-rvp' },
     ],
   },
   {
@@ -251,9 +257,10 @@ export default function CatalogLayout() {
   /** Úvod: ostrá homepage `/` i neveřejná testovací kopie (TEST_HOMEPAGE_PATH) */
   const isHomeView = location.pathname === '/' || location.pathname === TEST_HOMEPAGE_PATH;
   /** Testovací homepage: menu s předměty jen z aplikace a rozbalovacími stupni (výchozí zabalené). */
-  const isTestHome = location.pathname === TEST_HOMEPAGE_PATH || location.pathname.startsWith(`${TEST_HOMEPAGE_PATH}/`);
+  // Na localhostu je nová verze celý web (HP, předměty, produkty) — menu musí být všude stejné.
+  const isTestHome = NEW_HOMEPAGE_AT_ROOT || location.pathname === TEST_HOMEPAGE_PATH || location.pathname.startsWith(`${TEST_HOMEPAGE_PATH}/`);
   /** Na testovací verzi vedou předměty v menu na testovací stránky předmětu. */
-  const subjectBase = isTestHome ? `${TEST_HOMEPAGE_PATH}/predmet` : '/predmet';
+  const subjectBase = isTestHome ? NEW_SUBJECT_BASE : '/predmet';
   const isSubjectActive = (item: string) => location.pathname === `${subjectBase}/${subjectToSlug(item)}`;
   const [openStupne, setOpenStupne] = useState<Set<1 | 2>>(() => new Set());
   const toggleStupen = (n: 1 | 2) =>
@@ -262,11 +269,13 @@ export default function CatalogLayout() {
       if (next.has(n)) next.delete(n); else next.add(n);
       return next;
     });
+  // Na localhostu (náhled nového menu) jsou stupně rozbalovací všude, ne jen na testovací homepage.
+  const collapsibleStupne = isTestHome || (typeof window !== 'undefined' && /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname));
   const showStupen = (n: 1 | 2) =>
-    !isTestHome || openStupne.has(n) || [...(n === 2 ? secondGradeSubjects : firstGradeSubjects), ...testExtraSubjects[n].flatMap((x) => x.subject ?? [])].some(isSubjectActive);
+    !collapsibleStupne || openStupne.has(n) || [...(n === 2 ? secondGradeSubjects : firstGradeSubjects), ...testExtraSubjects[n].flatMap((x) => x.subject ?? [])].some(isSubjectActive);
   /** Nadpis stupně: na testovací homepage rozbalovací položka jako „Novinky a blog“ (SidebarAccordion), jinak beze změny. */
   const stupenHeading = (n: 1 | 2, className: string) =>
-    isTestHome ? (
+    collapsibleStupne ? (
       <button
         type="button"
         onClick={() => toggleStupen(n)}
@@ -579,7 +588,14 @@ export default function CatalogLayout() {
                     onClick={() => { navigate('/aplikace'); setMobileSidebarOpen(false); }}
                     className="w-full text-left px-3 py-[calc(0.5rem*0.85)] rounded-lg font-['Fenomen_Sans',sans-serif] text-[16px] text-[#001161] bg-gray-100 hover:bg-gray-200 border border-transparent transition-all"
                   >
-                    {'Nová aplikace'}
+                    {'Digitální učebnice'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { navigate('/nove-rvp'); setMobileSidebarOpen(false); }}
+                    className="w-full text-left px-3 py-[calc(0.5rem*0.85)] rounded-lg font-['Fenomen_Sans',sans-serif] text-[16px] text-[#001161] hover:bg-white border border-transparent hover:border-gray-200 transition-all mt-[calc(0.25rem*0.85)]"
+                  >
+                    {'Nové RVP'}
                   </button>
                   <button
                     type="button"
@@ -785,11 +801,11 @@ export default function CatalogLayout() {
                     </p>
                   </div>
 
-                  <div className={isTestHome ? "flex flex-col gap-[calc(0.25rem*0.85)]" : "space-y-[calc(1.25rem*0.85)]"}>
+                  <div className={collapsibleStupne ? "flex flex-col gap-[calc(0.25rem*0.85)]" : "space-y-[calc(1.25rem*0.85)]"}>
                     {/* 2. stupeň */}
                     <div className="flex flex-col gap-[calc(0.125rem*0.85)]">
                       {stupenHeading(2, "text-[#001161]/50 font-['Fenomen_Sans',sans-serif] text-[14px] font-bold uppercase tracking-wider px-2 mb-[calc(0.125rem*0.85)]")}
-                      {showStupen(2) && <div className={`flex flex-col ${isTestHome ? 'pl-3' : ''}`}>
+                      {showStupen(2) && <div className={`flex flex-col ${collapsibleStupne ? 'pl-3' : ''}`}>
                         {(groupingMode === 'subject' ? secondGradeSubjects : secondGradeLevels).map(item => {
                           const id    = item.replace(/\s+/g, '-').toLowerCase();
                           const label = menuLabel(item);
@@ -814,7 +830,7 @@ export default function CatalogLayout() {
                     {/* 1. stupeň */}
                     <div className="flex flex-col gap-[calc(0.125rem*0.85)]">
                       {stupenHeading(1, "text-[#001161]/50 font-['Fenomen_Sans',sans-serif] text-[14px] font-bold uppercase tracking-wider px-2 mb-[calc(0.125rem*0.85)]")}
-                      {showStupen(1) && <div className={`flex flex-col ${isTestHome ? 'pl-3' : ''}`}>
+                      {showStupen(1) && <div className={`flex flex-col ${collapsibleStupne ? 'pl-3' : ''}`}>
                         {(groupingMode === 'subject' ? firstGradeSubjects : firstGradeLevels).map(item => {
                           // Prvouka je v katalogu v sekci „Člověk a jeho svět“.
                           const id    = catalogGroupOf(item).replace(/\s+/g, '-').toLowerCase();
@@ -895,7 +911,7 @@ export default function CatalogLayout() {
 
           {/* ── Main content area ───────────────────────────────── */}
           <main
-            className={`md:ml-[245px] md:w-[calc(100vw-245px)] min-h-screen pb-20 overflow-x-hidden ${
+            className={`md:ml-[245px] md:w-[calc(100vw-245px)] min-h-screen pb-20 overflow-x-clip ${
               isCheckoutLikeSidebar ? 'md:pt-0 md:relative md:z-[41]' : 'md:pt-14'
             }`}
        

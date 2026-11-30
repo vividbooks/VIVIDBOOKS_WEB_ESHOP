@@ -293,7 +293,7 @@ export function TopicsVoting({ compact = false, padded = true }: { compact?: boo
               onClick={() => (me ? void vote(t.id) : undefined)}
               disabled={busy === t.id || !me}
               title={me ? 'Hlasovat' : 'Hlasovat mohou přihlášení'}
-              className="inline-flex shrink-0 items-center gap-1 rounded-full border px-3 py-1.5 text-[13px] font-bold transition disabled:opacity-60"
+              className="inline-flex shrink-0 items-center gap-1 rounded-[8px] border px-3 py-1.5 text-[13px] font-bold transition disabled:opacity-60"
               style={t.myVote
                 ? { background: 'var(--dvpp-chip-active)', color: 'var(--dvpp-chip-active-ink)', borderColor: 'transparent' }
                 : { background: 'var(--dvpp-chip)', color: 'var(--dvpp-heading)', borderColor: 'var(--dvpp-line)' }}

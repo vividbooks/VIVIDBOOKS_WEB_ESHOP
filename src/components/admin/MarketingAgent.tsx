@@ -3,6 +3,7 @@ import { Send, Sparkles, Copy, Check, Trash2, RefreshCw, Plus, MessageSquare, Cl
 import { toast } from 'sonner@2.0.3';
 import { projectId, publicAnonKey } from '../../utils/supabase/info';
 import { getRequiredEdgeFunctionHeaders } from '../../lib/edgeFunctionHeaders';
+import { WebAuditPanel } from './WebAuditPanel';
 import ContentCanvas, { isCanvasWorthy, detectCanvasType, CanvasDataSource } from './ContentCanvas';
 import {
   EMAIL_BUILDER_AI_TIER_KEY,
@@ -561,6 +562,8 @@ export default function MarketingAgent({ model: _ignored }: { model?: string }) 
             Nový chat
           </button>
         </div>
+
+        <WebAuditPanel onDiscuss={(prompt) => { void sendMessage(prompt); }} />
 
         {/* Chat list */}
         <div className="flex-1 overflow-y-auto py-1">

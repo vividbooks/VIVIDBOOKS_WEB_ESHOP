@@ -889,7 +889,7 @@ export function WebinarDetailPage({ webinar }: WebinarDetailPageProps) {
                       type="button"
                       onClick={() => applySavedDvppContact(c)}
                       title={`${c.email}\n${c.schoolName}${c.ico ? ` · IČO ${c.ico}` : ''}`}
-                      className="inline-flex max-w-full items-center rounded-full border border-[#001161]/15 bg-[#f8f9fc] px-3.5 py-1.5 font-['Fenomen_Sans',sans-serif] text-[13px] font-semibold text-[#001161] transition-colors hover:border-[#5b4fd8]/45 hover:bg-[#fafaff]"
+                      className="inline-flex max-w-full items-center rounded-[8px] border border-[#001161]/15 bg-[#f8f9fc] px-3.5 py-1.5 font-['Fenomen_Sans',sans-serif] text-[13px] font-semibold text-[#001161] transition-colors hover:border-[#5b4fd8]/45 hover:bg-[#fafaff]"
                     >
                       {c.name.trim() || c.email}
                     </button>
@@ -1112,7 +1112,7 @@ export function WebinarDetailPage({ webinar }: WebinarDetailPageProps) {
             </div>
             <a
               href={`${webinarPath}/live`}
-              className="shrink-0 bg-white hover:bg-gray-100 text-red-600 font-['Fenomen_Sans',sans-serif] font-bold text-[14px] px-5 py-2.5 rounded-full transition-all hover:scale-105 no-underline"
+              className="shrink-0 bg-white hover:bg-gray-100 text-red-600 font-['Fenomen_Sans',sans-serif] font-bold text-[14px] px-5 py-2.5 rounded-[8px] transition-all hover:scale-105 no-underline"
             >
               {'Vstoupit do webináře →'}
             </a>
@@ -1151,11 +1151,11 @@ export function WebinarDetailPage({ webinar }: WebinarDetailPageProps) {
                   {webinar.title}
                 </h1>
                 <div className="flex flex-wrap gap-2">
-                  <span className="bg-white/80 text-[#001161]/70 font-['Fenomen_Sans',sans-serif] text-[12px] px-3 py-1 rounded-full border border-[#001161]/10">
+                  <span className="bg-white/80 text-[#001161]/70 font-['Fenomen_Sans',sans-serif] text-[12px] px-3 py-1 rounded-[8px] border border-[#001161]/10">
                     {lecturerLabel(webinar.lecturer, webinar.lecturerLabel)}{': '}{webinar.lecturer}
                   </span>
                   {webinar.targetAudience && (
-                    <span className="bg-white/80 text-[#001161]/70 font-['Fenomen_Sans',sans-serif] text-[12px] px-3 py-1 rounded-full border border-[#001161]/10">
+                    <span className="bg-white/80 text-[#001161]/70 font-['Fenomen_Sans',sans-serif] text-[12px] px-3 py-1 rounded-[8px] border border-[#001161]/10">
                       {webinar.targetAudience}
                     </span>
                   )}

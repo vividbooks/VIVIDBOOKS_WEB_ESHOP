@@ -1,11 +1,13 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { whatsInsideHeading } from '../utils/subjectPossessive';
 import { motion } from 'motion/react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Play } from 'lucide-react';
 import { projectId, publicAnonKey } from '../utils/supabase/info';
 import {
   COOPER_ACCESS_INTRO_HEADING_STYLE,
   COOPER_ACCESS_INTRO_MUTED_STYLE,
 } from './FyzikaAccessJourney';
+import { cleanWebflowText } from '../utils/cleanWebflowText';
 
 const SERVER = `https://${projectId}.supabase.co/functions/v1/make-server-93a20b6f`;
 const AUTH = { 'Authorization': `Bearer ${publicAnonKey}`, 'Content-Type': 'application/json' };
@@ -28,6 +30,15 @@ export type SubjectTabContentOverride = {
   /** Přepíše obrázek záložky (import z assets). */
   contentImage?: string;
   contentImageFit?: 'cover' | 'contain';
+  /** Video pod textem (místo obrázku) — s ovládáním a náhledem. */
+  contentVideo?: string;
+  contentVideoPoster?: string;
+  contentVideoLen?: string;
+  /** Smyčka prvku z Remotionu (průhledné pozadí) místo obrázku; klik pustí contentVideo. */
+  contentLoop?: string;
+  contentLoopPoster?: string;
+  /** Prvek přes celou šířku karty (vějíře s okraji do ztracena). */
+  contentLoopBleed?: boolean;
   contentHeadline?: string;
   contentRichText?: string;
   contentLinkUrl?: string;
@@ -42,6 +53,15 @@ export type SubjectExtraTab = {
   contentImage?: string;
   /** Výchozí cover — u screenshotů aplikací použij contain. */
   contentImageFit?: 'cover' | 'contain';
+  /** Video pod textem (místo obrázku) — s ovládáním a náhledem. */
+  contentVideo?: string;
+  contentVideoPoster?: string;
+  contentVideoLen?: string;
+  /** Smyčka prvku z Remotionu (průhledné pozadí) místo obrázku; klik pustí contentVideo. */
+  contentLoop?: string;
+  contentLoopPoster?: string;
+  /** Prvek přes celou šířku karty (vějíře s okraji do ztracena). */
+  contentLoopBleed?: boolean;
   bgColor?: string;
   order?: number;
   contentLinkUrl?: string;
@@ -242,6 +262,70 @@ function TabContentLink({ tab, light }: { tab: any; light: boolean }) {
   );
 }
 
+type TabMedia = { contentVideo?: string; contentVideoPoster?: string; contentVideoLen?: string; contentLoop?: string; contentLoopPoster?: string; contentLoopBleed?: boolean };
+
+/** Video pod textem — jen když funkce nemá smyčku prvku (ta je místo obrázku). */
+function TabContentVideo({ tab }: { tab: TabMedia }) {
+  if (!tab.contentVideo || tab.contentLoop) return null;
+  return (
+    <video
+      key={tab.contentVideo}
+      src={tab.contentVideo}
+      poster={tab.contentVideoPoster}
+      controls
+      playsInline
+      preload="metadata"
+      className="mt-6 block w-full rounded-[20px] bg-white"
+    />
+  );
+}
+
+/** Prvek z videa (smyčka) na místě obrázku; „Pustit video“ ho vymění za celé namluvené video. */
+function TabLoopMedia({ tab, layout }: { tab: TabMedia; layout: 'mobile' | 'desktop' }) {
+  const [full, setFull] = useState(false);
+  if (!tab.contentLoop) return null;
+  return (
+    // Desktop: prvek pod textem přes celou šířku karty, „Pustit video“ v pravém horním rohu karty (Vítek 29. 11. 2026).
+    <div className={`flex w-full items-center justify-center ${layout === 'desktop' ? `flex-1 items-end ${tab.contentLoopBleed ? '' : 'px-8 md:px-10'}` : `relative pt-5 ${tab.contentLoopBleed ? '' : 'px-5'}`}`}>
+      {full && tab.contentVideo ? (
+        <video src={tab.contentVideo} poster={tab.contentVideoPoster} controls autoPlay playsInline className="block w-full rounded-[20px] bg-[#001161]" />
+      ) : (
+        <div className={`flex w-full flex-col items-center gap-5 ${layout === 'desktop' ? '' : ''}`}>
+          {/\.(jpe?g|png|webp)$/i.test(tab.contentLoop) ? (
+            <img src={tab.contentLoop} alt="" loading="lazy" className={`block h-auto w-full rounded-[16px] object-contain ${layout === 'desktop' ? 'max-h-[400px]' : 'max-h-[240px]'}`} />
+          ) : (
+          <video
+            key={tab.contentLoop}
+            src={tab.contentLoop}
+            poster={tab.contentLoopPoster}
+            autoPlay
+            muted
+            loop
+            playsInline
+            preload="metadata"
+            className={`block h-auto w-full object-contain ${layout === 'desktop' ? 'max-h-[400px]' : 'max-h-[240px]'}`}
+          />
+          )}
+          {tab.contentVideo && (
+            <button
+              type="button"
+              onClick={() => setFull(true)}
+              className={`${layout === 'desktop' ? 'absolute right-8 top-8 md:right-10 md:top-10' : ''} group inline-flex cursor-pointer items-center gap-3 rounded-[14px] bg-[#7C3AED] py-2 pl-2 pr-5 text-[15px] font-bold text-white transition-all hover:bg-[#6D28D9] active:scale-[0.98]`}
+              style={{ fontFamily: "'Fenomen Sans', sans-serif" }}
+            >
+              <span className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-white text-[#7C3AED]">
+                <Play className="ml-0.5 h-4 w-4 fill-current" />
+              </span>
+              {'Pustit video'}
+              {tab.contentVideoLen && <span className="font-semibold text-white/75">{tab.contentVideoLen}</span>}
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 interface SubjectTabsSectionProps {
   subject: string;
   displayName: string;
@@ -413,7 +497,7 @@ export function SubjectTabsSection({
               color: light ? '#001161' : '#fff',
             }}
           >
-            {sectionHeading ?? `Co vše obsahuje naše ${displayName}?`}
+            {sectionHeading ?? whatsInsideHeading(displayName)}
           </h2>
         ) : null}
 
@@ -469,6 +553,7 @@ export function SubjectTabsSection({
             onTouchEnd={(event) => handleSwipeEnd(event.changedTouches[0]?.clientX ?? 0)}
           >
             {activeTab.contentImage && <TabContentImage tab={activeTab} layout="mobile" />}
+            <TabLoopMedia key={`loop-${activeTab.id}`} tab={activeTab} layout="mobile" />
 
             <div className="p-5">
               {activeTab.contentHeadline && (
@@ -486,11 +571,12 @@ export function SubjectTabsSection({
                     className="text-[#001161]/70 text-[14px] leading-relaxed whitespace-pre-line pb-3"
                     style={{ fontFamily: "'Fenomen Sans', sans-serif" }}
                   >
-                    {activeTab.contentRichText}
+                    {cleanWebflowText(activeTab.contentRichText)}
                   </div>
                   <TabContentLink tab={activeTab} light={light} />
                 </>
               )}
+              <TabContentVideo tab={activeTab} />
             </div>
           </motion.div>
         )}
@@ -527,7 +613,7 @@ export function SubjectTabsSection({
                 color: light ? '#001161' : '#fff',
               }}
             >
-              {sectionHeading ?? `Co vše obsahuje naše ${displayName}?`}
+              {sectionHeading ?? whatsInsideHeading(displayName)}
             </h2>
           ) : null}
           <nav className="flex flex-row flex-wrap gap-1.5 lg:flex-col lg:flex-nowrap lg:gap-0.5">
@@ -554,8 +640,8 @@ export function SubjectTabsSection({
         {activeTab && (
           <motion.div
             key={activeTab.id}
-            className="flex w-full min-w-0 flex-1 flex-col self-stretch overflow-hidden rounded-[32px] md:flex-row"
-            style={{ background: cardBg, minHeight: activeTab.contentImage ? '450px' : undefined }}
+            className={`relative flex w-full min-w-0 flex-1 flex-col self-stretch overflow-hidden rounded-[32px] ${activeTab.contentLoop ? '' : 'md:flex-row'}`}
+            style={{ background: cardBg, minHeight: activeTab.contentImage || activeTab.contentLoop ? '450px' : undefined }}
             initial={{ opacity: 0, x: 16 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.3 }}
@@ -563,7 +649,7 @@ export function SubjectTabsSection({
             {/* Text — levá polovina, nebo celá šířka bez obrázku */}
             <div
               className={`flex w-full shrink-0 flex-col overflow-y-auto p-8 md:min-w-0 md:p-10 ${
-                activeTab.contentImage ? 'md:w-1/2' : 'flex-1'
+                activeTab.contentLoop ? 'md:pr-[260px]' : activeTab.contentImage ? 'md:w-1/2' : 'flex-1'
               }`}
             >
               {activeTab.contentHeadline && (
@@ -579,14 +665,16 @@ export function SubjectTabsSection({
                   className="text-[#001161]/70 text-[15px] leading-relaxed whitespace-pre-line"
                   style={{ fontFamily: "'Fenomen Sans', sans-serif" }}
                 >
-                  {activeTab.contentRichText}
+                  {cleanWebflowText(activeTab.contentRichText)}
                 </div>
               )}
               <TabContentLink tab={activeTab} light={light} />
+              <TabContentVideo tab={activeTab} />
             </div>
 
             {/* Obrázek — pravá polovina */}
             {activeTab.contentImage && <TabContentImage tab={activeTab} layout="desktop" />}
+            <TabLoopMedia key={`loop-${activeTab.id}`} tab={activeTab} layout="desktop" />
           </motion.div>
         )}
       </div>

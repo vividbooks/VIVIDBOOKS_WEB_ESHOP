@@ -79,7 +79,7 @@ function Badge({ children, tone = 'violet' }: { children: React.ReactNode; tone?
   };
 
   return (
-    <span className={`inline-flex rounded-full px-3 py-1 text-[12px] font-bold uppercase tracking-[0.14em] ${tones[tone]}`} style={{ fontFamily: FF }}>
+    <span className={`inline-flex rounded-[8px] px-3 py-1 text-[12px] font-bold uppercase tracking-[0.14em] ${tones[tone]}`} style={{ fontFamily: FF }}>
       {children}
     </span>
   );

@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
+import { displayProductName } from '../utils/productDisplayName';
 import { publicAnonKey } from '../utils/supabase/info';
 import { edgeFunctionBase } from '../utils/edgeFunctionBase';
 import { promotionCardBadgeTextsForProduct, type ProductBundleRecord } from '../utils/bundlePricing';
@@ -47,6 +48,10 @@ export function ProductsProvider({ children }: { children: ReactNode }) {
         setProducts(
           data.products.map((p: any) => {
             const next = applyAllDigitalBundleStripe(p);
+            const shownName = displayProductName(next);
+            if (shownName && shownName !== next.name) next.name = shownName;
+            // Digitální učebnice dějepisu a zeměpisu zatím schované (Vítek 29. 11. 2026) — stránka zůstává jen na přímý odkaz.
+            if (next?.type === 'online' && /^(Dějepis|Zeměpis)\b/.test(String(next.category || '').trim())) { next.hideFromCatalog = true; next.hiddenForNow = true; }
             if (typeof next?.image === 'string' && next.image) {
               next.image = rewriteShoptetOrigImageUrl(next.image);
             }

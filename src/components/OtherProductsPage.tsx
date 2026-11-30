@@ -87,7 +87,7 @@ export function OtherProductsPage() {
 
         <div className="flex flex-wrap items-start gap-4 justify-between">
           <div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-violet-200/90 bg-violet-50/80 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-violet-900/90 mb-3">
+            <div className="inline-flex items-center gap-2 rounded-[8px] border border-violet-200/90 bg-violet-50/80 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-violet-900/90 mb-3">
               <Package className="size-3.5 shrink-0" aria-hidden />
               E-shop
             </div>
@@ -156,7 +156,7 @@ export function OtherProductsPage() {
                     <button
                       type="button"
                       onClick={() => goCategory(browse.category)}
-                      className={`px-4 py-2 rounded-full text-[13px] font-bold font-['Fenomen_Sans',sans-serif] transition-colors ${
+                      className={`px-4 py-2 rounded-[8px] text-[13px] font-bold font-['Fenomen_Sans',sans-serif] transition-colors ${
                         !browse.subcategory
                           ? 'bg-[#001161] text-white'
                           : 'bg-gray-100 text-[#001161] hover:bg-gray-200'
@@ -172,7 +172,7 @@ export function OtherProductsPage() {
                           key={sub}
                           type="button"
                           onClick={() => goSub(browse.category, sub)}
-                          className={`px-4 py-2 rounded-full text-[13px] font-bold font-['Fenomen_Sans',sans-serif] transition-colors ${
+                          className={`px-4 py-2 rounded-[8px] text-[13px] font-bold font-['Fenomen_Sans',sans-serif] transition-colors ${
                             active
                               ? 'bg-violet-600 text-white'
                               : 'bg-violet-50 text-violet-900 hover:bg-violet-100'

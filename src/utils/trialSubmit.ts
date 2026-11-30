@@ -1,3 +1,4 @@
+import { trackWebEvent } from './webAnalytics';
 import { apiUrl } from './publicSiteUrl';
 import { projectId, publicAnonKey } from './supabase/info';
 import { readCookieConsent } from '../lib/cookieConsentStorage';
@@ -257,6 +258,14 @@ export function notifyTrialCreatedPersonFieldsToPipedrive(fields: FreeTrialField
 }
 
 export async function submitFreeTrialAjax(fields: FreeTrialFields): Promise<FreeTrialSubmitResult> {
+  const result = await submitFreeTrialAjaxInner(fields);
+  try {
+    trackWebEvent({ event: result.status === 'error' ? 'trial_error' : 'trial_submit', path: window.location.pathname, props: { status: result.status } });
+  } catch { /* měření nesmí rozbít registraci */ }
+  return result;
+}
+
+async function submitFreeTrialAjaxInner(fields: FreeTrialFields): Promise<FreeTrialSubmitResult> {
   const body = buildFreeTrialFormBody(fields);
   const res = await fetch(FREE_TRIAL_AJAX_URL, {
     method: 'POST',

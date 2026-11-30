@@ -48,7 +48,7 @@ function Badge({ children, tone = 'violet' }: { children: React.ReactNode; tone?
     orange: 'bg-[#E8942A]/12 text-[#a85b00]',
   };
   return (
-    <span className={`inline-flex rounded-full px-3 py-1 text-[12px] font-bold uppercase tracking-[0.14em] ${tones[tone]}`} style={{ fontFamily: FF }}>
+    <span className={`inline-flex rounded-[8px] px-3 py-1 text-[12px] font-bold uppercase tracking-[0.14em] ${tones[tone]}`} style={{ fontFamily: FF }}>
       {children}
     </span>
   );
@@ -386,7 +386,7 @@ export function PoradimSeSAiLandingPage() {
           <div className="absolute -bottom-24 left-0 h-[360px] w-[360px] rounded-full bg-white/50 blur-3xl" />
           <div className="relative mx-auto grid max-w-[1200px] items-center gap-12 lg:grid-cols-[1fr_1.05fr]">
             <div className="text-center lg:text-left">
-              <span className="inline-flex rounded-full bg-[#6E3BF0]/10 px-3 py-1 text-[12px] font-bold uppercase tracking-[0.14em] text-[#6E3BF0]">Výzva OP JAK č. 02_26_048</span>
+              <span className="inline-flex rounded-[8px] bg-[#6E3BF0]/10 px-3 py-1 text-[12px] font-bold uppercase tracking-[0.14em] text-[#6E3BF0]">Výzva OP JAK č. 02_26_048</span>
               <h1 className="mt-5 text-[40px] leading-[1.0] tracking-[-0.035em] text-[#0F1B6B] sm:text-[52px] md:text-[60px]" style={{ fontFamily: COOPER }}>
                 Výzva Poradím se s AI
                 <br />
@@ -618,7 +618,7 @@ export function PoradimSeSAiLandingPage() {
         <section id="konzultace" className="scroll-mt-24 mx-3 mt-3 rounded-[36px] md:mx-6 mb-3 bg-[#0F1B6B] px-4 py-20 sm:px-6 md:px-10 md:py-24">
           <div className="mx-auto grid max-w-[1100px] items-start gap-10 lg:grid-cols-[0.85fr_1.15fr]">
             <div className="text-white">
-              <span className="inline-flex rounded-full bg-white/10 px-3 py-1 text-[12px] font-bold uppercase tracking-[0.14em] text-white/80">Konzultace zdarma</span>
+              <span className="inline-flex rounded-[8px] bg-white/10 px-3 py-1 text-[12px] font-bold uppercase tracking-[0.14em] text-white/80">Konzultace zdarma</span>
               <h2 className="mt-5 text-[38px] leading-[1.02] tracking-[-0.02em] md:text-[52px]" style={{ fontFamily: COOPER }}>
                 Zjistěte, co z výzvy může mít vaše škola
               </h2>

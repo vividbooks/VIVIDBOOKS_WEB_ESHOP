@@ -6,7 +6,7 @@ import { Download } from 'lucide-react';
 import svgPaths from '../imports/svg-3hoiegevxq';
 import { VividbooksFeatures } from './VividbooksFeatures';
 import { SeriesCards, SERIES_BY_GROUP, APP_ONLY_GROUPS, isTestCatalogVisible } from './SeriesCards';
-import { TEST_HOMEPAGE_PATH } from '../config/testHomepage';
+import { newSubjectPath } from '../config/testHomepage';
 import { UnifiedBookCard } from './UnifiedBookCard';
 import { useProducts } from '../contexts/ProductsContext';
 import { useCatalog } from '../contexts/CatalogContext';
@@ -79,6 +79,48 @@ import {
   type HeroTitleTiltMode,
 } from '../data/heroSlides';
 import { HeroSlideTitleText } from './HeroSlideTitleText';
+
+/** Slidy z CMS, které nová verze homepage nezobrazuje (ostrý web je má dál). */
+const HIDDEN_ON_NEW_HOMEPAGE = new Set(['slide-fyzikalni-simulace-2026']);
+
+/** Slide „Nové tituly – Fyzika Krok za krokem“ pro novou verzi homepage (vzhled jako slide Fyzikální simulace). */
+const NEW_TITLES_FYZIKA_SLIDE = {
+  id: 'slide-nove-tituly-fyzika-kzk',
+  bg: '#d1deff',
+  title: 'Nová řada Fyziky\nKrok za krokem',
+  titleUnderlines: '[[10,16]]',
+  titlePillHighlightColor: '#d1deff',
+  titlePillHighlightTextColor: '#4b44e8',
+  titleFont: 'fenomenSemiBold',
+  heroTextColor: '#0f1b6b',
+  heroBadgeFilled: false,
+  badges: ['Nové tituly'],
+  subtitle: 'Pracovní sešity pro 6. a 7. ročník podle revize RVP.',
+  bottom: '',
+  link: newSubjectPath('fyzika'),
+  ctaLink: newSubjectPath('fyzika'),
+  ctaLabel: 'Prohlédnout sešity',
+  layout: 'left-image',
+  image: '/hero/fyzika-kzk-hero.webp',
+  imageEdgeToEdge: true,
+  imageColumnPercent: 50,
+  heroImageColumnAlign: 'center',
+  heroImageScalePct: 100,
+  heroImagePosXPct: 0,
+  heroImagePosYPct: 50,
+  heroBlockGapPx: 16,
+  heroTitleSizePct: 90,
+  heroTitleLineHeightPct: 112,
+  heroBlockOrder: '["badges","title","subtitle","bottom","cta"]',
+  heroBlockVisibility: '{"title":true,"subtitle":true,"badges":true,"bottom":false,"cta":true}',
+  phoneOverrideEnabled: true,
+  phoneOverrides: JSON.stringify({
+    heroTitleSizePct: 82,
+    heroBlockGapPx: 8,
+    heroImagePosYPct: 35,
+    heroBlockVisibility: '{"title":true,"subtitle":true,"badges":false,"bottom":false,"cta":true}',
+  }),
+};
 import { HeroBooksFanCovers } from './HeroBooksFanCovers';
 
 function cmsHeroTitleTiltDeg(raw: unknown): number | undefined {
@@ -1116,7 +1158,11 @@ export default function CatalogGrid({ variant = 'live' }: { variant?: 'live' | '
         _webinar: upcomingWebinarSlide.webinar,
         textLight: true,
       }] : []),
-      ...cmsHeroSlides.map(mapCmsSlide),
+      // Nová verze homepage (test / localhost): slide nových titulů, zatím mimo CMS.
+      ...(isTestVariant ? [mapCmsSlide(NEW_TITLES_FYZIKA_SLIDE)] : []),
+      ...cmsHeroSlides
+        .filter((s: any) => !(isTestVariant && HIDDEN_ON_NEW_HOMEPAGE.has(String(s.id))))
+        .map(mapCmsSlide),
       // Inject slider-type notifications
       ...notifSliders.map((n: any) => ({
         bg: `bg-[${n.sliderBg || '#FFE4D6'}]`,
@@ -1132,7 +1178,7 @@ export default function CatalogGrid({ variant = 'live' }: { variant?: 'live' | '
         ctaLink: typeof n.ctaLink === 'string' ? n.ctaLink : '',
       })),
     ];
-  }, [upcomingWebinarSlide, isDistributorMode, cmsHeroSlides, notifSliders, products]);
+  }, [upcomingWebinarSlide, isDistributorMode, cmsHeroSlides, notifSliders, products, isTestVariant]);
   const REAL_N = heroSlides.length;
   const showHeroSliderSkeleton =
     REAL_N === 0 && (!cmsHeroFetchDone || !notifFetchDone);
@@ -1634,7 +1680,7 @@ export default function CatalogGrid({ variant = 'live' }: { variant?: 'live' | '
                     return (
                       <div className="z-10 flex min-h-0 min-w-0 flex-1 flex-col items-center justify-center gap-3 font-['Fenomen_Sans',sans-serif] md:flex-row md:gap-6">
                         <div className="flex min-w-0 flex-col items-center justify-center px-12 text-center md:min-h-0 md:flex-1 md:items-start md:px-0 md:pl-10 md:pr-4 md:text-left">
-                          <span className="mb-2 inline-flex items-center gap-2 rounded-full md:mb-4 bg-[#ff3b30] px-3 py-1.5 text-[12px] font-extrabold uppercase tracking-[0.12em] text-white md:text-[13px]">
+                          <span className="mb-2 inline-flex items-center gap-2 rounded-[8px] md:mb-4 bg-[#ff3b30] px-3 py-1.5 text-[12px] font-extrabold uppercase tracking-[0.12em] text-white md:text-[13px]">
                             <span className="relative flex h-2.5 w-2.5">
                               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white opacity-80" />
                               <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-white" />
@@ -2214,6 +2260,8 @@ export default function CatalogGrid({ variant = 'live' }: { variant?: 'live' | '
       {/* Product groups */}
       <div className="px-4 md:px-8 mt-8">
         {sortedGroups.map(([mainGroup, subGroups], idx) => {
+          // Informatika je na nové homepage dlaždicí v řádku Člověk a jeho svět — vlastní řádek ne.
+          if (isTestVariant && groupingMode === 'subject' && mainGroup === 'Informatika') return null;
           const isExpanded  = expandedGroups.has(mainGroup);
           const appOnly = APP_ONLY_GROUPS.find((g) => g.group === mainGroup && !g.ownPage);
           const isSecondGrdGroup = (g: string) => secondGradeSubjects.includes(g) || g === '2. stupe\u0148' || APP_ONLY_GROUPS.some((a) => a.group === g && a.stupen === 2);
@@ -2221,7 +2269,7 @@ export default function CatalogGrid({ variant = 'live' }: { variant?: 'live' | '
           const nextEntry   = sortedGroups[idx + 1];
           const isLastSecond = isSecondGrd && nextEntry && !isSecondGrdGroup(nextEntry[0]);
           const openSubject = () => {
-            if (!appOnly) navigate(`${isTestVariant ? TEST_HOMEPAGE_PATH : ''}/predmet/${subjectToSlug(catalogGroupPrimarySubject(mainGroup))}`);
+            if (!appOnly) navigate(isTestVariant ? newSubjectPath(subjectToSlug(catalogGroupPrimarySubject(mainGroup))) : `/predmet/${subjectToSlug(catalogGroupPrimarySubject(mainGroup))}`);
           };
           const isFirstGrd  = firstGradeSubjects.includes(mainGroup) || mainGroup === '1. stupe\u0148';
           const isLastFirst  = isFirstGrd && (!nextEntry || (!firstGradeSubjects.includes(nextEntry[0]) && nextEntry[0] !== '1. stupe\u0148'));
@@ -2246,8 +2294,8 @@ export default function CatalogGrid({ variant = 'live' }: { variant?: 'live' | '
               id={groupingMode === 'subject' ? mainGroup.replace(/\s+/g, '-').toLowerCase() : undefined}
               className={`mb-4 ${groupingMode === 'subject' ? 'catalog-section scroll-mt-24' : ''}`}
             >
-              {/* Spojené řádky (Dějepis | Zeměpis …) mají nadpisy předmětů v SeriesCards. */}
-              {!appOnly && (
+              {/* Spojené řádky (Dějepis | Zeměpis …) a Člověk a jeho svět | Informatika mají nadpisy předmětů v SeriesCards. */}
+              {!appOnly && !(showSeriesCards && mainGroup === CLOVEK_A_JEHO_SVET) && (
               <div className="relative z-10 mb-1 flex flex-col gap-2.5 md:flex-row md:flex-wrap md:items-center md:gap-3">
                 <h2
                   className={`text-[#001161] font-['Cooper_Light',serif] text-[24px] md:text-[34px] xl:text-[41px] leading-tight shrink-0 whitespace-nowrap ${appOnly ? '' : 'cursor-pointer hover:opacity-75 transition-opacity'}`}

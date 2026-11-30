@@ -1,0 +1,32 @@
+{
+  "popis": "Dotaz, zda smí čerpat mimo knihovnu",
+  "url": "https://nove.vividbooks.com/ai",
+  "out": "/private/tmp/claude-501/-Users-vitekskop-Dev-vividbooks-ultra/b04ce5ba-89b4-4a79-9863-5e4ba050053d/scratchpad/ai/raw/ai-jine-zdroje",
+  "mode": "snimek",
+  "login": true,
+  "scale": 2,
+  "viewport": [
+    1440,
+    1000
+  ],
+  "steps": [
+    {
+      "wait": 2500
+    },
+    {
+      "click": "text=zítra jdu učit síly"
+    },
+    {
+      "wait": 6000
+    },
+    {
+      "eval": "(() => { for (const e of document.querySelectorAll('body *')) { const t=(e.innerText||''); if (e.childElementCount>0 && /Zatím náhled jen pro správce/.test(t) && /máme hotové testy/.test(t) && t.length<400) e.style.display='none'; } for (const e of document.querySelectorAll('body *')) { const st=getComputedStyle(e); const t=(e.innerText||'').trim(); if ((st.position==='fixed'||st.position==='sticky') && t.length<200 && /Běží relace|NOVINKA|Novinka/.test(t)) e.style.visibility='hidden'; } })()"
+    },
+    {
+      "eval": "(() => { const leaf=[...document.querySelectorAll('body *')].find(e=>e.childElementCount===0 && e.getBoundingClientRect().left>320 && (e.textContent||'').includes(\"Chcete mi dovolit vych\\u00e1zet\")); let p=leaf; while(p&&!(p.scrollHeight>p.clientHeight+20&&/auto|scroll/.test(getComputedStyle(p).overflowY))) p=p.parentElement; window.__sc=p; if(p) p.scrollTop += leaf.getBoundingClientRect().top - p.getBoundingClientRect().top - 380; })()"
+    },
+    {
+      "wait": 1500
+    }
+  ]
+}

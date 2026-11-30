@@ -1,0 +1,243 @@
+{
+ "muj-prirodopis-6": {
+  "title": "Život na korálovém útesu",
+  "lead": "Vztahy mezi organismy tu žák nepozná z definic, ale na konkrétních obyvatelích útesu, a hned je vysvětluje vlastními slovy.",
+  "image": "/rvp-ukazky/muj-prirodopis-6.webp",
+  "w": 1100,
+  "h": 1558,
+  "points": [
+   {
+    "top": 19,
+    "title": "Vztahy na konkrétních druzích",
+    "body": "Tabulka ke každému vztahu přiřazuje dvojici z útesu: klaun očkatý a sasanka, hvězdice trnová koruna a koráli, ploštěnci v žábrách kanice."
+   },
+   {
+    "top": 50,
+    "title": "Shrnutí v pár bodech",
+    "body": "Pět krátkých vět a řádek klíčových pojmů. Poslední bod připomíná koloběh látek mezi organismy a prostředím."
+   },
+   {
+    "top": 68,
+    "title": "Vlastními slovy",
+    "body": "Zadání zní „Odpovídej vlastními slovy a bez koukání do textu“. Co žákovi nejde, najde v oddílu se stejným číslem."
+   },
+   {
+    "top": 81,
+    "title": "Otázky na příklad",
+    "body": "Stránka se ptá „Co mají ze soužití klaun a sasanka?“ a kdo je predátor a kdo kořist u hvězdice trnové koruny."
+   },
+   {
+    "top": 87,
+    "title": "Místo na odpověď",
+    "body": "Pod každou otázkou je tečkované pole, do kterého žák odpověď zapíše.",
+    "right": true
+   }
+  ]
+ },
+ "muj-prirodopis-7": {
+  "title": "Krytosemenné rostliny",
+  "lead": "Krytosemenné rostliny stránka nevykládá obecně, ale na dvou druzích, které žák zná: na třešni ptačí a lísce obecné.",
+  "image": "/rvp-ukazky/muj-prirodopis-7.webp",
+  "w": 1100,
+  "h": 1558,
+  "points": [
+   {
+    "top": 14,
+    "title": "Květ popsaný na třešni",
+    "body": "Tabulka prochází části květu na jednom druhu. U korunních lístků stojí „u třešně pět, bílé nebo růžové“."
+   },
+   {
+    "top": 33,
+    "title": "K čemu jsou plody",
+    "body": "Text vysvětluje důvod: semena se mají vzdálit od mateřské rostliny, aby se rostlina šířila a rostliny si na jednom místě nekonkurovaly.",
+    "right": true
+   },
+   {
+    "top": 46,
+    "title": "Líska na srovnání",
+    "body": "Druhý druh kvete jinak: nejdřív samčí jehnědy, až potom drobné samičí květy. Na tom text ukazuje cizosprašnost a její výhodu.",
+    "right": true
+   },
+   {
+    "top": 78,
+    "title": "Fotografie k textu",
+    "body": "Keř lísky, samčí jehnědy a samičí květ s červenými bliznami jsou na fotografiích hned pod textem, který je popisuje."
+   }
+  ]
+ },
+ "muj-prirodopis-8": {
+  "title": "Vztah člověka a životního prostředí",
+  "lead": "Na jedné stránce se potkávají tři témata, na která nové RVP klade důraz: biodiverzita, klima a lidské zdraví.",
+  "image": "/rvp-ukazky/muj-prirodopis-8.webp",
+  "w": 1100,
+  "h": 1558,
+  "points": [
+   {
+    "top": 24,
+    "title": "Začíná se u člověka",
+    "body": "Úvod říká, že člověk změnil celou planetu a znečištění se mu vrací do vlastního těla. Hned dodává, že přírodu umí i chránit."
+   },
+   {
+    "top": 50,
+    "title": "Úbytek biodiverzity",
+    "body": "Rámeček uvádí, že každý den nenávratně mizí desítky druhů rostlin a živočichů. Text pod ním jmenuje příčiny: ničení stanovišť, rozšiřování měst, intenzivní zemědělství."
+   },
+   {
+    "top": 56,
+    "title": "Klimatické změny",
+    "body": "Extrémní výkyvy počasí, tání ledovců a zvyšování hladin oceánů text spojuje s ohrožením domovů a zdrojů potravy.",
+    "right": true
+   },
+   {
+    "top": 79,
+    "title": "Znečištění a zdraví",
+    "body": "Oxidy dusíku, síry a jemné prachové částice pronikají do dýchacích cest, další látky se do těla dostávají s potravou."
+   },
+   {
+    "top": 86,
+    "title": "Ochrana přírody v Česku",
+    "body": "Územní ochrana je popsaná na chráněných územích od národních parků po přírodní památky, včetně péče o krajinu řízenou pastvou nebo kosením.",
+    "right": true
+   }
+  ]
+ },
+ "muj-prirodopis-9": {
+  "title": "Co je geologie?",
+  "lead": "Závěr části patří žákovi: odpovídá vlastními slovy, zapisuje přímo do stránky a sám hodnotí, co už umí.",
+  "image": "/rvp-ukazky/muj-prirodopis-9.webp",
+  "w": 1100,
+  "h": 1558,
+  "points": [
+   {
+    "top": 17,
+    "title": "K čemu geologie je",
+    "body": "Shrnutí neuvádí jen definici. Říká také, že geologie pomáhá hledat nerostné suroviny, předcházet dopadům přírodních katastrof a chránit životní prostředí."
+   },
+   {
+    "top": 31,
+    "title": "Vlastními slovy",
+    "body": "Zadání zní „Odpovídej vlastními slovy a bez koukání do textu“. Co žákovi nejde, najde v oddílu se stejným číslem."
+   },
+   {
+    "top": 50,
+    "title": "Odpovědi do stránky",
+    "body": "Šest otázek, například „Jak geologie pomáhá lidem?“, a pod každou tečkované řádky na vlastní odpověď."
+   },
+   {
+    "top": 68,
+    "title": "Jak mi to jde?",
+    "body": "U tří dovedností, třeba „Popíšu, k čemu je geologie užitečná“, žák zaškrtne umím, zopakuju, nebo poradíš?"
+   },
+   {
+    "top": 81,
+    "title": "Co si ještě zopakuju",
+    "body": "Stránka končí řádkem, kam si žák sám napíše, k čemu se chce vrátit."
+   }
+  ]
+ },
+ "moje-matematika-6": {
+  "title": "Dělení beze zbytku",
+  "lead": "Téma se otevírá situací, kterou zná každý: pět jablek se má spravedlivě rozdělit mezi dva kamarády.",
+  "image": "/rvp-ukazky/moje-matematika-6.webp",
+  "w": 1100,
+  "h": 1558,
+  "points": [
+   {
+    "top": 18,
+    "title": "Nejdřív otázka",
+    "body": "Stránka začíná úlohou a ptá se „Jak to uděláš?“. Výklad přichází až po ní."
+   },
+   {
+    "top": 38,
+    "title": "Situace na obrázku",
+    "body": "Dvě postavy mají po dvou jablkách a páté zbývá mezi nimi. Zbytek po dělení je vidět dřív, než se o něm začne počítat.",
+    "right": true
+   },
+   {
+    "top": 52,
+    "title": "Pojem až po příkladu",
+    "body": "Název dělení beze zbytku stojí v rámečku teprve za příkladem s jablky, a to s vysvětlením: „protože ti při něm nic nezbylo“."
+   },
+   {
+    "top": 72,
+    "title": "Žák zkouší sám",
+    "body": "V části Ověř si má rozdělit 6 jablek mezi 4 kamarády tak, aby nic nezbylo. Pod úlohou je volné místo na řešení."
+   },
+   {
+    "top": 95,
+    "title": "Kontrola výsledků",
+    "body": "Výsledky jsou vytištěné dole na stránce, takže si žák řešení ověří sám."
+   }
+  ]
+ },
+ "moje-matematika-7": {
+  "title": "Určení velikosti celku",
+  "lead": "Žák tu nejdřív počítá sám a výklad si čte až potom. Stránka mu to říká hned v úvodu.",
+  "image": "/rvp-ukazky/moje-matematika-7.webp",
+  "w": 1100,
+  "h": 1558,
+  "points": [
+   {
+    "top": 25,
+    "title": "Návod pro žáka",
+    "body": "Stránka to říká přímo: „Každý krok začíná úkoly. Zkus je vyřešit dřív, než si přečteš, co následuje.“"
+   },
+   {
+    "top": 39,
+    "title": "Úlohy s pralinkami",
+    "body": "Jakub snědl 3 pralinky, což byla jedna setina krabičky, Honza 15 pralinek, což bylo 50 %. Žák počítá, kolik jich bylo na začátku."
+   },
+   {
+    "top": 51,
+    "title": "Řádky na řešení",
+    "body": "Pod každou úlohou jsou linky na vlastní postup. Zápis zůstává žákovi v učebnici."
+   },
+   {
+    "top": 61,
+    "title": "Výklad až potom",
+    "body": "Oddíl Co z toho plyne se vrací ke stejným pralinkám a vysvětluje, proč je v krabičkách 300 a 30 pralinek."
+   },
+   {
+    "top": 82,
+    "title": "Celek jako pruh",
+    "body": "Dva pruhy ukazují obě krabičky jako 100 %: u Jakuba je vyznačené 1 % = 3 pralinky, u Honzy polovina = 15 pralinek."
+   }
+  ]
+ },
+ "moje-matematika-8": {
+  "title": "Vzdálenost bodů (kružnice trojúhelníku opsaná)",
+  "lead": "Stránka nechává žáka, aby rýsováním sám zjistil, jaký útvar tvoří body stejně vzdálené od jednoho bodu.",
+  "image": "/rvp-ukazky/moje-matematika-8.webp",
+  "w": 1100,
+  "h": 1558,
+  "points": [
+   {
+    "top": 8,
+    "title": "Výklad navazuje na úkol",
+    "body": "Oddíl Co z toho plyne se odvolává na to, co žák právě udělal: „Bod E z posledního úkolu je od A i od B stejně daleko.“"
+   },
+   {
+    "top": 15,
+    "title": "Zápis podle pravítka",
+    "body": "Obrázek úsečky s přiloženým pravítkem ukazuje zápis |AB| = 4,8 cm a připomíná, že vzdálenost bodů je délka úsečky.",
+    "right": true
+   },
+   {
+    "top": 33,
+    "title": "Od tří bodů ke všem",
+    "body": "Žák nejdřív vyznačí tři libovolné body stejně daleko od bodu R, potom všechny. Nakonec odpovídá, jaký útvar tvoří."
+   },
+   {
+    "top": 42,
+    "title": "Rýsuje se do stránky",
+    "body": "Bod R je vytištěný uprostřed volné plochy. Žák pracuje přímo v učebnici a jeho konstrukce v ní zůstane.",
+    "right": true
+   },
+   {
+    "top": 54,
+    "title": "Hned další úloha",
+    "body": "Žák má narýsovat všechny body, které mají od bodu Z stejnou vzdálenost jako bod Q. Použije to, na co přišel o úkol výš."
+   }
+  ]
+ }
+}

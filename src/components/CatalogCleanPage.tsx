@@ -325,7 +325,7 @@ function BookTile({
             {promotionBadges.map((label, index) => (
               <span
                 key={`${label}-${index}`}
-                className="max-w-full truncate rounded-full bg-[#ff2e43] px-2 py-0.5 text-[9px] font-normal uppercase tracking-wide text-white shadow-md ring-1 ring-white/50"
+                className="max-w-full truncate rounded-[8px] bg-[#ff2e43] px-2 py-0.5 text-[9px] font-normal uppercase tracking-wide text-white shadow-md ring-1 ring-white/50"
                 style={{ fontFamily: FF }}
                 title={label}
               >
@@ -336,7 +336,7 @@ function BookTile({
         ) : null}
         {coverNote ? (
           <span
-            className="pointer-events-none absolute right-0 top-2 z-10 max-w-[92%] truncate rounded-full bg-[#001161] px-2 py-0.5 text-[9px] font-normal uppercase tracking-wide text-white shadow-md"
+            className="pointer-events-none absolute right-0 top-2 z-10 max-w-[92%] truncate rounded-[8px] bg-[#001161] px-2 py-0.5 text-[9px] font-normal uppercase tracking-wide text-white shadow-md"
             style={{ fontFamily: FF }}
             title={coverNote}
           >
@@ -535,7 +535,7 @@ function MobileFilters({
   selectedGrade: number;
   onSelectGrade: (grade: number) => void;
 }) {
-  const pillBase = 'rounded-full px-3 py-2 text-[12px] font-normal leading-tight sm:px-4 sm:text-[13px]';
+  const pillBase = 'rounded-[8px] px-3 py-2 text-[12px] font-normal leading-tight sm:px-4 sm:text-[13px]';
 
   return (
     <div className="mb-8 mt-8 lg:hidden">

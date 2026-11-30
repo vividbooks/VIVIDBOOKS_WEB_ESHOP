@@ -306,7 +306,7 @@ export function AtlasGlobe({ className = '', bare = false, placeholder }: { clas
             key={t.key}
             type="button"
             onClick={() => pick(i)}
-            className={`rounded-full px-3 py-1.5 text-[12px] font-bold transition ${i === themeIdx ? 'bg-white text-[#1e2533]' : 'bg-white/10 text-white/70 hover:text-white'}`}
+            className={`rounded-[8px] px-3 py-1.5 text-[12px] font-bold transition ${i === themeIdx ? 'bg-white text-[#1e2533]' : 'bg-white/10 text-white/70 hover:text-white'}`}
           >
             {t.label}
           </button>

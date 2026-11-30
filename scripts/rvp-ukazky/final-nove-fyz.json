@@ -1,0 +1,173 @@
+{
+ "fyzika-6-krok-za-krokem": {
+  "title": "Tření",
+  "lead": "Žák tu nejdřív odhaduje, co ovlivňuje třecí sílu, potom to zkoumá v simulaci a měří siloměrem a závěr píše sám.",
+  "image": "/rvp-ukazky/fyzika-6-krok-za-krokem.webp",
+  "w": 1100,
+  "h": 1558,
+  "points": [
+   {
+    "top": 25,
+    "title": "Otázky hned po úvodu",
+    "body": "Po dvou krátkých odstavcích se stránka ptá: Kdy dochází ke tření? Proč dochází ke tření? Pod otázkami je místo na odpověď."
+   },
+   {
+    "top": 34,
+    "title": "Nejdřív odhad",
+    "body": "Úkol 3: žák má zkusit odhadnout, co všechno má vliv na velikost třecí síly. Odhaduje dřív, než cokoli změří."
+   },
+   {
+    "top": 46,
+    "title": "Zkoumání v simulaci",
+    "body": "V aplikaci Tření posunuje různé hranoly po různých površích a zkoumá, co má nebo naopak nemá vliv na velikost třecí síly."
+   },
+   {
+    "top": 60,
+    "title": "Měření siloměrem",
+    "body": "Žák pokládá věci na různé povrchy a siloměrem měří sílu potřebnou k jejich posunutí. Pak se má zamyslet, co všechno má na tu sílu vliv."
+   },
+   {
+    "top": 73,
+    "title": "Závěr píše žák",
+    "body": "U čtyř obrázků se sáňkami a šipkou třecí síly má žák sám napsat, co podle něj velikost třecí síly ovlivňuje. Hotovou poučku stránka neuvádí."
+   }
+  ]
+ },
+ "moje-fyzika-6": {
+  "title": "Druhy pohybů",
+  "lead": "Druhá strana kapitoly patří celá práci žáka: otázky se ptají na pohyb věcí, které zná, je u nich místo na zápis a na konci se žák hodnotí sám.",
+  "image": "/rvp-ukazky/moje-fyzika-6.webp",
+  "w": 1100,
+  "h": 1558,
+  "points": [
+   {
+    "top": 23,
+    "title": "Situace ze života",
+    "body": "Jak se pohybuje člověk na jezdících schodech a jak vozík na horské dráze? Jakým pohybem se pohybuje člověk na kolotoči a proč?"
+   },
+   {
+    "top": 35,
+    "title": "Vlastní příklady",
+    "body": "Otázka 6: žák vyjmenuje všechny čtyři druhy pohybu a ke každému napíše příklad. Pod otázkou je na to volné místo.",
+    "right": true
+   },
+   {
+    "top": 60,
+    "title": "Určování druhu pohybu",
+    "body": "U tří situací (auto na rovném úseku dálnice, kopnutý míč, rozjíždějící se cyklista) žák sám určí, o jaký pohyb jde."
+   },
+   {
+    "top": 84,
+    "title": "Jak mi to jde?",
+    "body": "V tabulce si žák u tří dovedností zaškrtne umím, zopakuju, nebo poradíš? Například u řádku Poznám rovnoměrný pohyb.",
+    "right": true
+   },
+   {
+    "top": 86,
+    "title": "Shrnutí až na konci",
+    "body": "Rámeček Zapamatuj si stojí až pod otázkami a má čtyři krátké věty."
+   }
+  ]
+ },
+ "moje-fyzika-7": {
+  "title": "Aplikace zákona setrvačnosti",
+  "lead": "Zákon se tu vysvětluje na brzdícím metru a žák ho pak sám používá na další situace, od vesmírné sondy po auto s vypnutým motorem.",
+  "image": "/rvp-ukazky/moje-fyzika-7.webp",
+  "w": 1100,
+  "h": 1558,
+  "points": [
+   {
+    "top": 17,
+    "title": "Výklad na příkladu",
+    "body": "Krátký text vysvětluje zákon na lidech ve vagonu brzdícího metra: vlak zastaví, ale lidé pokračují dál v pohybu. Pod textem je obrázek vagonu."
+   },
+   {
+    "top": 52,
+    "title": "Otázky Proč?",
+    "body": "Proč letí vesmírná sonda bez pohonu miliony kilometrů? Proč se auto po vypnutí motoru zastaví? Pod každou otázkou je místo na odpověď."
+   },
+   {
+    "top": 61,
+    "title": "Zákon vysloví žák",
+    "body": "Úkol 5 zní: Vyslov zákon setrvačnosti. Žák ho formuluje sám, znění je až dole v rámečku Zapamatuj si."
+   },
+   {
+    "top": 72,
+    "title": "Obrácená situace",
+    "body": "Text na stránce popisuje brzdění. Otázka 7 se ptá, proč se cestující v rozjíždějícím se metru zakloní dozadu."
+   },
+   {
+    "top": 88,
+    "title": "Jak mi to jde?",
+    "body": "Žák si u tří dovedností zaškrtne umím, zopakuju, nebo poradíš? Jedna z nich: Aplikuji zákon setrvačnosti při popisu konkrétní situace.",
+    "right": true
+   }
+  ]
+ },
+ "moje-fyzika-8": {
+  "title": "Teplo",
+  "lead": "Výměnu tepla stránka ukazuje na hrnku s čajem a potom nechává žáka, aby ji vysvětlil sám.",
+  "image": "/rvp-ukazky/moje-fyzika-8.webp",
+  "w": 1100,
+  "h": 1558,
+  "points": [
+   {
+    "top": 12,
+    "title": "Přehled v tabulce",
+    "body": "Tři řádky shrnují, co se děje s tělesem, které teplo odevzdává, přijímá, nebo má stejnou teplotu jako druhé."
+   },
+   {
+    "top": 31,
+    "title": "Čaj a hrnek",
+    "body": "Výklad stojí na jedné situaci: horký čaj nalitý do studeného hrnku. Text se sám ptá: Proč to není naopak?"
+   },
+   {
+    "top": 44,
+    "title": "Ověř si",
+    "body": "Šest otázek s místem na odpověď, například Proč se tělesa při tření zahřívají?"
+   },
+   {
+    "top": 66,
+    "title": "Zpět k hrnku",
+    "body": "Otázka 6 se vrací k příkladu z výkladu: Proč nemůže studený hrnek předat teplo horkému čaji? Odpověď píše žák.",
+    "right": true
+   },
+   {
+    "top": 82,
+    "title": "Jak mi to jde?",
+    "body": "U tří dovedností si žák zaškrtne umím, zopakuju, nebo poradíš? Například Popíšu proces výměny tepla.",
+    "right": true
+   }
+  ]
+ },
+ "moje-fyzika-9": {
+  "title": "Elektromagnetismus",
+  "lead": "Co ovlivňuje sílu elektromagnetu, ukazuje stránka na obrázcích pokusu s měřicími přístroji a na zvonku, který žák zná.",
+  "image": "/rvp-ukazky/moje-fyzika-9.webp",
+  "w": 1100,
+  "h": 1558,
+  "points": [
+   {
+    "top": 17,
+    "title": "Pokus na obrázcích",
+    "body": "Dvojice obrázků porovnávají cívku s méně a s více závity a s menším a větším proudem. V obvodu je ampérmetr, nad cívkou visí kulička na ručičkovém měřidle."
+   },
+   {
+    "top": 42,
+    "title": "Jedna změna naráz",
+    "body": "Třetí dvojice se liší jen železným jádrem vloženým do cívky. Text u každé dvojice má jednu větu."
+   },
+   {
+    "top": 59,
+    "title": "Rozšíření stojí zvlášť",
+    "body": "Pravidlo pravé ruky je v rámečku Něco navíc, odděleně od základního textu. Popisuje, jak položit ruku na cívku a podle palce poznat severní pól.",
+    "right": true
+   },
+   {
+    "top": 78,
+    "title": "Využití: zvonek",
+    "body": "Oddíl Zvonek popisuje krok za krokem, co se stane po stisknutí vypínače: cívka přitáhne paličku, obvod se přeruší a pružina paličku vrátí."
+   }
+  ]
+ }
+}

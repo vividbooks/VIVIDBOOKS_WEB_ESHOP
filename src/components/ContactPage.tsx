@@ -419,7 +419,7 @@ function AiChat() {
                 key={s}
                 type="button"
                 onClick={() => ask(s)}
-                className="px-3.5 py-1.5 bg-white border border-[#001161]/12 rounded-full text-[13px] text-[#001161]/65 hover:border-[#4B48CC] hover:text-[#4B48CC] transition-colors cursor-pointer"
+                className="px-3.5 py-1.5 bg-white border border-[#001161]/12 rounded-[8px] text-[13px] text-[#001161]/65 hover:border-[#4B48CC] hover:text-[#4B48CC] transition-colors cursor-pointer"
                 style={{ fontFamily: ff, boxShadow: '0 1px 3px rgba(0,17,97,0.06)' }}
               >
                 {s}
@@ -476,7 +476,7 @@ function AiChat() {
           onChange={e => setInput(e.target.value)}
           placeholder={'Napište zprávu…'}
           disabled={loading}
-          className="flex-1 bg-[#F7F8FC] rounded-full px-4 py-2.5 text-[14px] text-[#001161] placeholder:text-[#001161]/30 border border-[#001161]/8 focus:border-[#4B48CC] focus:outline-none transition-colors disabled:opacity-50"
+          className="flex-1 bg-[#F7F8FC] rounded-[8px] px-4 py-2.5 text-[14px] text-[#001161] placeholder:text-[#001161]/30 border border-[#001161]/8 focus:border-[#4B48CC] focus:outline-none transition-colors disabled:opacity-50"
           style={{ fontFamily: ff }}
         />
         <button

@@ -12,7 +12,7 @@ const ff = "'Fenomen Sans', sans-serif";
 
 /* ── Main page ───────────────────────────────────────────────────── */
 export function WebinarsPage() {
-  const { topics, videos, loading, error, sync } = useDvppVideos();
+  const { topics, videos, loading, error, sync, refresh } = useDvppVideos();
   const { upcoming, loading: webinarsLoading } = useWebinars();
   const navigate = useNavigate();
   const [activeTopic, setActiveTopic] = useState<string | null>(null);
@@ -188,20 +188,19 @@ export function WebinarsPage() {
           </div>
         )}
 
-        {/* Error */}
+        {/* Error — návštěvník nevidí technickou hlášku ani interní tlačítko „Načíst z Webflow“ */}
         {!loading && error && (
           <div className="flex flex-col items-center gap-4 py-16 px-6 text-center">
-            <p className="text-red-500 text-[14px]" style={{ fontFamily: ff }}>{error}</p>
+            <p className="text-[15px] text-[#001161]/60" style={{ fontFamily: ff }}>{'Záznamy se teď nepodařilo načíst.'}</p>
             <button
-              onClick={handleSync}
-              disabled={syncing}
-              className="flex items-center gap-2 px-6 py-3 rounded-xl bg-[#001161] text-white text-[14px] font-bold cursor-pointer hover:opacity-90 disabled:opacity-50"
+              type="button"
+              onClick={() => refresh()}
+              className="flex items-center gap-2 px-6 py-3 rounded-[14px] bg-[#001161] text-white text-[14px] font-bold cursor-pointer hover:opacity-90"
               style={{ fontFamily: ff }}
             >
-              <RefreshCw className={`w-4 h-4 ${syncing ? 'animate-spin' : ''}`} />
-              {'Načíst z Webflow'}
+              <RefreshCw className="w-4 h-4" />
+              {'Zkusit znovu'}
             </button>
-            {syncMsg && <p className="text-[13px] text-[#001161]/60" style={{ fontFamily: ff }}>{syncMsg}</p>}
           </div>
         )}
 

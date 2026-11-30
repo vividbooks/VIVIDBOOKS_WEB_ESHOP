@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 
 /** Production app API (vividbooks-ultra). Anon JWT is the public gateway key. */
-const APP_API_BASE = 'https://qypiuvqglsmxdsnyazih.supabase.co/functions/v1/api';
+const APP_API_BASE = import.meta.env.DEV
+  ? '/api/app' // vite proxy — aplikace pouští CORS jen produkčnímu webu
+  : 'https://qypiuvqglsmxdsnyazih.supabase.co/functions/v1/api';
 const APP_ANON_KEY =
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF5cGl1dnFnbHNteGRzbnlhemloIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzA4MjU3NDAsImV4cCI6MjA4NjQwMTc0MH0.lVO7a-wuM2vkqsJcgqvLkthTmrt5g0R3U_Tu0jU7bfY';
 

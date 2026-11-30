@@ -121,7 +121,7 @@ function Hero() {
     <section className="relative mx-3 mt-3 overflow-hidden rounded-[36px] px-5 pb-14 pt-10 text-white sm:px-8 md:mx-6 md:px-12 md:pb-16 md:pt-12" style={{ background: SCREEN }}>
       <div className="relative mx-auto grid max-w-[1200px] items-center gap-10 lg:grid-cols-[1fr_1.05fr]">
         <div className="text-center lg:text-left">
-          <span className="inline-flex rounded-full bg-[#32f4ab]/15 px-3 py-1 text-[12px] font-bold uppercase tracking-[0.14em] text-[#32f4ab]" style={{ fontFamily: FF }}>
+          <span className="inline-flex rounded-[8px] bg-[#32f4ab]/15 px-3 py-1 text-[12px] font-bold uppercase tracking-[0.14em] text-[#32f4ab]" style={{ fontFamily: FF }}>
             Vivid Atlas zdarma pro učitele zeměpisu
           </span>
           <h1 className="mt-5 text-[40px] leading-[1.0] tracking-[-0.035em] text-white sm:text-[52px] md:text-[60px]" style={{ fontFamily: COOPER }}>
@@ -202,7 +202,7 @@ function ShowcaseSection() {
         </div>
         <div className="mt-5 flex flex-wrap justify-center gap-2" style={{ fontFamily: FF }}>
           {['1. Vyberou téma Porodnost', '2. Pustí vývoj v čase', '3. Přidají HDP na obyvatele', '4. Posouvají časovou osu'].map((t) => (
-            <span key={t} className="rounded-full bg-[#E0E5F8] px-4 py-2 text-[14px] font-bold text-[#0F1B6B]">
+            <span key={t} className="rounded-[8px] bg-[#E0E5F8] px-4 py-2 text-[14px] font-bold text-[#0F1B6B]">
               {t}
             </span>
           ))}

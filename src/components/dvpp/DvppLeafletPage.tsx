@@ -22,8 +22,8 @@ export function DvppLeafletPage() {
     <div className="min-h-screen bg-white p-10 text-[#0d1440]" style={{ fontFamily: "'Fenomen Sans', Arial, sans-serif" }}>
       <style>{`@media print { .no-print { display: none } body { margin: 0 } }`}</style>
       <div className="no-print mb-6 flex gap-3">
-        <button type="button" onClick={() => window.print()} className="rounded-full bg-[#001161] px-5 py-2 text-[14px] font-bold text-white">Vytisknout</button>
-        <a href="/sborovna" className="rounded-full border border-[#001161]/20 px-5 py-2 text-[14px] font-bold text-[#001161] no-underline">Zpět do sborovny</a>
+        <button type="button" onClick={() => window.print()} className="rounded-[8px] bg-[#001161] px-5 py-2 text-[14px] font-bold text-white">Vytisknout</button>
+        <a href="/sborovna" className="rounded-[8px] border border-[#001161]/20 px-5 py-2 text-[14px] font-bold text-[#001161] no-underline">Zpět do sborovny</a>
       </div>
       <div className="mx-auto max-w-[720px] rounded-[24px] border-4 border-[#001161] p-10 text-center">
         <p className="mb-2 text-[14px] font-bold uppercase tracking-[.2em] text-[#F06632]">DVPP zdarma pro naši sborovnu</p>

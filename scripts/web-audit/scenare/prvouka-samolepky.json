@@ -1,0 +1,135 @@
+{
+  "popis": "Prvouka 3/1 str. 41 Jak cestují rostliny — přetahování samolepek plodů k rostlinám (úkol 5) na nástěnce",
+  "url": "https://nove.vividbooks.com/knihovna/zobrazit/platno/4e7a2dff-3bd4-4fa2-9588-271d90c57524",
+  "out": "scripts/web-audit/out/rec/prvouka-samolepky",
+  "mode": "video",
+  "login": true,
+  "maxSec": 16,
+  "viewport": [
+    1152,
+    800
+  ],
+  "steps": [
+    {
+      "wait": 6000
+    },
+    {
+      "click_if": "text=Rozumím"
+    },
+    {
+      "wait": 500
+    },
+    {
+      "eval": "@schovat-rusive"
+    },
+    {
+      "click": "[aria-label=\"Další úkol\"] >> nth=0"
+    },
+    {
+      "wait": 1200
+    },
+    {
+      "click": "[aria-label=\"Další úkol\"] >> nth=0"
+    },
+    {
+      "wait": 1200
+    },
+    {
+      "click": "[aria-label=\"Další úkol\"] >> nth=0"
+    },
+    {
+      "wait": 1200
+    },
+    {
+      "click": "[aria-label=\"Další úkol\"] >> nth=0"
+    },
+    {
+      "wait": 1200
+    },
+    {
+      "click": "[aria-label=\"Další úkol\"] >> nth=0"
+    },
+    {
+      "wait": 1200
+    },
+    {
+      "wait": 1500
+    },
+    {
+      "eval": "@schovat-rusive"
+    },
+    {
+      "start": true
+    },
+    {
+      "wait": 1200
+    },
+    {
+      "drag": [
+        462,
+        757,
+        606,
+        214
+      ]
+    },
+    {
+      "wait": 900
+    },
+    {
+      "drag": [
+        516,
+        757,
+        936,
+        214
+      ]
+    },
+    {
+      "wait": 900
+    },
+    {
+      "drag": [
+        573,
+        757,
+        606,
+        388
+      ]
+    },
+    {
+      "wait": 900
+    },
+    {
+      "drag": [
+        632,
+        757,
+        936,
+        388
+      ]
+    },
+    {
+      "wait": 900
+    },
+    {
+      "drag": [
+        692,
+        757,
+        606,
+        563
+      ]
+    },
+    {
+      "wait": 900
+    },
+    {
+      "clickAt": [
+        1080,
+        660
+      ]
+    },
+    {
+      "wait": 1800
+    }
+  ],
+  "skripty": {
+    "schovat-rusive": "(() => { const kill = [/Běží relace/, /^Admin\\s*Uživatel/, /NOVINKA|Novinka/]; for (const e of document.querySelectorAll('body *')) { const st = getComputedStyle(e); const t = (e.innerText || '').trim(); if ((st.position === 'fixed' || st.position === 'absolute' || st.position === 'sticky') && t.length < 400 && kill.some((r) => r.test(t))) e.style.visibility = 'hidden'; } })()"
+  }
+}

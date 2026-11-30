@@ -31,23 +31,24 @@ export function webinarMatchesSubject(w: Webinar, subject: string): boolean {
 }
 
 function webinarKeywordFallback(w: Webinar, base: string): boolean {
-  const hay = stripHtml(`${w.title} ${w.subtitle} ${w.description} ${w.targetAudience}`).toLowerCase();
   const ascii = (s: string) =>
     s
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
       .toLowerCase();
-  const map: Record<string, string[]> = {
-    Matematika: ['matematik'],
-    Fyzika: ['fyzik'],
-    Chemie: ['chemi'],
-    Přírodopis: ['prirodopis', 'biolog'],
-    Prvouka: ['prvouka'],
-    'Anglický jazyk': ['anglict', 'angličt'],
-    'Český jazyk': ['cesky jazyk', 'cestina', 'češtin'],
+  // Bez diakritiky a s kmeny slov — „Prvouky“, „Českého jazyka“, „přírodopise“ musí projít.
+  const hay = ascii(stripHtml(`${w.title} ${w.subtitle} ${w.description} ${w.targetAudience}`));
+  const map: Record<string, RegExp> = {
+    Matematika: /matemati/,
+    Fyzika: /fyzik/,
+    Chemie: /chemi/,
+    Přírodopis: /prirodopis|biolog/,
+    Prvouka: /prvouk|clovek a jeho svet/,
+    'Anglický jazyk': /anglict/,
+    'Český jazyk': /cesk\w* jazyk|cestin|pisank/,
   };
-  const needles = map[base] || [ascii(base)];
-  return needles.some((n) => hay.includes(n));
+  const re = map[base];
+  return re ? re.test(hay) : hay.includes(ascii(base));
 }
 
 function webinarDateTs(w: Webinar): number {
@@ -135,7 +136,8 @@ export function SubjectWebinarsSlider({
   }, [topics, videos, activeDvppTopic]);
 
   const hasDvppContent = videos.length > 0;
-  const showRecordingsBlock = dvppLoading || dvppError || hasDvppContent;
+  // Chyba serveru se návštěvníkovi neukazuje — blok záznamů se prostě nezobrazí.
+  const showRecordingsBlock = dvppLoading || hasDvppContent;
 
   if (!webinarsLoading && upcoming.length === 0 && !showRecordingsBlock) return null;
 
@@ -266,11 +268,6 @@ export function SubjectWebinarsSlider({
               </div>
             )}
 
-            {!dvppLoading && dvppError && (
-              <p className="text-red-500 text-[14px] py-10 text-center" style={F}>
-                {dvppError}
-              </p>
-            )}
 
             {!dvppLoading && !dvppError && videos.length === 0 && (
               <p className="text-[#001161]/50 text-[14px] py-10 text-center" style={F}>

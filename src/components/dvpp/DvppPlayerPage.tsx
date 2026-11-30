@@ -147,7 +147,7 @@ export function DvppPlayerPage() {
                     type="button"
                     disabled={!canPlay}
                     onClick={() => playerRef.current?.seekTo(c.t)}
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[12px] font-semibold transition disabled:opacity-50 ${i === activeChapter ? 'border-transparent bg-white text-[#001161]' : 'border-white/15 bg-white/8 text-white hover:bg-white/15'}`}
+                    className={`inline-flex items-center gap-1.5 rounded-[8px] border px-3 py-1 text-[12px] font-semibold transition disabled:opacity-50 ${i === activeChapter ? 'border-transparent bg-white text-[#001161]' : 'border-white/15 bg-white/8 text-white hover:bg-white/15'}`}
                     title={canPlay ? 'Skočit na kapitolu' : 'Kapitoly fungují po přihlášení'}
                   >
                     <span className="tabular-nums opacity-70">{formatTime(c.t)}</span> {c.title}

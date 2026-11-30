@@ -1,4 +1,6 @@
 import React from 'react';
+import { Link } from 'react-router';
+import { ArrowRight } from 'lucide-react';
 import { SubjectTabsSection } from './SubjectTabsSection';
 import { MathVoicedVideos, type VoicedVideo } from './MathInteractiveIncluded';
 import { MATH2_ECOSYSTEM_EXCLUDED_TABS } from './MathCampaignLandingPage';
@@ -15,7 +17,7 @@ const FF = "'Fenomen Sans', sans-serif";
 const APP_ORIGIN = 'https://nove.vividbooks.com';
 const APP_ICON_STORAGE = 'https://qypiuvqglsmxdsnyazih.supabase.co/storage/v1/object/public/platform-admin/covers';
 
-type ShowcaseApp = {
+export type ShowcaseApp = {
   name: string;
   body: string;
   icon: string;
@@ -25,7 +27,7 @@ type ShowcaseApp = {
 };
 
 /** Aplikace k matematice v knihovně (stejný výčet jako pilotáž, stav k 16. 10. 2026). */
-const MATH_APPS: ShowcaseApp[] = [
+export const MATH_APPS: ShowcaseApp[] = [
   { name: 'Početník', body: 'Generuje příklady k procvičení počítání. Nastavíte téma a obtížnost, žáci počítají na tabletu nebo z tisku.', icon: `${APP_ORIGIN}/assets/applications/pocetnik-icon-stupen-2.png`, stage: '2. stupeň' },
   { name: 'Slovní úlohy', body: 'Slovní úlohy po krocích: žák si úlohu rozebere, zapíše a vyřeší.', icon: `${APP_ORIGIN}/assets/applications/slovni-ulohy-icon.svg`, stage: '2. stupeň' },
   { name: 'Přijímací zkoušky', body: 'Úlohy z přijímaček CERMAT po tématech i celé testy nanečisto.', icon: `${APP_ORIGIN}/assets/applications/prijimacky-icon.svg`, stage: '9. ročník' },
@@ -65,7 +67,7 @@ const FYZIKA_VIDEOS: VoicedVideo[] = [
  * Funkce a grafy (knihovna Matematika), Vividboard a editor pracovních listů (skill vividbooks + záložka
  * „Tvorba vlastních interaktivních materiálů“ v KV) a testy a písemky (záložka fyziky v KV).
  */
-const FYZIKA_APPS: ShowcaseApp[] = [
+export const FYZIKA_APPS: ShowcaseApp[] = [
   { name: 'Fyzikální simulace', body: 'Siloměr, páka, tlak, vztlaková síla, čočky a další pokusy na tabuli. Ke každé simulaci úkoly.', icon: `${APP_ICON_STORAGE}/application-icon-new-1781271223614.png`, stage: '2. stupeň' },
   { name: 'Elektrický obvod', body: 'Žáci sestaví obvod z baterie, žárovek, vypínačů, rezistorů a LED a měří ampérmetrem a voltmetrem.', icon: `${APP_ICON_STORAGE}/application-icon-new-1781271178864.svg`, stage: '2. stupeň' },
   { name: 'Funkce a grafy', body: 'Grafy funkcí, které se mění podle toho, jak žák posouvá parametry. Ideální na tabuli.', icon: `${APP_ORIGIN}/assets/applications/graf-icon.svg`, stage: '2. stupeň' },
@@ -81,10 +83,22 @@ export function SubjectAppShowcase({
   subject,
   intro = 'Učebnice, pracovní listy, procvičování a aplikace v jednom prostředí. Ke třídní objednávce od 15 sešitů je v ceně.',
   videosBody = 'Krátká videa se zvukem: co k sešitu dostanete a jak s tím pracujete v hodině.',
+  embedded = false,
+  skipVideoFiles = [],
+  freeHighlight = false,
+  moreHref,
 }: {
   subject: ShowcaseSubject;
+  /** Videa, která stránka už ukazuje jinde — v „Jak to vypadá v hodině“ se nezopakují. */
+  skipVideoFiles?: string[];
   intro?: string;
   videosBody?: string;
+  /** Stránka sešitu: výrazně „zdarma od 15 ks sešitů“ (Vítek 29. 11. 2026). */
+  freeHighlight?: boolean;
+  /** Proklik na stránku interaktivní / digitální licence předmětu. */
+  moreHref?: string;
+  /** Jen „Jak to vypadá v hodině“ + další aplikace, jako blok uvnitř prezentace (bez záložek a okrajů stránky). */
+  embedded?: boolean;
 }) {
   const secondStage = subject !== 'matematika-1';
   const fyzika = subject === 'fyzika';
@@ -94,14 +108,33 @@ export function SubjectAppShowcase({
         (a) => !(secondStage && APPS_IN_VIDEOS.has(a.name)),
       );
   return (
-    <section id="co-v-aplikaci" className="scroll-mt-24 px-4 pt-16 pb-16 sm:px-6 md:pb-24">
-      <div className="mx-auto max-w-[1200px]">
+    <section
+      id="co-v-aplikaci"
+      className={embedded ? 'mt-6 scroll-mt-24 lg:mt-12' : 'scroll-mt-24 px-4 pt-16 pb-16 sm:px-6 md:pb-24'}
+    >
+      <div className={embedded ? '' : 'mx-auto max-w-[1200px]'}>
+        {!embedded && (<>
         <h2 className="text-[30px] font-bold leading-tight tracking-[-0.01em] text-[#001161] md:text-[38px]" style={{ fontFamily: FF }}>
           {formatTypography('Co všechno v aplikaci najdete')}
         </h2>
-        <p className="mt-2 mb-6 max-w-[640px] text-[15px] leading-relaxed text-[#001161]/60" style={{ fontFamily: FF }}>
-          {formatTypography(intro)}
+        <p className={`mt-2 max-w-[640px] text-[15px] leading-relaxed text-[#001161]/60 ${freeHighlight || moreHref ? 'mb-4' : 'mb-6'}`} style={{ fontFamily: FF }}>
+          {formatTypography(freeHighlight ? intro.replace(/\s*Ke třídní objednávce od 15 sešitů je v ceně\.?/, '') : intro)}
         </p>
+        {(freeHighlight || moreHref) && (
+          <div className="mb-6 flex flex-wrap items-center gap-x-5 gap-y-3" style={{ fontFamily: FF }}>
+            {freeHighlight && (
+              <span className="inline-flex items-center gap-2 rounded-[12px] bg-[#05ba84] px-4 py-2.5 text-[16px] font-bold text-white">
+                {'Zdarma ke třídní objednávce od 15 ks sešitů'}
+              </span>
+            )}
+            {moreHref && (
+              <Link to={moreHref} className="inline-flex items-center gap-1.5 text-[15px] font-bold text-[#5b4fd8] no-underline hover:underline">
+                {'Více o interaktivní licenci'}
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            )}
+          </div>
+        )}
         <div className="overflow-hidden rounded-[28px]">
           {fyzika ? (
             <SubjectTabsSection subject="Fyzika" displayName="Fyzika" light hideSectionHeading />
@@ -116,13 +149,15 @@ export function SubjectAppShowcase({
             />
           )}
         </div>
+        </>)}
 
         <MathVoicedVideos
           secondStage={secondStage}
           videos={fyzika ? FYZIKA_VIDEOS : undefined}
           sansTitle
           controls
-          className="mt-14 !px-0"
+          skipFiles={skipVideoFiles}
+          className={embedded ? '!px-0' : 'mt-14 !px-0'}
           title="Jak to vypadá v hodině"
           body={videosBody}
         />

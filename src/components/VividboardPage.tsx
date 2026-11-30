@@ -28,7 +28,26 @@ const WB = {
 
 const VB = '/vividboard';
 const vividboardMarketingUrl = (path = '') => `${SITE_URL}/cs/vividboard${path}`;
-const vividboardInspirationUrl = (slug: string) => vividboardMarketingUrl(`/inspirace/${slug}`);
+/**
+ * Ukázkové vividboardy přenesené do nového Vividboardu (29. 11. 2026, účet vividboardtvurce@, složka
+ * „Vzorové boardy z webu“) — veřejné přehrání bez přihlášení na nove.vividbooks.com/quiz/student/<id>.
+ * Prvočíselný rozklad zatím vede na starý Vividboard (v novém chybí 11 animací); Směsi ve starém
+ * Vividboardu už neexistují, proto ze seznamu vypadly.
+ */
+const NEW_BOARD = 'https://nove.vividbooks.com/quiz/student/';
+const INSPIRATION_BOARDS: Record<string, string> = {
+  'hudebni-vychova-kviz-popularni-hudby': `${NEW_BOARD}share_KPSXRV_1795899000000`,
+  'informatika-unikova-hra': `${NEW_BOARD}share_QUQF5H_1795899000001`,
+  'dejepis-zacatek-1-svetove-valky': `${NEW_BOARD}share_QXEHH8_1795899000002`,
+  'fyzika-skladani-sil': `${NEW_BOARD}share_YK93QB_1795899000003`,
+  'vzajemna-poloha-dvou-primek': `${NEW_BOARD}share_8QNA28_1795899000004`,
+  'prvociselny-rozklad-na-soucin': 'https://app.vividboard.cz/play-share/DED7Z',
+  'odcitani-desetinnych-cisel': `${NEW_BOARD}share_955RJJ_1795899000006`,
+  'spokojenost-ve-skole': `${NEW_BOARD}share_G89VWJ_1795899000007`,
+  'prihlaska-na-skolni-vylet': `${NEW_BOARD}share_49CYH6_1795899000008`,
+  'prirodopis-savci-a-ptaci': `${NEW_BOARD}share_7KXYEG_1795899000009`,
+};
+const vividboardInspirationUrl = (slug: string) => INSPIRATION_BOARDS[slug] ?? '';
 
 const HERO_SLIDE_COUNT = 7;
 const HERO_SLIDES = Array.from({ length: HERO_SLIDE_COUNT }, (_, i) => `${VB}/hero-slider-${i + 1}.webp`);
@@ -57,7 +76,7 @@ const CREATION_CARDS: { label: string; image: string; href: string; variant: Car
   {
     label: 'Testy a písemky',
     image: `${VB}/card-testy-pisemky.avif`,
-    href: vividboardInspirationUrl('chemie-smesi'),
+    href: vividboardInspirationUrl('odcitani-desetinnych-cisel'),
     variant: 'testy',
   },
   {
@@ -69,7 +88,7 @@ const CREATION_CARDS: { label: string; image: string; href: string; variant: Car
   {
     label: 'Studijní karty',
     image: `${VB}/card-studijni-karty.avif`,
-    href: vividboardInspirationUrl('anglicky-jazyk-zakladni-slovicka'),
+    href: vividboardInspirationUrl('prirodopis-savci-a-ptaci'),
     variant: 'karty',
   },
 ];
@@ -100,7 +119,6 @@ const INSPIRATION = [
     title: 'Testy a písemky',
     items: [
       { label: 'Matematika: Odčítání desetinných čísel', href: vividboardInspirationUrl('odcitani-desetinnych-cisel') },
-      { label: 'Chemie: Směsi', href: vividboardInspirationUrl('chemie-smesi') },
     ],
   },
   {
@@ -114,7 +132,6 @@ const INSPIRATION = [
     title: 'Procvičování a studijní karty',
     items: [
       { label: 'Přírodopis: Savci a ptáci', href: vividboardInspirationUrl('prirodopis-savci-a-ptaci') },
-      { label: 'Anglický jazyk: Základní slovíčka', href: vividboardInspirationUrl('anglicky-jazyk-zakladni-slovicka') },
     ],
   },
 ] as const;
@@ -360,14 +377,14 @@ export function VividboardPage() {
       </SectionShell>
 
       {/* Středobod */}
-      <SectionShell className="bg-[#f5f7fb]">
+      <SectionShell className="bg-white">
         <h2 className={`${cooper} text-[#001161] text-[26px] md:text-[34px] text-center mb-3`}>
           Středobod interaktivní výuky
         </h2>
         <p className="text-[#4e5871] text-[15px] md:text-[16px] max-w-[560px] mx-auto text-center leading-relaxed mb-10" style={{ fontFamily: ff }}>
           Vividboard propojí všechny vaše oblíbené nástroje a webové služby do jednoho intuitivního prostředí.
         </p>
-        <div className="rounded-2xl overflow-hidden border border-[#001161]/8 bg-white shadow-[0_8px_24px_rgba(0,17,97,0.06)]">
+        <div className="overflow-hidden bg-white">
           <img
             src={`${VB}/stredobod-hub.avif`}
             alt="Přehled propojení nástrojů ve Vividboardu"
@@ -424,11 +441,10 @@ export function VividboardPage() {
           {THREE_STEPS.map((s) => (
             <div
               key={s.title}
-              className="rounded-[24px] border border-[#001161]/8 bg-white overflow-hidden shadow-[0_6px_0_#b7bed2] flex flex-col"
+              className="rounded-[24px] bg-[#f8f9fc] overflow-hidden flex flex-col"
             >
-              <div className="bg-[#f0f2f8] p-6 flex items-center justify-center min-h-[200px]">
-                <img src={s.image} alt="" className="max-h-[200px] w-auto object-contain" loading="lazy" decoding="async" />
-              </div>
+              {/* Obrázek přes celou šířku karty (má vlastní podklad) — žádný rámeček v rámečku. */}
+              <img src={s.image} alt="" className="block w-full aspect-[4/3] object-cover" loading="lazy" decoding="async" />
               <div className="p-6 md:p-7 flex-1 flex flex-col">
                 <h3 className="text-[#001161] font-bold text-[17px] md:text-[18px] mb-3 leading-snug" style={{ fontFamily: ff }}>
                   {s.title}
@@ -498,9 +514,10 @@ export function VividboardPage() {
         <h2 className={`${cooper} text-[#001161] text-[22px] md:text-[28px] text-center mb-8 max-w-[640px] mx-auto leading-snug`}>
           Detailní analýza výsledků a pomoc s hodnocením od AI.
         </h2>
-        <div className="max-w-[920px] mx-auto rounded-2xl overflow-hidden border border-[#001161]/10 shadow-[0_8px_24px_rgba(0,17,97,0.08)] mb-8">
+        {/* Nové výsledky v aplikaci (záběr z nove.vividbooks.com, čísla v záběru jsou ukázková). */}
+        <div className="max-w-[920px] mx-auto rounded-[24px] overflow-hidden bg-[#f0f3f9] mb-8">
           <img
-            src={`${VB}/ai-grading.webp`}
+            src={`${VB}/vysledky-nove.jpg`}
             alt="Analýza výsledků a hodnocení pomocí AI"
             className="w-full h-auto block"
             loading="lazy"
@@ -625,13 +642,14 @@ export function VividboardPage() {
           {TOOLS.map(({ image, title, text }) => (
             <div
               key={title}
-              className="rounded-[24px] bg-white border border-[#001161]/8 overflow-hidden shadow-[0_4px_14px_rgba(0,17,97,0.06)]"
+              className="rounded-[24px] bg-white overflow-hidden"
             >
-              <div className="aspect-[16/10] bg-[#f5f7fb] border-b border-[#001161]/6">
+              {/* Obrázek přes celou šířku karty (má vlastní podklad) — stejně jako „Začněte ve třech krocích“. */}
+              <div className="aspect-[4/3]">
                 <img
                   src={image}
                   alt=""
-                  className="w-full h-full object-contain object-center p-3"
+                  className="block w-full h-full object-cover"
                   loading="lazy"
                   decoding="async"
                 />

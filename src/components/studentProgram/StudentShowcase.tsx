@@ -206,7 +206,7 @@ export function StudentSubjectsSection() {
               <p style={{ ...FF, color: s.accent }} className="mb-3 text-[12px] font-bold uppercase tracking-wide">{s.grades}</p>
               <div className="flex flex-wrap gap-1.5">
                 {s.items.map((it) => (
-                  <span key={it} style={FF} className="rounded-full bg-[#001161]/5 px-2.5 py-1 text-[12px] text-[#001161]/70">{it}</span>
+                  <span key={it} style={FF} className="rounded-[8px] bg-[#001161]/5 px-2.5 py-1 text-[12px] text-[#001161]/70">{it}</span>
                 ))}
               </div>
             </div>

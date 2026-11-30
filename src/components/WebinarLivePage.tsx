@@ -454,13 +454,13 @@ function ChatPanel({ webinarId, myName: initName, isPreview }: { webinarId: stri
           className={`flex-1 flex items-center justify-center gap-1.5 py-3 text-[13px] font-bold border-b-2 transition-all ${tab === 'chat' ? 'border-[#001161] text-[#001161]' : 'border-transparent text-[#001161]/40 hover:text-[#001161]/70'}`}
           style={{ fontFamily: FF }}>
           <MessageCircle className="w-3.5 h-3.5" />{'Chat'}
-          {chatMsgs.length > 0 && <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold ${tab === 'chat' ? 'bg-[#001161] text-white' : 'bg-[#001161]/10 text-[#001161]/50'}`}>{chatMsgs.length}</span>}
+          {chatMsgs.length > 0 && <span className={`text-[10px] px-1.5 py-0.5 rounded-[8px] font-bold ${tab === 'chat' ? 'bg-[#001161] text-white' : 'bg-[#001161]/10 text-[#001161]/50'}`}>{chatMsgs.length}</span>}
         </button>
         <button onClick={() => setTab('qa')}
           className={`flex-1 flex items-center justify-center gap-1.5 py-3 text-[13px] font-bold border-b-2 transition-all ${tab === 'qa' ? 'border-[#FF8C00] text-[#FF8C00]' : 'border-transparent text-[#001161]/40 hover:text-[#001161]/70'}`}
           style={{ fontFamily: FF }}>
           <HelpCircle className="w-3.5 h-3.5" />{'Q&A'}
-          {unanswered > 0 && <span className="text-[10px] px-1.5 py-0.5 rounded-full font-bold bg-[#FF8C00] text-white">{unanswered}</span>}
+          {unanswered > 0 && <span className="text-[10px] px-1.5 py-0.5 rounded-[8px] font-bold bg-[#FF8C00] text-white">{unanswered}</span>}
         </button>
       </div>
 
@@ -494,7 +494,7 @@ function ChatPanel({ webinarId, myName: initName, isPreview }: { webinarId: stri
                 {Object.keys(msg.reactions).length > 0 && (
                   <div className="flex gap-1 mt-1 flex-wrap">
                     {Object.entries(msg.reactions).map(([e, c]) => (
-                      <button key={e} onClick={() => addReaction(msg.id, e)} className="flex items-center gap-0.5 bg-white border border-[#001161]/10 rounded-full px-1.5 py-0.5 text-[11px] hover:border-[#001161]/30 transition-all">
+                      <button key={e} onClick={() => addReaction(msg.id, e)} className="flex items-center gap-0.5 bg-white border border-[#001161]/10 rounded-[8px] px-1.5 py-0.5 text-[11px] hover:border-[#001161]/30 transition-all">
                         <span>{e}</span><span className="text-[#001161]/60 font-bold" style={{ fontFamily: FF }}>{c}</span>
                       </button>
                     ))}
@@ -503,7 +503,7 @@ function ChatPanel({ webinarId, myName: initName, isPreview }: { webinarId: stri
                 <AnimatePresence>
                   {showEmojiFor === msg.id && (
                     <motion.div initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.8 }}
-                      className={`flex gap-1 mt-1 bg-white border border-[#001161]/10 rounded-full px-2 py-1 shadow-lg ${isMe ? 'self-end' : 'self-start'}`}>
+                      className={`flex gap-1 mt-1 bg-white border border-[#001161]/10 rounded-[8px] px-2 py-1 shadow-lg ${isMe ? 'self-end' : 'self-start'}`}>
                       {INLINE_EMOJIS.map(e => (
                         <button key={e} onClick={() => addReaction(msg.id, e)} className="text-[15px] hover:scale-125 transition-transform p-0.5">{e}</button>
                       ))}

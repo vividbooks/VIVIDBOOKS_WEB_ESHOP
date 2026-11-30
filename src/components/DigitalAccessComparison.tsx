@@ -143,7 +143,7 @@ export function DigitalAccessComparison({ subject, workbooks, onOrder, compact =
           </div>
           {/* Tag */}
           <div
-            className="absolute bottom-2 left-1/2 -translate-x-1/2 bg-[#f5e6ff] border border-[#7C3AED]/20 text-[#7C3AED] text-[10px] font-bold px-3 py-0.5 rounded-full whitespace-nowrap"
+            className="absolute bottom-2 left-1/2 -translate-x-1/2 bg-[#f5e6ff] border border-[#7C3AED]/20 text-[#7C3AED] text-[10px] font-bold px-3 py-0.5 rounded-[8px] whitespace-nowrap"
             style={{ fontFamily: "'Fenomen Sans', sans-serif" }}
           >
             {cfg.digitalTag}

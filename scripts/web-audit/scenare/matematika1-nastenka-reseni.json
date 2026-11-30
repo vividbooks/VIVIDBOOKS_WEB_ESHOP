@@ -1,0 +1,68 @@
+{
+  "popis": "Matematika 1. ročník str. 36–39 Sedm — nástěnka s řešením a minihrou u úlohy (pro web: interaktivní matematika 1. stupně)",
+  "url": "https://nove.vividbooks.com/knihovna/zobrazit/platno/4943ccbd-f621-43f1-9d2a-4ce48c5dd0f8",
+  "out": "scripts/web-audit/out/rec/matematika1-nastenka-reseni",
+  "mode": "video",
+  "login": true,
+  "maxSec": 13,
+  "viewport": [
+    1152,
+    800
+  ],
+  "steps": [
+    {
+      "wait": 6000
+    },
+    {
+      "click_if": "text=Rozumím"
+    },
+    {
+      "wait": 500
+    },
+    {
+      "eval": "@schovat-rusive"
+    },
+    {
+      "click": "[aria-label=\"Další úkol\"] >> nth=0"
+    },
+    {
+      "wait": 1500
+    },
+    {
+      "click": "[aria-label=\"Další úkol\"] >> nth=0"
+    },
+    {
+      "wait": 2000
+    },
+    {
+      "eval": "@schovat-rusive"
+    },
+    {
+      "start": true
+    },
+    {
+      "wait": 1500
+    },
+    {
+      "click_if": "[aria-label=\"Zobrazit řešení úkolu\"]"
+    },
+    {
+      "wait": 4000
+    },
+    {
+      "click": "[aria-label=\"Další úkol\"] >> nth=0"
+    },
+    {
+      "wait": 2000
+    },
+    {
+      "click_if": "[aria-label=\"Zobrazit řešení úkolu\"]"
+    },
+    {
+      "wait": 4000
+    }
+  ],
+  "skripty": {
+    "schovat-rusive": "(() => { const kill = [/Běží relace/, /^Admin\\s*Uživatel/, /NOVINKA|Novinka/]; for (const e of document.querySelectorAll('body *')) { const st = getComputedStyle(e); const t = (e.innerText || '').trim(); if ((st.position === 'fixed' || st.position === 'absolute' || st.position === 'sticky') && t.length < 400 && kill.some((r) => r.test(t))) e.style.visibility = 'hidden'; } })()"
+  }
+}
