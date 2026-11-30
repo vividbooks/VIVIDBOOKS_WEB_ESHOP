@@ -10,8 +10,8 @@ import { projectId, publicAnonKey } from '../utils/supabase/info';
 import { PILOT_PROGRAM_PATH, PILOT_SIGNUP_ENDPOINT } from '../config/pilotProgram';
 
 /**
- * Akce „Pilotujte s námi“: školy pilotují nové řady — přístup do aplikace zdarma, potom 10% sleva
- * na pracovní sešity pro žáky. Řady a obálky bere stránka z katalogu (neveřejné produkty v KV),
+ * Akce „Pilotujte s námi“: školy pilotují nové řady — přístup do aplikace zdarma, na oplátku chceme zpětnou vazbu
+ * (slevu 10 % Vítek 30. 11. 2026 zrušil). Řady a obálky bere stránka z katalogu (neveřejné produkty v KV),
  * takže nový titul nebo obálka z adminu se tu ukáže sám. Nepotvrzené podmínky jsou vidět jako [DOPLNIT].
  */
 
@@ -60,6 +60,7 @@ const SERIES: { key: string; title: string; stage: string; match: (p: Product) =
     match: (p) => p.category === 'Vlastivěda' || p.category === 'Přírodověda' || (p.category === 'Prvouka' && /3\. ročník/.test(p.name)),
   },
   { key: 'cestina', title: 'Český jazyk', stage: '1. stupeň', match: (p) => p.category === 'Český jazyk' },
+  { key: 'informatika', title: 'Informatika', stage: '1. stupeň', match: (p) => p.category === 'Informatika' },
   { key: 'fyzika', title: 'Fyzika krok za krokem', stage: '2. stupeň', match: (p) => p.category === 'Fyzika' && /krok za krokem/i.test(p.name) },
   { key: 'chemie', title: 'Chemie', stage: '2. stupeň', match: (p) => p.category === 'Chemie' },
 ];
@@ -287,11 +288,10 @@ export function PilotProgramPage() {
   );
 
   const steps: { title: string; body: React.ReactNode }[] = [
-    { title: 'Přihlásíte školu', body: <T>Vyplníte krátký formulář: kdo jste, které řady a ročníky vás zajímají.</T> },
+    { title: 'Přihlásíte školu', body: <T>Vyplníte krátký formulář: kdo jste, které řady vás zajímají a proč.</T> },
     { title: 'Dostanete přístup zdarma', body: <><T>Zřídíme vám přístup do nové aplikace k pilotovaným řadám.</T> Na jak dlouho: <Doplnit>délka pilotu</Doplnit></> },
     { title: 'Učíte s novou řadou', body: <T>Materiály promítáte v hodině, žáci pracují aktivně. Když si nebudete vědět rady, pomůžeme.</T> },
     { title: 'Řeknete nám, co zlepšit', body: <>Vaše zpětná vazba: <Doplnit>forma a rozsah (dotazník, rozhovor, kolikrát)</Doplnit></> },
-    { title: 'Sešity se slevou 10 %', body: <><T>Když se rozhodnete pro sešity, pro žáky je máte o 10 % levněji.</T> Platí pro: <Doplnit>který školní rok / do kdy</Doplnit></> },
   ];
 
   return (
@@ -329,8 +329,8 @@ export function PilotProgramPage() {
                 <p className="mt-2 text-[15px] leading-snug text-[#0F1B6B]/70"><T>přístup do aplikace k pilotovaným řadám</T></p>
               </div>
               <div className="rounded-[20px] bg-white p-5">
-                <p className="text-[34px] leading-none" style={{ fontFamily: COOPER }}>−10 %</p>
-                <p className="mt-2 text-[15px] leading-snug text-[#0F1B6B]/70"><T>potom na pracovní sešity pro žáky</T></p>
+                <p className="text-[34px] leading-none" style={{ fontFamily: COOPER }}>Zpětná vazba</p>
+                <p className="mt-2 text-[15px] leading-snug text-[#0F1B6B]/70"><T>budeme od vás chtít vědět, jak se vám s titulem učí</T></p>
               </div>
             </div>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
@@ -360,7 +360,6 @@ export function PilotProgramPage() {
               <h2 className="text-[30px] leading-[1.08] tracking-[-0.02em] md:text-[42px]" style={{ fontFamily: COOPER }}>Co dostanete</h2>
               <ul className="mt-6 grid gap-4 text-[16px] leading-relaxed">
                 <li className="flex gap-3"><Check className="mt-1 h-5 w-5 shrink-0 text-[#03CA90]" /><span><b>Přístup do aplikace zdarma</b> <T>k pilotovaným řadám na</T> <a href={APP_URL} className="underline">nove.vividbooks.com</a>. <T>Doba:</T> <Doplnit>délka pilotu</Doplnit></span></li>
-                <li className="flex gap-3"><Check className="mt-1 h-5 w-5 shrink-0 text-[#03CA90]" /><span><b>Slevu 10 % na pracovní sešity pro žáky</b> <T>po skončení pilotu. Platí:</T> <Doplnit>na který rok / objednávku</Doplnit></span></li>
                 <li className="flex gap-3"><Check className="mt-1 h-5 w-5 shrink-0 text-[#03CA90]" /><span><b>Tištěné sešity během pilotu:</b> <Doplnit>dostane škola sešity pro žáky, nebo jen ukázkové?</Doplnit></span></li>
                 <li className="flex gap-3"><Check className="mt-1 h-5 w-5 shrink-0 text-[#03CA90]" /><span><b>Podpora:</b> <Doplnit>školení / úvodní webinář / kontaktní osoba</Doplnit></span></li>
               </ul>
@@ -379,7 +378,7 @@ export function PilotProgramPage() {
 
         <section id="jak" className="mx-auto max-w-[1200px] scroll-mt-20 px-4 py-16 sm:px-6 md:px-10 md:py-20">
           <h2 className="text-[30px] leading-[1.08] tracking-[-0.02em] md:text-[42px]" style={{ fontFamily: COOPER }}>Jak to probíhá</h2>
-          <ol className="mt-8 grid gap-4 md:grid-cols-5">
+          <ol className="mt-8 grid gap-4 md:grid-cols-4">
             {steps.map((s, i) => (
               <li key={s.title} className="rounded-[20px] border border-[#001161]/10 p-5">
                 <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#6E3BF0]/12 text-[15px] font-bold text-[#6E3BF0]">{i + 1}</span>

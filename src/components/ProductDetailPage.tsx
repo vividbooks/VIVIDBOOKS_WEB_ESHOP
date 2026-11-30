@@ -12,7 +12,6 @@ import { ChevronLeft, ChevronRight, BookOpen, ShoppingCart, Download, ExternalLi
 import { Link, useNavigate } from 'react-router';
 import { WorkbookSvpRvp, rvpProductKind } from './WorkbookSvpRvp';
 import { sampleSlugFromUrl } from '../data/rvpSamplePages';
-import { PILOT_PROGRAM_PATH } from '../config/pilotProgram';
 import imgPilotLetadlo from '../assets/pilot-letadlo.svg';
 import { PilotSignupForm, pilotSeriesTitleFor } from './PilotProgramPage';
 import { ImageWithFallback } from './figma/ImageWithFallback';
@@ -2395,18 +2394,8 @@ export function ProductDetailPage({
       </div>
     );
   })();
-  const productTabs: { id: string; label: string; node: React.ReactNode }[] = [
-    // Prolistovat ukázku první (Vítek 29. 11. 2026)
-    ...(hasFlipbook && !isHeyzine ? [{ id: 'ukazka', label: 'Prolistovat ukázku', node: flipbookBlock }] : []),
-    // Digitální učebnice na druhém místě (Vítek 29. 11. 2026)
-    { id: 'digital', label: 'Co najdete v digitální učebnici', node: digitalTabNode },
-    ...(hasSpecs ? [{ id: 'spec', label: 'Specifikace', node: specsBlock }] : []),
-    ...(product.obsah?.trim() ? [{ id: 'obsah', label: 'Obsah sešitu', node: obsahBlock }] : []),
-    ...(isWorkbookHero ? [{ id: 'metodika', label: 'Metodika', node: metodikaBlock }] : []),
-    // Recenze = ohlasy učitelů (stejný blok jako na klasické stránce)
-    ...(teacherReferences ? [{ id: 'recenze', label: `Recenze (${teacherReferences.items.length})`, node: <ProductTeacherReferences variant="list" lead={teacherReferences.lead} items={teacherReferences.items} bestseller={isBestseller(product) ? BESTSELLER_NOTE : undefined} /> }] : []),
-    // Pilotáž — u nevydaných titulů z pilotovaných řad: co škola získá a rovnou přihláška (Vítek 30. 11. 2026)
-    ...(pilotSeries ? [{ id: 'pilot', label: 'Pilotáž', node: (
+  /** Pilotáž: co škola získá a rovnou přihláška — v záložce, nebo samostatně u předmětů bez záložek. */
+  const pilotBlock = pilotSeries ? (
       <div className="grid items-start gap-6 font-['Fenomen_Sans',sans-serif] text-[#001161] xl:grid-cols-[0.9fr_1.1fr] xl:gap-10">
         <div className="rounded-[24px] bg-[#EFEAFF] p-5 sm:p-8">
           <img src={imgPilotLetadlo} alt="" className="mb-4 h-[92px] w-[100px]" aria-hidden />
@@ -2421,8 +2410,8 @@ export function ProductDetailPage({
               <p className="mt-2 text-[14px] leading-snug text-[#001161]/70">{'přístup do aplikace k\u00a0pilotovaným řadám'}</p>
             </div>
             <div className="rounded-[18px] bg-white p-4">
-              <p className="font-['Cooper_Light',serif] text-[30px] leading-none">{'−10\u00a0%'}</p>
-              <p className="mt-2 text-[14px] leading-snug text-[#001161]/70">{'potom na pracovní sešity pro žáky'}</p>
+              <p className="font-['Cooper_Light',serif] text-[30px] leading-none">{'Zpětná vazba'}</p>
+              <p className="mt-2 text-[14px] leading-snug text-[#001161]/70">{'budeme od vás chtít vědět, jak se vám s\u00a0titulem učí'}</p>
             </div>
           </div>
           <p className="mt-5 text-[14px] leading-relaxed text-[#001161]/65">
@@ -2432,7 +2421,19 @@ export function ProductDetailPage({
         </div>
         <PilotSignupForm presetSeries={pilotSeries} />
       </div>
-    ) }] : []),
+  ) : null;
+  const productTabs: { id: string; label: string; node: React.ReactNode }[] = [
+    // Prolistovat ukázku první (Vítek 29. 11. 2026)
+    ...(hasFlipbook && !isHeyzine ? [{ id: 'ukazka', label: 'Prolistovat ukázku', node: flipbookBlock }] : []),
+    // Digitální učebnice na druhém místě (Vítek 29. 11. 2026)
+    { id: 'digital', label: 'Co najdete v digitální učebnici', node: digitalTabNode },
+    ...(hasSpecs ? [{ id: 'spec', label: 'Specifikace', node: specsBlock }] : []),
+    ...(product.obsah?.trim() ? [{ id: 'obsah', label: 'Obsah sešitu', node: obsahBlock }] : []),
+    ...(isWorkbookHero ? [{ id: 'metodika', label: 'Metodika', node: metodikaBlock }] : []),
+    // Recenze = ohlasy učitelů (stejný blok jako na klasické stránce)
+    ...(teacherReferences ? [{ id: 'recenze', label: `Recenze (${teacherReferences.items.length})`, node: <ProductTeacherReferences variant="list" lead={teacherReferences.lead} items={teacherReferences.items} bestseller={isBestseller(product) ? BESTSELLER_NOTE : undefined} /> }] : []),
+    // Pilotáž — u nevydaných titulů z pilotovaných řad: co škola získá a rovnou přihláška (Vítek 30. 11. 2026)
+    ...(pilotBlock ? [{ id: 'pilot', label: 'Pilotáž', node: pilotBlock }] : []),
     // Nové RVP — poslední, červená záložka: princip, stavba lekce, výstup z RVP a pod tím hotové ŠVP (Vítek 30. 11. 2026)
     ...(rvpTab ? [{ id: 'rvp', label: 'Nové RVP', node: <WorkbookSvpRvp subjectId={rvpTab.rvpId} grade={rvpTab.grade} productName={product.name} sampleSlug={sampleSlugFromUrl(flipbookUrl)} planHref={rvpTab.plan} svpHref={rvpTab.svp} /> }] : []),
   ];
@@ -2448,7 +2449,8 @@ export function ProductDetailPage({
   };
   // Dějepis a zeměpis (Vítek 29. 11. 2026): digitální učebnice zatím schovaná — místo záložek pozvánka na webináře.
   const histGeoBase = String(product.category || '').replace(/\s+\d+\.\s*stupe.*$/i, '').trim();
-  const isHistGeoWorkbook = product.type === 'workbook' && /^(Dějepis|Zeměpis)$/.test(histGeoBase);
+  // Stejně i Člověk a jeho svět (vlastivěda, přírodověda) a informatika (Vítek 30. 11. 2026): jen pozvánka na webinář a pilotáž.
+  const isHistGeoWorkbook = product.type === 'workbook' && /^(Dějepis|Zeměpis|Vlastivěda|Přírodověda|Informatika)$/.test(histGeoBase);
   // Nejbližší plánovaný webinář k předmětu — jedna velká pozvánka (Vítek 29. 11. 2026: „bez bloku webinářů, jen velkou pozvánku“).
   // Webinář k ročníku sešitu (Vítek 29. 11. 2026: u 8. ročníku má být představení pro 8.–9., ne 6.–7.).
   const histGeoWebinar = (() => {
@@ -2461,15 +2463,17 @@ export function ProductDetailPage({
       return out;
     };
     const list = allWebinars
-      .filter((w) => !w.isPast && webinarMatchesSubject(w, histGeoBase))
+      .filter((w) => !w.isPast && (webinarMatchesSubject(w, histGeoBase) || (/^(Vlastivěda|Přírodověda)$/.test(histGeoBase) && webinarMatchesSubject(w, 'Člověk a jeho svět'))))
       .sort((x, y) => new Date(x.year, x.monthNum - 1, x.day).getTime() - new Date(y.year, y.monthNum - 1, y.day).getTime());
     if (!grade) return list[0];
     const fit = (w: (typeof list)[number]) => gradesOf(`${w.title} ${w.subtitle || ''}`);
     return list.find((w) => fit(w).has(grade)) ?? list.find((w) => fit(w).size === 0) ?? undefined;
   })();
   const tabsSection = tabbedLayout && isHistGeoWorkbook ? (
-    histGeoWebinar ? (
-      <section id="zalozky-produktu" className="max-w-[1240px] mx-auto px-3 sm:px-4 lg:pl-3 lg:pr-6 mt-6 lg:mt-12 scroll-mt-[88px]">
+    histGeoWebinar || pilotBlock ? (
+      <div id="zalozky-produktu" className="scroll-mt-[88px]">
+        {histGeoWebinar ? (
+      <section className="max-w-[1240px] mx-auto px-3 sm:px-4 lg:pl-3 lg:pr-6 mt-6 lg:mt-12">
         <div className="grid items-center gap-6 rounded-[32px] bg-[#f8f9fc] p-4 sm:p-6 lg:grid-cols-2 lg:gap-12 lg:p-8">
           <button
             type="button"
@@ -2500,6 +2504,13 @@ export function ProductDetailPage({
           </div>
         </div>
       </section>
+        ) : null}
+        {pilotBlock ? (
+          <section id="pilotaz" className="max-w-[1240px] mx-auto px-3 sm:px-4 lg:pl-3 lg:pr-6 mt-6 lg:mt-10 scroll-mt-[88px]">
+            <div className="rounded-[32px] bg-[#f8f9fc] p-4 sm:p-6 lg:p-8">{pilotBlock}</div>
+          </section>
+        ) : null}
+      </div>
     ) : null
   ) : tabbedLayout ? (
     <section id="zalozky-produktu" className="max-w-[1240px] mx-auto px-3 sm:px-4 lg:pl-3 lg:pr-6 mt-6 lg:mt-10 scroll-mt-[88px]">
@@ -3358,17 +3369,17 @@ export function ProductDetailPage({
             {/* Pilotujte s námi — jen u nových, ještě nevydaných titulů (Vítek 30. 11. 2026). Stránka akce je zatím neveřejná. */}
             {pilotSeries && tabbedLayout && !isDistributorMode && (
               isHistGeoWorkbook ? (
-                <Link to={PILOT_PROGRAM_PATH} className="-mt-6 mb-10 flex w-full items-center gap-4 rounded-[20px] bg-[#EFEAFF] px-4 py-4 text-left no-underline transition-colors hover:bg-[#E4DCFF]">
+                <button type="button" onClick={() => document.getElementById('pilotaz')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} className="-mt-6 mb-10 flex w-full items-center gap-4 rounded-[20px] bg-[#EFEAFF] px-4 py-4 text-left no-underline transition-colors hover:bg-[#E4DCFF] cursor-pointer">
                 {/* Ilustrace od Vítka (30. 11. 2026): pilot na papírovém letadle */}
                 <span className="flex shrink-0 justify-center xl:w-[120px]">
                   <img src={imgPilotLetadlo} alt="" className="h-[74px] w-20 xl:h-[96px] xl:w-[104px]" aria-hidden />
                 </span>
                 <span className="flex-1 font-['Fenomen_Sans',sans-serif] text-[15px] leading-snug text-[#001161]">
                   <b>{'Pilotujte s\u00a0námi nové tituly!'}</b>
-                  <span className="block text-[13px] text-[#001161]/65">{'Získejte přístup zdarma a\u00a0slevu'}</span>
+                  <span className="block text-[13px] text-[#001161]/65">{'Získejte přístup zdarma, my chceme vaši zpětnou vazbu'}</span>
                 </span>
                 <ChevronRight className="h-4 w-4 shrink-0 text-[#001161]/40" aria-hidden />
-                </Link>
+                </button>
               ) : (
                 <button type="button" onClick={() => showProductTab('pilot')} className="-mt-6 mb-10 flex w-full items-center gap-4 rounded-[20px] bg-[#EFEAFF] px-4 py-4 text-left no-underline transition-colors hover:bg-[#E4DCFF] cursor-pointer">
                 {/* Ilustrace od Vítka (30. 11. 2026): pilot na papírovém letadle */}
@@ -3377,7 +3388,7 @@ export function ProductDetailPage({
                 </span>
                 <span className="flex-1 font-['Fenomen_Sans',sans-serif] text-[15px] leading-snug text-[#001161]">
                   <b>{'Pilotujte s\u00a0námi nové tituly!'}</b>
-                  <span className="block text-[13px] text-[#001161]/65">{'Získejte přístup zdarma a\u00a0slevu'}</span>
+                  <span className="block text-[13px] text-[#001161]/65">{'Získejte přístup zdarma, my chceme vaši zpětnou vazbu'}</span>
                 </span>
                 <ChevronRight className="h-4 w-4 shrink-0 text-[#001161]/40" aria-hidden />
                 </button>
