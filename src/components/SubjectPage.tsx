@@ -1055,9 +1055,7 @@ export function SubjectPage({
                   </AnimatePresence>
                 </div>
               ) : null}
-              {!isTestVariant ? (
-                <SubjectAuthorCards authors={authorsForSubject(subject)} className="mt-6" />
-              ) : null}
+              <SubjectAuthorCards authors={authorsForSubject(subject)} className={isTestVariant ? 'mt-4' : 'mt-6'} />
             </div>
           </div>
         </div>

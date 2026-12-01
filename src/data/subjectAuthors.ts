@@ -7,6 +7,8 @@ import imgKaterinaMachovaOndrejova from '../assets/team/katerina-machova-ondrejo
 import imgKarelVojir from '../assets/team/karel-vojir.jpg';
 import imgAdamNejedly from '../assets/team/adam-nejedly.jpg';
 import imgNadaVondrova from '../assets/team/nada-vondrova.jpg';
+import imgAlexandrStropek from '../assets/team/alexandr-stropek.webp';
+import imgLukasKyjanek from '../assets/team/lukas-kyjanek.jpg';
 
 /** Autor učebnic s fotkou pro kartu „AUTOR / AUTORKA“ na stránce předmětu a v detailu sešitu. */
 export type SubjectAuthor = {
@@ -36,6 +38,12 @@ const A = {
   rosova: { id: 'rosova', name: 'Anna Rosová', female: true, match: 'Rosov' },
   vojir: { id: 'vojir', name: 'Karel Vojíř', female: false, photo: imgKarelVojir, match: 'Vojíř' },
   nejedly: { id: 'nejedly', name: 'Adam Nejedlý', female: false, photo: imgAdamNejedly, match: 'Nejedl' },
+  cermak: { id: 'cermak', name: 'Adam Čermák', female: false, match: 'Čermák' },
+  kyjanek: { id: 'kyjanek', name: 'Lukáš Kyjánek', female: false, photo: imgLukasKyjanek, match: 'Kyjánek' },
+  bodlakova: { id: 'bodlakova', name: 'Alexandra Bodláková', female: true, match: 'Bodlákov' },
+  mekota: { id: 'mekota', name: 'Tomáš Měkota', female: false, match: 'Měkota' },
+  haspl: { id: 'haspl', name: 'Filip Hašpl', female: false, match: 'Hašpl' },
+  stropek: { id: 'stropek', name: 'Alexandr Stropek', female: false, photo: imgAlexandrStropek, match: 'Stropek' },
 } satisfies Record<string, SubjectAuthor>;
 
 /**
@@ -50,6 +58,12 @@ const BY_SUBJECT: Record<string, SubjectAuthor[]> = {
   'přírodopis': [A.vojir, A.nejedly],
   prvouka: [A.krbcova, A.srailova],
   'český jazyk': [A.machova, A.rosova],
+  dějepis: [A.cermak],
+  zeměpis: [A.mekota, A.cermak],
+  vlastivěda: [A.haspl, A.vojir],
+  přírodověda: [A.haspl, A.vojir],
+  'člověk a jeho svět': [A.haspl, A.vojir],
+  informatika: [A.stropek],
 };
 
 const ALL: SubjectAuthor[] = Object.values(A);
@@ -61,14 +75,12 @@ export function authorsForSubject(subject: string | undefined | null): SubjectAu
 }
 
 /**
- * Autoři pro detail produktu: z pole „autori“ jen ti, které u předmětu ukazujeme
- * (a Vítek, který spoluautorsky podepisuje jednu písanku). Pořadí drží text produktu.
+ * Autoři pro detail produktu: všichni ze seznamu výše, které text pole „autori“ jmenuje,
+ * v pořadí podle textu. Spoluautoři mimo seznam (např. zbytek týmu přírodopisu) kartu nedostanou
+ * a zůstávají jen ve výpisu „Autoři“ v parametrech sešitu.
  */
-export function authorsForProduct(autori: string | undefined | null, category: string | undefined | null): SubjectAuthor[] {
+export function authorsForProduct(autori: string | undefined | null, _category?: string | undefined | null): SubjectAuthor[] {
   const text = String(autori || '');
   if (!text.trim()) return [];
-  const allowed = new Set([...authorsForSubject(category), A.skop].map((a) => a.id));
-  const restrictToSubject = authorsForSubject(category).length > 0;
-  return ALL.filter((a) => text.includes(a.match) && (!restrictToSubject || allowed.has(a.id)))
-    .sort((a, b) => text.indexOf(a.match) - text.indexOf(b.match));
+  return ALL.filter((a) => text.includes(a.match)).sort((a, b) => text.indexOf(a.match) - text.indexOf(b.match));
 }
