@@ -263,7 +263,7 @@ type FanCover = { name: string; image: string };
 const FAN_WORKBOOKS: FanCover[] = [
   { name: 'Fyzika – Pracovní sešit krok za krokem pro 6. ročník', image: 'https://qypiuvqglsmxdsnyazih.supabase.co/storage/v1/object/public/platform-admin/covers/tiskoviny-20261111/fyzika-6-kzk.jpg' },
   { name: 'Dějepis – Pracovní sešit krok za krokem pro 6. ročník', image: 'https://iekkundgizzdbmkzatdl.supabase.co/storage/v1/object/public/make-93a20b6f-images/1795419967476-znzuc1c8cfm.png' },
-  { name: 'Zeměpis regionální – Pracovní sešit pro 6. ročník', image: 'https://iekkundgizzdbmkzatdl.supabase.co/storage/v1/object/public/make-93a20b6f-images/1795643912600-sdlqy61popn.jpg' },
+  { name: 'Zeměpis regionální – Pracovní sešit pro 6. ročník', image: 'https://iekkundgizzdbmkzatdl.supabase.co/storage/v1/object/public/make-93a20b6f-images/1796061398572-khedo4o6ugk.jpg' },
 ];
 const FAN_TEXTBOOKS: FanCover[] = [
   { name: 'Moje Fyzika – Učebnice / portfolio pro 6. ročník', image: 'https://qypiuvqglsmxdsnyazih.supabase.co/storage/v1/object/public/platform-admin/covers/tiskoviny-20261111/fyzika-6-portfolio.jpg' },
@@ -277,7 +277,7 @@ const FAN_HERO: FanCover[] = [
   { name: 'Přírodopis – Pracovní sešit pro 6. ročník', image: 'https://iekkundgizzdbmkzatdl.supabase.co/storage/v1/object/public/make-93a20b6f-images/1773603212736-omtxsa1ce8c.webp' },
   { name: 'Dějepis – Pracovní sešit krok za krokem pro 6. ročník', image: 'https://iekkundgizzdbmkzatdl.supabase.co/storage/v1/object/public/make-93a20b6f-images/1795419967476-znzuc1c8cfm.png' },
   { name: 'Fyzika – Pracovní sešit krok za krokem pro 6. ročník', image: 'https://qypiuvqglsmxdsnyazih.supabase.co/storage/v1/object/public/platform-admin/covers/tiskoviny-20261111/fyzika-6-kzk.jpg' },
-  { name: 'Zeměpis regionální – Pracovní sešit pro 6. ročník', image: 'https://iekkundgizzdbmkzatdl.supabase.co/storage/v1/object/public/make-93a20b6f-images/1795643912600-sdlqy61popn.jpg' },
+  { name: 'Zeměpis regionální – Pracovní sešit pro 6. ročník', image: 'https://iekkundgizzdbmkzatdl.supabase.co/storage/v1/object/public/make-93a20b6f-images/1796061398572-khedo4o6ugk.jpg' },
   { name: 'Matematika – Pracovní sešit krok za krokem pro 6. ročník – 2. díl', image: 'https://iekkundgizzdbmkzatdl.supabase.co/storage/v1/object/public/make-93a20b6f-images/1773602692548-4x43oehi9im.webp' },
   { name: 'Chemie – Pracovní sešit krok za krokem – 1. díl (8. ročník)', image: 'https://qypiuvqglsmxdsnyazih.supabase.co/storage/v1/object/public/platform-admin/covers/tiskoviny-20261111/chemie-kzk-1.jpg' },
 ];
