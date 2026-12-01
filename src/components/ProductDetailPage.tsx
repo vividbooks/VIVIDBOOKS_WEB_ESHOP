@@ -26,6 +26,8 @@ import { DigitalLicensePresentation, digitalOverviewTabs, digitalTabText } from 
 import { isTestCatalogVisible } from './SeriesCards';
 import { ProductInlineVideo } from './ProductInlineVideo';
 import { SUBJECT_CONFIGS } from './subjectConfigs';
+import { SubjectAuthorCards } from './SubjectAuthorCards';
+import { authorsForProduct } from '../data/subjectAuthors';
 import { SEOHead, productJsonLd, breadcrumbJsonLd } from './SEOHead';
 import { buildOgImageAlt, resolveShareImageUrl } from '../utils/ogImage';
 import { marketingUrl } from '../config/marketingSite';
@@ -3129,8 +3131,14 @@ export function ProductDetailPage({
               {formatTypography(detailTitle)}
             </h1>
 
-            {/* Authors */}
-            {specP.autori && <ProductAuthors autori={specP.autori} accent={catColors.accent} />}
+            {/* Authors: karty s fotkou u známých autorů, jinak řádek autorů */}
+            {authorsForProduct(product.autori, product.category).length > 0 ? (
+              <SubjectAuthorCards
+                authors={authorsForProduct(product.autori, product.category)}
+                size="sm"
+                className="mb-7"
+              />
+            ) : specP.autori && <ProductAuthors autori={specP.autori} accent={catColors.accent} />}
 
             {/* Description */}
             {desc && <CollapsibleProductDescription text={desc} productId={product.id} />}
