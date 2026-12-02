@@ -2500,10 +2500,14 @@ function learningsHtmlFromGeminiParsedObject(parsed: unknown): string {
 }
 
 /** Společné zadání pro dlouhý „blogový“ článek do e-mailu (struktura + rozsah jako metodický text). */
-const WEBINAR_LEARNINGS_ARTICLE_SYSTEM = `Vytvoř blogově strukturované shrnutí webináře pro učitele — článek v češtině v HTML (nadpisy + odstavce + seznamy jako na blogu či v mailu).
+const WEBINAR_LEARNINGS_ARTICLE_SYSTEM = `Z přepisu webináře vytvoř blogový článek o jeho tématu pro učitele — článek v češtině v HTML (nadpisy + odstavce + seznamy jako na blogu či v mailu).
 Rozsah a struktura (inspirace blogovým článkem / metodickým newsletterem, ne jedna krátká odrážka):
-- Úvod: první <h2> ve tvaru: „Co jsme se dozvěděli na webináři: [stručné téma podle názvu webináře]“.
-- Pod ním krátký perex: 1–2 odstavce <p> (nastínění kontextu z přepisu).
+Piš ČLÁNEK O TÉMATU, ne zápis z akce. Čtenář nemusel webinář vidět; text musí obstát samostatně jako článek na blogu.
+- ZÁKAZ rámování webinářem: žádné „Vítejte u shrnutí“, „na webináři jsme si řekli“, „během setkání“, „lektor nás provedl“, „děkujeme za účast“. Slovo „webinář“ v textu vůbec nepoužívej.
+- Nadpis i perex říkají, O ČEM téma je a proč je pro učitele důležité — ne kdo a kdy o něm mluvil. Jména autorů nebo lektorů zmiň nanejvýš jednou a jen tam, kde to dává věcný smysl.
+- Závěr věcný (co platí dál, co je hotové, co následuje), žádné poděkování ani loučení.
+- Úvod: první <h2> = výstižný titulek článku o tématu (ne „Co jsme se dozvěděli…“ — tuhle hlavičku už má e-mail).
+- Pod ním krátký perex: 1–2 odstavce <p>, které uvedou do tématu a řeknou, co se čtenář dozví.
 - Dál několik logických sekcí <h2> podle témat z přepisu; kde to dává smysl, dílčí podnadpisy <h3>.
 - Odstavce <p>, výčty <ul><li> nebo <ol><li>, zvýraznění <strong> pro klíčové pojmy.
 - Cílová délka: podstatný metodický text — typicky ca 700–1400 slov (ne jedna krátká odrážka); drž se rámce, aby výstup změnil v jedné odpovědi bez useknutí JSON.
@@ -2514,10 +2518,14 @@ ZÁKAZ: do textu článku NIKDY nevkládej doslovný řetězec „\\n“ nebo �
 Odpověz POUZE platným JSON: {"learningsHtml":"..."} kde hodnota je jeden řetězec s HTML.`;
 
 /** Stejné látkové zadání, ale výstup jen jako HTML bez JSON — obchází výpadek/useknutí při dlouhém řetězci v JSON. */
-const WEBINAR_LEARNINGS_PLAIN_HTML_SYSTEM = `Vytvoř blogově strukturované shrnutí webináře pro učitele — jako HTML článek na web či newsletter.
+const WEBINAR_LEARNINGS_PLAIN_HTML_SYSTEM = `Z přepisu webináře vytvoř blogový článek o jeho tématu pro učitele — jako HTML článek na web či newsletter.
 Struktura (blog — čitelné sekce: nadpis → odstavce → další blok):
-- První nadpis <h2>: „Co jsme se dozvěděli na webináři: [stručné téma podle názvu webináře]“.
-- Perex 1–2 odstavce <p>, pak sekce <h2> podle témat z přepisu, případně <h3>.
+Piš ČLÁNEK O TÉMATU, ne zápis z akce. Čtenář nemusel webinář vidět; text musí obstát samostatně jako článek na blogu.
+- ZÁKAZ rámování webinářem: žádné „Vítejte u shrnutí“, „na webináři jsme si řekli“, „během setkání“, „lektor nás provedl“, „děkujeme za účast“. Slovo „webinář“ v textu vůbec nepoužívej.
+- Nadpis i perex říkají, O ČEM téma je a proč je pro učitele důležité — ne kdo a kdy o něm mluvil. Jména autorů nebo lektorů zmiň nanejvýš jednou a jen tam, kde to dává věcný smysl.
+- Závěr věcný (co platí dál, co je hotové, co následuje), žádné poděkování ani loučení.
+- První nadpis <h2>: výstižný titulek článku o tématu (ne „Co jsme se dozvěděli…“ — tuhle hlavičku už má e-mail).
+- Perex 1–2 odstavce <p> uvádějící do tématu, pak sekce <h2> podle témat z přepisu, případně <h3>.
 - <p>, <ul>/<ol> s <li>, <strong>/<em>/<br>.
 - Délka: ca 700–1400 slov, výhradně z přepisu.
 
