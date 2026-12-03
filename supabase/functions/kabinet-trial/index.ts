@@ -7,6 +7,8 @@
  *   POST /request-atlas → totéž pro kampaň Atlas zeměpisu zdarma (/atlas-zdarma): stejný trial z webu
  *                    (se všemi ochranami) a k němu pilot Zeměpisu do září 2027 (`campaign: 'atlas-zemepis'`)
  *   GET  /check    → GET   …/api/registr/hooks/web/trial-check     (jen stav školy)
+ *   POST /pilot-signup → POST …/api/registr/hooks/web/pilot-signup  (přihláška k pilotování nových titulů,
+ *                    jen zápis; admin ji vidí v Mozku → Pilotování)
  * Odpověď Kabinetu se vrací beze změny až na kódy školy: ty z veřejného webu nikdy neodejdou
  * (u odmítnutých žádostí a u kontroly stavu se odstraní). Nic jiného funkce nedělá.
  *
@@ -132,6 +134,28 @@ Deno.serve(async (req) => {
       dryRun: record.dryRun === true,
     };
     return forward('/trial-request', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) }, origin);
+  }
+
+  if (req.method === 'POST' && action === 'pilot-signup') {
+    let body: unknown = {};
+    try {
+      body = await req.json();
+    } catch {
+      return json({ success: false, error: 'Tělo musí být JSON.' }, 400, origin);
+    }
+    const r = body && typeof body === 'object' ? (body as Record<string, unknown>) : {};
+    // Skryté pole proti robotům: vyplněné = tváříme se, že je hotovo, a nic neposíláme.
+    if (typeof r.website === 'string' && r.website.trim()) return json({ success: true }, 200, origin);
+    const payload = {
+      school: r.school,
+      name: r.name,
+      email: r.email,
+      subjects: Array.isArray(r.subjects) ? r.subjects : [],
+      why: r.why,
+      teaching: r.teaching,
+      source: r.source,
+    };
+    return forward('/pilot-signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) }, origin);
   }
 
   if (req.method === 'GET' && action === 'check') {
