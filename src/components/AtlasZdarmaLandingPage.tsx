@@ -959,7 +959,7 @@ const SHOP_ATLASES = [
     id: 'sb-atlas-cesko',
     title: 'Školní atlas Česka',
     cover: 'https://iekkundgizzdbmkzatdl.supabase.co/storage/v1/object/public/make-93a20b6f-images/1796292198372-m69xl8n1p1.jpg',
-    meta: '189 Kč',
+    meta: '125 Kč',
   },
   {
     id: 'sb-atlas-dejepisny',
