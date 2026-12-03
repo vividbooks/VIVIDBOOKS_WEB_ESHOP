@@ -176,6 +176,12 @@ export function UnifiedBookCard({
             ))}
           </div>
         )}
+        {/* Štítek jen při najetí myší, přes spodek obálky — v kartě nezabírá místo (Vítek 3. 12. 2026). */}
+        {freeOnlineFrom15 && !isDistributorMode && (
+          <span className="pointer-events-none absolute bottom-2 left-1/2 z-20 -translate-x-1/2 translate-y-1 whitespace-nowrap rounded-full bg-[#05ba84] px-3 py-1 font-['Fenomen_Sans',sans-serif] text-[11.5px] font-bold text-white opacity-0 shadow-md transition-all duration-200 group-hover:translate-y-0 group-hover:opacity-100">
+            {'+ online u\u010debnice zdarma od 15\u00a0ks'}
+          </span>
+        )}
         {book.image ? (
           deferCoverImage ? (
             <div
@@ -243,12 +249,6 @@ export function UnifiedBookCard({
         <p className={`font-['Fenomen_Sans',sans-serif] text-[#001161] ${titleClass} font-normal leading-[1.2] mb-0.5 line-clamp-3`}>
           {titleText}
         </p>
-
-        {freeOnlineFrom15 && !isDistributorMode && (
-          <p className="mb-0.5 font-['Fenomen_Sans',sans-serif] text-[12px] font-bold leading-[1.2] text-[#05ba84] sm:text-[11.5px]">
-            {'+ online u\u010debnice zdarma od 15\u00a0ks'}
-          </p>
-        )}
 
         {isDistributorMode ? (
           <>
