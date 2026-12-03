@@ -102,7 +102,7 @@ export function ProductFormats({
     const pool = products.filter((p) => members.includes(String(p.category || '').trim()) && isTestCatalogVisible(p));
     const out: Entry[] = [];
     for (const s of series) {
-      if (!s.typ || s.subjectPageOnly) continue;
+      if (!s.typ || s.notFormat) continue;
       const candidates = pool.filter((p) => seriesOfBook(group, p)?.key === s.key);
       const pick = s.digital
         ? candidates[0]

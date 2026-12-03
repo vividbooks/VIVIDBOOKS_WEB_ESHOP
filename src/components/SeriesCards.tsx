@@ -46,8 +46,8 @@ type SeriesDef = {
   fullTitle?: string;
   /** Text rozklikávacího „Více o řadě …“ na stránce předmětu; bez něj zástupný [TEXT] (texty nevymýšlet). */
   about?: string;
-  /** Jen na stránce předmětu (filtr podle typu), ne na homepage ani ve formátech detailu sešitu. */
-  subjectPageOnly?: boolean;
+  /** Není to jiný formát téhož sešitu (atlasy): nenabízet ve formátech na detailu sešitu. */
+  notFormat?: boolean;
 };
 
 const MATH_SERIES: SeriesDef[] = [
@@ -256,8 +256,9 @@ const DIGITAL_CARD_DZ: SeriesDef = {
   about: 'Jednotlivé listy na tabuli i u žáků, testy a interaktivní aplikace jako atlas nebo časová osa. Zdarma ke škole od 15 ks sešitů.',
 };
 
-/** Kategorie Atlasy na stránce předmětu (Vítek 3. 12. 2026): atlasy dřív padaly do „Další tituly“. */
-const atlasCard = (description: string): SeriesDef => ({
+/** Kategorie Atlasy na stránce předmětu i na homepage (Vítek 3. 12. 2026): atlasy dřív padaly do „Další tituly“. */
+/** `prefix`: začátek názvu atlasu daného předmětu (v řádku Dějepis a zeměpis jsou atlasy obou předmětů pohromadě). */
+const atlasCard = (description: string, prefix: string): SeriesDef => ({
   key: 'atlasy',
   typ: 'atlasy',
   title: 'Atlasy',
@@ -265,8 +266,8 @@ const atlasCard = (description: string): SeriesDef => ({
   description,
   bg: '#f8f9fc',
   coverParts: true,
-  subjectPageOnly: true,
-  match: (n) => n.includes('atlas'),
+  notFormat: true,
+  match: (n) => n.startsWith(prefix) && n.includes('atlas'),
 });
 
 const HISTORY_SERIES: SeriesDef[] = [
@@ -293,7 +294,7 @@ const HISTORY_SERIES: SeriesDef[] = [
     match: (n) => n.includes('můj dějepis'),
     about: 'Učebnice a pracovní sešit v jednom: výklad učiva propojený s úkoly a s místem na vlastní řešení, které si žák nechá jako portfolio.',
   },
-  atlasCard('Dějepisný atlas světa'),
+  atlasCard('Dějepisný atlas světa', 'dějepisný'),
   DIGITAL_CARD_DZ,
 ];
 
@@ -331,14 +332,14 @@ const GEO_SERIES: SeriesDef[] = [
     match: (n) => n.includes('můj zeměpis'),
     about: 'Učebnice a pracovní sešit v jednom: výklad učiva propojený s úkoly a s místem na vlastní řešení, které si žák nechá jako portfolio.',
   },
-  atlasCard('Školní atlas Česka a Školní atlas světa'),
+  atlasCard('Školní atlas Česka a Školní atlas světa', 'školní'),
   DIGITAL_CARD_DZ,
 ];
 
 /** Homepage: dějepis a zeměpis v jednom řádku, karty vedou na testovací stránku svého předmětu. */
 const HISTORY_GEO_SERIES: SeriesDef[] = [
-  ...HISTORY_SERIES.filter((x) => !x.digital && !x.subjectPageOnly).map((x) => ({ ...x, subject: 'Dějepis' })),
-  ...GEO_SERIES.filter((x) => !x.digital && !x.subjectPageOnly).map((x) => ({ ...x, subject: 'Zeměpis' })),
+  ...HISTORY_SERIES.filter((x) => !x.digital).map((x) => ({ ...x, subject: 'Dějepis' })),
+  ...GEO_SERIES.filter((x) => !x.digital).map((x) => ({ ...x, subject: 'Zeměpis' })),
 ];
 
 /** Karta po ročnících (1. stupeň): obálky dílů daného ročníku, proklik s filtrem ročníku. */
@@ -380,7 +381,7 @@ const PRVOUKA_CARD: SeriesDef = typeCard('prvouka', 'prvouka', 'Prvouka', 'Praco
 const PRVOUKA_SERIES: SeriesDef[] = [PRVOUKA_CARD, DIGITAL_CARD];
 
 /** Člověk a jeho svět: Prvouka 1.–3. ročník, Člověk a jeho svět 4. ročník (vlastivěda + přírodověda), digitální učebnice Prvouky. */
-const CLOVEK_SERIES: SeriesDef[] = [PRVOUKA_CARD, CLOVEK_4_CARD, atlasCard('Vlastivědný atlas světa'), DIGITAL_CARD];
+const CLOVEK_SERIES: SeriesDef[] = [PRVOUKA_CARD, CLOVEK_4_CARD, atlasCard('Vlastivědný atlas světa', 'vlastivědný'), DIGITAL_CARD];
 
 const CZECH_SERIES: SeriesDef[] = [
   {
@@ -770,8 +771,8 @@ export function SeriesCards({
         return { ...x, title: digitalTitle ?? x.title, description };
       })
     : homeClovek
-    ? [...(SERIES_BY_GROUP[mainGroup] ?? []).filter((x) => !x.digital && !x.subjectPageOnly), { ...INFORMATIKA_SERIES[0], key: 'informatika-v-clovek', subject: 'Informatika' }]
-    : (SERIES_BY_GROUP[mainGroup] ?? []).filter((x) => compact || !x.subjectPageOnly);
+    ? [...(SERIES_BY_GROUP[mainGroup] ?? []).filter((x) => !x.digital), { ...INFORMATIKA_SERIES[0], key: 'informatika-v-clovek', subject: 'Informatika' }]
+    : SERIES_BY_GROUP[mainGroup] ?? [];
   const orderedSeries = digitalLast ? [...seriesList.filter((x) => !x.digital), ...seriesList.filter((x) => x.digital)] : seriesList;
   const cards = orderedSeries.map((s) => ({
     ...s,
