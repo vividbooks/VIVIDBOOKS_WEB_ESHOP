@@ -4,6 +4,8 @@
  * Prohlížeč (stránka /vyzkousejte-kabinet) volá tuhle funkci s anon klíčem, funkce
  * doplní tajemství KABINET_SECRET a přepošle žádost na Kabinet:
  *   POST /request  → POST  …/api/registr/hooks/web/trial-request  (založení / prodloužení trialu)
+ *   POST /request-atlas → totéž pro kampaň Atlas zeměpisu zdarma (/atlas-zdarma): stejný trial z webu
+ *                    (se všemi ochranami) a k němu pilot Zeměpisu do září 2027 (`campaign: 'atlas-zemepis'`)
  *   GET  /check    → GET   …/api/registr/hooks/web/trial-check     (jen stav školy)
  * Odpověď Kabinetu se vrací beze změny až na kódy školy: ty z veřejného webu nikdy neodejdou
  * (u odmítnutých žádostí a u kontroly stavu se odstraní). Nic jiného funkce nedělá.
@@ -111,7 +113,7 @@ Deno.serve(async (req) => {
   // Cesta za názvem funkce: /functions/v1/kabinet-trial/<akce>
   const action = url.pathname.replace(/^.*\/kabinet-trial\/?/, '').replace(/\/+$/, '');
 
-  if (req.method === 'POST' && action === 'request') {
+  if (req.method === 'POST' && (action === 'request' || action === 'request-atlas')) {
     let body: unknown = {};
     try {
       body = await req.json();
@@ -119,8 +121,16 @@ Deno.serve(async (req) => {
       return json({ ok: false, status: 'rejected', code: 'INVALID', message: 'Tělo musí být JSON.' }, 400, origin);
     }
     const record = body && typeof body === 'object' ? (body as Record<string, unknown>) : {};
-    // Z webu jde vždy trial z webu; důvod ani override si prohlížeč zvolit nesmí.
-    const payload = { ...record, reason: 'web', override: false, dryRun: record.dryRun === true };
+    // Důvod, kampaň ani override si prohlížeč zvolit nesmí — určuje je jen cesta.
+    const { campaign: _campaign, ...rest } = record;
+    const atlas = action === 'request-atlas';
+    const payload = {
+      ...rest,
+      reason: 'web',
+      ...(atlas ? { campaign: 'atlas-zemepis' } : {}),
+      override: false,
+      dryRun: record.dryRun === true,
+    };
     return forward('/trial-request', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) }, origin);
   }
 
@@ -134,5 +144,5 @@ Deno.serve(async (req) => {
     return forward(`/trial-check?${params.toString()}`, { method: 'GET' }, origin);
   }
 
-  return json({ ok: false, message: 'Neznámá akce. Použij POST /request nebo GET /check.' }, 404, origin);
+  return json({ ok: false, message: 'Neznámá akce. Použij POST /request, POST /request-atlas nebo GET /check.' }, 404, origin);
 });

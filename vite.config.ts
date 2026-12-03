@@ -89,6 +89,14 @@
     server: {
       port: Number(process.env.PORT) || 3000,
       open: true,
+      /** Lokální proxy — obchází CORS u Supabase Edge Functions (jako ve web-aktualni). */
+      proxy: {
+        '/api/edge': {
+          target: 'https://iekkundgizzdbmkzatdl.supabase.co',
+          changeOrigin: true,
+          rewrite: (path) => path.replace(/^\/api\/edge/, '/functions/v1'),
+        },
+      },
       /** Sníží „Failed to fetch dynamically imported module“ při prvním lazy načtení (předtransformace). */
       warmup: {
         clientFiles: [
