@@ -49,7 +49,6 @@ export const RVP_METHOD: Record<string, RvpSubjectMethod> = {
       'Krátké zavedení na konkrétní situaci.',
       'Úlohy od konkrétního k abstraktnímu, po malých krocích.',
       'Slovní úloha ze života.',
-      'Sebehodnocení: co už umím a kde potřebuju pomoct.',
     ],
   },
   'dejepis': {

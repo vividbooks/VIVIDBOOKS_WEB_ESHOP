@@ -257,7 +257,7 @@ function CtaButton({
   );
 }
 
-/* Obálky do vějířů u „Pracovní sešit, nebo pracovní učebnice?“ — podle názvu v katalogu. */
+/* Obálky do vějířů u „Pracovní učebnice, nebo portfolio?“ — podle názvu v katalogu. */
 type FanCover = { name: string; image: string };
 /** `image` je záloha pro případ, že titul v načteném katalogu není (nevydané tituly). */
 const FAN_WORKBOOKS: FanCover[] = [
@@ -269,6 +269,18 @@ const FAN_TEXTBOOKS: FanCover[] = [
   { name: 'Moje Fyzika – Učebnice / portfolio pro 6. ročník', image: 'https://qypiuvqglsmxdsnyazih.supabase.co/storage/v1/object/public/platform-admin/covers/tiskoviny-20261111/fyzika-6-portfolio.jpg' },
   { name: 'Můj Dějepis – Učebnice / portfolio pro 6. ročník', image: 'https://iekkundgizzdbmkzatdl.supabase.co/storage/v1/object/public/make-93a20b6f-images/1795638018822-7a67p9qdlfx.png' },
   { name: 'Můj Zeměpis – Učebnice / portfolio pro 6. ročník', image: 'https://iekkundgizzdbmkzatdl.supabase.co/storage/v1/object/public/make-93a20b6f-images/1794296329974-9vio50nnlse.jpg' },
+];
+
+/** Matematika má vlastní vějíře — obálky ostatních předmětů k ní nesedí (František Cáb 3. 12. 2026). */
+const FAN_WORKBOOKS_MATH: FanCover[] = [
+  { name: 'Matematika – Pracovní sešit pro všechny pro 6. ročník – 1. díl', image: 'https://iekkundgizzdbmkzatdl.supabase.co/storage/v1/object/public/make-93a20b6f-images/1773602895384-y8piutnhyoh.png' },
+  { name: 'Matematika – Pracovní sešit krok za krokem pro 6. ročník – 1. díl', image: 'https://iekkundgizzdbmkzatdl.supabase.co/storage/v1/object/public/make-93a20b6f-images/1773602678011-l8qqqpozd2e.png' },
+  { name: 'Matematika – Pracovní sešit krok za krokem pro 6. ročník – 2. díl', image: 'https://iekkundgizzdbmkzatdl.supabase.co/storage/v1/object/public/make-93a20b6f-images/1773602692548-4x43oehi9im.webp' },
+];
+const FAN_TEXTBOOKS_MATH: FanCover[] = [
+  { name: 'Moje Matematika – Učebnice / portfolio pro 7. ročník – 1. díl', image: 'https://iekkundgizzdbmkzatdl.supabase.co/storage/v1/object/public/make-93a20b6f-images/1794832905329-j1rl0z5733r.jpg' },
+  { name: 'Moje Matematika – Učebnice / portfolio pro 6. ročník – 1. díl', image: 'https://iekkundgizzdbmkzatdl.supabase.co/storage/v1/object/public/make-93a20b6f-images/1794832770524-6l70zxjjb6f.jpg' },
+  { name: 'Moje Matematika – Učebnice / portfolio pro 8. ročník – 1. díl', image: 'https://iekkundgizzdbmkzatdl.supabase.co/storage/v1/object/public/make-93a20b6f-images/1794832905830-n345y6xgyea.jpg' },
 ];
 
 /* Široký vějíř v úvodu stránky: zleva doprava, prostřední obálka je vpředu. */
@@ -554,7 +566,7 @@ export function NoveRvpPage() {
 
           <div className="flex flex-col items-center gap-4 pt-4 text-center">
             <h3 className="text-[24px] leading-tight md:text-[28px]" style={{ fontFamily: COOPER }}>
-              Pracovní sešit, nebo pracovní učebnice?
+              Pracovní učebnice, nebo portfolio?
             </h3>
             <p className="max-w-2xl text-[17px] leading-relaxed text-[#001161]/75">
               Předměty 2. stupně si můžete pořídit ve dvou tištěných podobách. Obsah lekcí je stejný, liší se tím, kde má žák
@@ -562,9 +574,9 @@ export function NoveRvpPage() {
             </p>
             <div className="grid w-full gap-4 text-left md:grid-cols-2">
               <div className="group/fan flex flex-col items-center gap-2 rounded-2xl border border-[#001161]/10 bg-white p-6">
-                <CoverFan covers={fanCovers(FAN_WORKBOOKS)} />
+                <CoverFan covers={fanCovers(subject.id === 'matematika-2' ? FAN_WORKBOOKS_MATH : FAN_WORKBOOKS)} />
                 <div>
-                <h4 className="text-[19px] font-bold">Pracovní sešit</h4>
+                <h4 className="text-[19px] font-bold">Pracovní učebnice</h4>
                 <p className="mt-2 text-[16px] leading-relaxed">
                   Úlohy, do kterých žák píše. Výklad má v digitální učebnici: v lekcích, animacích a učebních textech. Hodí
                   se tam, kde v hodině pracujete s tabulí nebo tablety.
@@ -572,9 +584,9 @@ export function NoveRvpPage() {
                 </div>
               </div>
               <div className="group/fan flex flex-col items-center gap-2 rounded-2xl border border-[#001161]/10 bg-white p-6">
-                <CoverFan covers={fanCovers(FAN_TEXTBOOKS)} />
+                <CoverFan covers={fanCovers(subject.id === 'matematika-2' ? FAN_TEXTBOOKS_MATH : FAN_TEXTBOOKS)} />
                 <div>
-                <h4 className="text-[19px] font-bold">Pracovní učebnice</h4>
+                <h4 className="text-[19px] font-bold">Portfolio</h4>
                 <p className="mt-2 text-[16px] leading-relaxed">
                   Úlohy i učební text v jedné knize. Každý krok začíná úkolem, za ním následuje výklad, shrnutí a
                   procvičení. Žákovi zůstane jako portfolio, ze kterého se může učit i doma.
@@ -583,7 +595,7 @@ export function NoveRvpPage() {
               </div>
             </div>
             <p className="text-[14px] text-[#001161]/60">
-              Pracovní učebnice (řada Učebnice / portfolio) vycházejí postupně od prosince 2026.
+              Portfolia (řada Učebnice / portfolio) vycházejí postupně od prosince 2026.
             </p>
           </div>
         </div>
