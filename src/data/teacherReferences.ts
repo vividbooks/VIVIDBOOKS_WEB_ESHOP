@@ -157,6 +157,13 @@ export const TEACHER_REFERENCES: Record<string, SubjectReferences> = {
     lead: 'První zkušenosti učitelek, které se sešity Vividbooks začínají.',
     items: [
       {
+        quote:
+          'Druháci vzkazují autorkám učebnic matematiky a prvouky, že úžasnější učebnice „v\u00a0životě“ neviděli (to fakt řekli). A paní učitelky děkují za metodiku, prý je úplně super.',
+        signature: 'Vzkaz ze 2. ročníku, Líbeznice',
+        sourceRef: 'vzkaz přeposlaný Vítkem do chatu, 3. 12. 2026',
+        grades: [2],
+      },
+      {
         quote: 'S vašimi sešity právě začínáme s prvňáčky a utvrdila jsem se v tom, že jsme volili dobře.',
         signature: 'Jaroslava, učitelka 1. stupně',
         sourceRef: 'webinář M 1. st., 4. 9. 2026',
