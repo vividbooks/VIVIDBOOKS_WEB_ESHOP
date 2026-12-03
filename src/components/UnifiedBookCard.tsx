@@ -125,6 +125,15 @@ export function UnifiedBookCard({
   const catColor = CATEGORY_COLORS[catLookupKey] ?? '#001161';
   const catBg    = CATEGORY_BG[catLookupKey]    ?? '#F0F2FA';
 
+  /**
+   * Sešit, ke kterému škola od 15 ks dostane online učebnici zdarma (Eva 1. 12. 2026, Vítek schválil 3. 12.):
+   * matematika, fyzika, chemie, přírodopis a sešity, které to mají v popisu — stejně jako rámeček na detailu sešitu.
+   */
+  const freeOnlineFrom15 =
+    book.type === 'workbook' &&
+    (/matematik/i.test(String(book.category || '')) ||
+      ['Fyzika', 'Chemie', 'P\u0159\u00edrodopis'].includes(String(book.category || '').trim()) ||
+      /od\s*15\s*(ks|kus)/i.test(String(book.description || '')));
   const isRelated = variant === 'related';
   const isDigitalTile = book.type === 'online' || book.type === 'license';
   /** Animace předmětu pro kartu digitální učebnice (bez ní zůstane obrázek). */
@@ -234,6 +243,12 @@ export function UnifiedBookCard({
         <p className={`font-['Fenomen_Sans',sans-serif] text-[#001161] ${titleClass} font-normal leading-[1.2] mb-0.5 line-clamp-3`}>
           {titleText}
         </p>
+
+        {freeOnlineFrom15 && !isDistributorMode && (
+          <p className="mb-0.5 font-['Fenomen_Sans',sans-serif] text-[12px] font-bold leading-[1.2] text-[#05ba84] sm:text-[11.5px]">
+            {'+ online u\u010debnice zdarma od 15\u00a0ks'}
+          </p>
+        )}
 
         {isDistributorMode ? (
           <>

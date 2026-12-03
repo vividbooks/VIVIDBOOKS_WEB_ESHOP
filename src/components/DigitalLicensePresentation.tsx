@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { Link } from 'react-router';
 import { Check, ChevronDown, Play } from 'lucide-react';
 import { ProductComplianceBadge } from './ProductComplianceBadge';
 import { publicAssetUrl } from '../utils/publicAssetUrl';
@@ -119,6 +120,10 @@ type Tab = {
   contentImageCover?: boolean;
   /** Strany, na kterých je obrázek oříznutý (např. 'right bottom') — obrázek tam vychází z hrany panelu. */
   contentImageAnchor?: string;
+  /** Odrážky navíc, které se nezkracují (připomínky Evy 1. 12. 2026: tisk, 10 MB). */
+  extraBullets?: string[];
+  contentLinkUrl?: string;
+  contentLinkLabel?: string;
 };
 
 /** Třídy panelu a obrázku podle stran, ze kterých má oříznutý obrázek „vyjíždět“. */
@@ -348,9 +353,77 @@ function withScienceExtras(baseTabs: Tab[], subject?: string): Tab[] {
   return out;
 }
 
-/** Základní přístup (zdarma k sešitům) = učební text a pracovní listy; ostatní je v rozšířeném. */
-export const isBasicAccessTab = (t: { tabText?: string; contentHeadline?: string }) =>
-  /pracovní|učební text|metodi/i.test(`${t.tabText || ''} ${t.contentHeadline || ''}`);
+/**
+ * Základní přístup (zdarma k sešitům od 15 ks) = učební text, pracovní listy, metodiky a miniaplikace;
+ * ostatní je v rozšířeném (Eva 1. 12. 2026: základní přístup má i metodiky a všechny miniaplikace).
+ */
+export const isBasicAccessTab = (t: { id?: string; tabText?: string; contentHeadline?: string }) =>
+  /pracovní|učební text|metodi|simulac|miniaplik/i.test(`${t.tabText || ''} ${t.contentHeadline || ''}`) ||
+  CHEMIE_APPS_TABS.some((x) => x.id === t.id);
+
+const VIVIDBOARD_HREF = '/vividboard';
+const METODIKY_TAB: Tab = {
+  id: 'metodiky',
+  bgColor: '#e3ecff',
+  tabText: 'Metodiky',
+  contentHeadline: 'Metodiky ke každé lekci',
+  contentRichText: '✅ Metodická podpora ke každé lekci\n✅ Součást základního přístupu k sešitům',
+};
+const MATH_METODIKY_TAB: Tab = {
+  id: 'metodiky',
+  bgColor: '#e3ecff',
+  tabText: 'Metodiky',
+  contentHeadline: 'Metodiky pro učitele',
+  contentRichText: '✅ Metodická podpora k výuce s pracovními sešity',
+};
+const MATH_UCEBNICE_TAB: Tab = {
+  id: 'ucebnice-dolozka',
+  bgColor: '#fff3cc',
+  tabText: 'Učebnice s doložkou MŠMT',
+  contentHeadline: 'Učebnice s doložkou MŠMT',
+  contentRichText: '✅ Učebnice se schvalovací doložkou MŠMT v aplikaci',
+};
+const MATH_VLASTNI_TAB: Tab = {
+  id: 'vlastni-materialy',
+  bgColor: '#d6f5e6',
+  tabText: 'Vlastní materiály (10 MB zdarma)',
+  contentHeadline: 'Vlastní interaktivní materiály',
+  contentRichText: '✅ Editor prezentací s aktivitami ve Vividboardu',
+};
+
+/**
+ * Doplňky z připomínek Evy (1. 12. 2026, Vítek schválil 3. 12.): metodiky jako samostatná funkce,
+ * u matematiky učebnice s doložkou a vlastní materiály, u testů tisk, u tvorby 10 MB zdarma a odkaz na Vividboard.
+ */
+function withAccessNotes(tabs: Tab[], math: boolean, subject?: string): Tab[] {
+  if (tabs.length === 0) return tabs;
+  const label = (t: Tab) => `${t.tabText || ''} ${t.contentHeadline || ''}`;
+  let out = [...tabs];
+  const hasTab = (re: RegExp) => out.some((t) => re.test(label(t)));
+  if (math) {
+    const extra = [MATH_UCEBNICE_TAB, MATH_METODIKY_TAB].filter((x) => !hasTab(new RegExp(x.tabText || '', 'i')));
+    out.splice(Math.min(1, out.length), 0, ...extra);
+    if (!hasTab(/tvorba|vlastní materiál/i)) out.push(MATH_VLASTNI_TAB);
+  } else if (/fyzik|chemi|přírodopis/i.test(String(subject || '')) && !hasTab(/^\s*metodik/i)) {
+    const at = out.findIndex((t) => /učební text/i.test(label(t)));
+    out.splice(at >= 0 ? at + 1 : out.length, 0, METODIKY_TAB);
+  }
+  out = out.map((t) => {
+    if (/testy/i.test(label(t)) && !/tisk|vytišt/i.test(String(t.contentRichText || ''))) {
+      return { ...t, extraBullets: [...(t.extraBullets || []), 'Online i k vytištění'] };
+    }
+    if (/tvorba|vlastní materiál/i.test(label(t))) {
+      return {
+        ...t,
+        extraBullets: [...(t.extraBullets || []), '10 MB zdarma, větší úložiště lze dokoupit'],
+        contentLinkUrl: VIVIDBOARD_HREF,
+        contentLinkLabel: 'Více o Vividboardu',
+      };
+    }
+    return t;
+  });
+  return out;
+}
 
 /**
  * Stránka digitální učebnice mluví o funkcích, ne o tiskovinách (Vítek 28.–29. 11. 2026).
@@ -377,7 +450,7 @@ export function digitalTabText<T extends { tabText?: string; contentRichText?: s
 /** Zkrácený text funkce — nejvýš jeden krátký odstavec a tři odrážky (Vítek 28. 11. 2026). */
 function shortLines(t: Tab): { paragraphs: string[]; bullets: string[] } {
   const lines = richTextToLines(t.contentRichText || '');
-  const bullets = lines.bullets.slice(0, 3);
+  const bullets = [...lines.bullets.slice(0, 3), ...(t.extraBullets || [])];
   const paragraphs = lines.paragraphs.slice(0, 1).map((x) => firstSentences(x, bullets.length > 0 ? 1 : 2));
   return { paragraphs, bullets };
 }
@@ -387,7 +460,7 @@ function shortLines(t: Tab): { paragraphs: string[]; bullets: string[] } {
  * na stránce sešitu (Vítek 29. 11. 2026: „obsah zrcadli z přehledu digitální licence“).
  */
 export function digitalOverviewTabs(baseTabs: Tab[], math: boolean, subject?: string) {
-  return withScienceExtras(withMathExtras(baseTabs, math), subject).map((t, i) => {
+  return withAccessNotes(withScienceExtras(withMathExtras(baseTabs, math), subject), math, subject).map((t, i) => {
     const { paragraphs, bullets } = shortLines(t);
     return {
       ...t,
@@ -541,7 +614,7 @@ export function DigitalLicensePresentation({
     return () => window.removeEventListener('keydown', onKey);
   }, [playing]);
   const [level, setLevel] = React.useState<'zakladni' | 'rozsireny'>('rozsireny');
-  const allTabs = React.useMemo(() => withScienceExtras(withMathExtras(baseTabs, featureVideos), subjectLabel), [baseTabs, featureVideos, subjectLabel]);
+  const allTabs = React.useMemo(() => withAccessNotes(withScienceExtras(withMathExtras(baseTabs, featureVideos), subjectLabel), featureVideos, subjectLabel), [baseTabs, featureVideos, subjectLabel]);
   const tabs = React.useMemo(() => (accessToggle && level === 'zakladni' ? allTabs.filter(isBasicAccessTab) : allTabs), [allTabs, accessToggle, level]);
   return (
     <div className="max-w-[1240px] mx-auto px-3 sm:px-4 lg:pl-3 lg:pr-6 pt-3 sm:pt-4">
@@ -690,6 +763,11 @@ export function DigitalLicensePresentation({
                     </li>
                   ))}
                 </ul>
+              )}
+              {t.contentLinkUrl && t.contentLinkLabel && (
+                <Link to={t.contentLinkUrl} className={`${FF} mt-4 inline-block text-[15px] font-bold text-[#5b4fd8] no-underline hover:underline`}>
+                  {`${t.contentLinkLabel} \u2192`}
+                </Link>
               )}
               {fullVideo && (
                 <button

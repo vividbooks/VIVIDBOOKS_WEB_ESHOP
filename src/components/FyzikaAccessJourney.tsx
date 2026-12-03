@@ -4,7 +4,8 @@ import { useNavigate } from 'react-router';
 import { useProducts } from '../contexts/ProductsContext';
 import { productDetailPath } from '../utils/slugify';
 
-const BASIC_FEATURES = ['Učební text', 'Pracovní listy', 'Metodická inspirace'];
+// Základní přístup má i metodiky a miniaplikace (Eva 1. 12. 2026).
+const BASIC_FEATURES = ['Učební text', 'Pracovní listy', 'Metodiky', 'Miniaplikace'];
 
 const FULL_FEATURES = [
   'Učební text',

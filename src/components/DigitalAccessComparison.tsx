@@ -26,7 +26,8 @@ const SUBJECT_DATA: Record<string, {
     basicFeatures: [
       'Učební text',
       'Pracovní listy',
-      'Metodická inspirace',
+      'Metodiky',
+      'Miniaplikace',
       'Volné listy pro zápis',
     ],
     digitalTag: 'Vše s možností editace a tisku',
@@ -46,7 +47,8 @@ const SUBJECT_DATA: Record<string, {
     basicFeatures: [
       'Učební text',
       'Pracovní listy a badatelské listy',
-      'Metodická inspirace',
+      'Metodiky',
+      'Miniaplikace',
       'Volné listy pro zápis',
     ],
     digitalTag: 'Vše na jednom místě',
@@ -65,7 +67,8 @@ const SUBJECT_DATA: Record<string, {
     basicFeatures: [
       'Učební text',
       'Pracovní a badatelské listy',
-      'Metodická inspirace',
+      'Metodiky',
+      'Miniaplikace',
       'Volné listy pro zápis',
     ],
     digitalTag: 'Vše pro Chemii na jednom místě',

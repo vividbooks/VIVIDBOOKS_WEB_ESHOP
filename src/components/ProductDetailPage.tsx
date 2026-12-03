@@ -22,7 +22,7 @@ import { ProductTeacherReferences } from './ProductTeacherReferences';
 import { pickTeacherReferences } from '../data/teacherReferences';
 import { UnifiedBookCard } from './UnifiedBookCard';
 import { ProductFormats } from './ProductFormats';
-import { DigitalLicensePresentation, digitalOverviewTabs, digitalTabText } from './DigitalLicensePresentation';
+import { DigitalLicensePresentation, digitalOverviewTabs, digitalTabText, isBasicAccessTab } from './DigitalLicensePresentation';
 import { isTestCatalogVisible } from './SeriesCards';
 import { ProductInlineVideo } from './ProductInlineVideo';
 import { SUBJECT_CONFIGS } from './subjectConfigs';
@@ -2324,7 +2324,7 @@ export function ProductDetailPage({
     const accessToggle = product.type === 'workbook' && /^(Fyzika|Chemie|Přírodopis)$/.test(baseSubject);
     const basicOnly = accessToggle && accessLevel === 'zakladni';
     const shownTabs = basicOnly
-      ? overviewTabsForWorkbook.filter((t) => /pracovní|učební text|metodi/i.test(`${t.tabText} ${t.contentHeadline}`))
+      ? overviewTabsForWorkbook.filter(isBasicAccessTab)
       : overviewTabsForWorkbook;
     const levelBtn = (id: 'zakladni' | 'rozsireny', title: string, note: string) => {
       const on = accessLevel === id;
@@ -3345,10 +3345,11 @@ export function ProductDetailPage({
                 <FreeDigitalIncluded
                   coverSrc={heroDisplaySrc || undefined}
                   illustration={subjectAnimationFor(product.category)}
-                  title={'Od 15\u00a0ks se\u0161it\u016f m\u00e1te digit\u00e1ln\u00ed u\u010debnici zdarma'}
-                  features={['U\u010debn\u00ed text', 'Pracovn\u00ed listy', 'Metodick\u00e1 inspirace']}
+                  title={'Od 15\u00a0ks se\u0161it\u016f m\u00e1te z\u00e1kladn\u00ed digit\u00e1ln\u00ed p\u0159\u00edstup zdarma'}
+                  features={['U\u010debn\u00ed text', 'Pracovn\u00ed listy', 'Metodiky', 'Miniaplikace']}
                   digitalHref={digitalProductHref}
-                  onShowApp={tabbedLayout ? () => showProductTab('digital') : undefined}
+                  // Odkaz ukáže to, co škola k sešitům dostane: přepínač rovnou na Základní (Eva 1. 12. 2026).
+                  onShowApp={tabbedLayout ? () => { setAccessLevel('zakladni'); showProductTab('digital'); } : undefined}
                 />
               </div>
             )}
