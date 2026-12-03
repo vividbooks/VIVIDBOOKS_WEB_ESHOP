@@ -680,6 +680,9 @@ interface ProductDetailPageProps {
   onProductSelect?: (product: any) => void;
 }
 
+/** Nevydané tituly s hotovou ukázkou, které se už smí prolistovat (id produktu v katalogu). */
+const FLIPBOOK_BEFORE_RELEASE = new Set(['sb-1793632655090', 'sb-1793632657724']);
+
 export function ProductDetailPage({
   product,
   products,
@@ -774,7 +777,9 @@ export function ProductDetailPage({
    * měsíc vydání z poznámky „Dostupné v …“.
    */
   const isUnreleased = product.unpublished === true;
-  const hasFlipbook = !!(product.flipbookLink || product.previewLink) && !isUnreleased;
+  /** Nevydané tituly, které už jdou prolistovat (Vítek 3. 12. 2026): Fyzika 6 krok za krokem, Moje Fyzika 6. */
+  const flipbookBeforeRelease = FLIPBOOK_BEFORE_RELEASE.has(String(product.id || ''));
+  const hasFlipbook = !!(product.flipbookLink || product.previewLink) && (!isUnreleased || flipbookBeforeRelease);
   /** Ignorovat prázdné řetězce a omylem uložený placeholder z administrace (`…` v URL). */
   const appLinkTrimmed = String(product.appLink || '').trim();
   const hasCustomAppLink =
