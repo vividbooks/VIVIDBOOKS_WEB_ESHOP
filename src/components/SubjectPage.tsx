@@ -9,7 +9,7 @@ import { UnifiedBookCard } from './UnifiedBookCard';
 import { ImageWithFallback } from './figma/ImageWithFallback';
 import digitalSeriesImg from 'figma:asset/cf223de1d9c5d972540d939e1fb808679daac389.png';
 import { SubjectAuthorCards } from './SubjectAuthorCards';
-import { authorsForSubject } from '../data/subjectAuthors';
+import { authorsForSubjectPage } from '../data/subjectAuthors';
 import { SUBJECT_CONFIGS, type SubjectConfig } from './subjectConfigs';
 import { SEOHead, breadcrumbJsonLd, faqJsonLd } from './SEOHead';
 import { buildOgImageAlt, resolveShareImageUrl } from '../utils/ogImage';
@@ -1055,7 +1055,7 @@ export function SubjectPage({
                   </AnimatePresence>
                 </div>
               ) : null}
-              <SubjectAuthorCards authors={authorsForSubject(subject)} className={isTestVariant ? 'mt-4' : 'mt-6'} />
+              <SubjectAuthorCards authors={authorsForSubjectPage(subject, !!cjsGroup, typParam)} className={isTestVariant ? 'mt-4' : 'mt-6'} />
             </div>
           </div>
         </div>

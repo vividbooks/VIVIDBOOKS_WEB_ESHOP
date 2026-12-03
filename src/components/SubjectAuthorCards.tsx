@@ -1,13 +1,13 @@
 import React from 'react';
 import { ImageWithFallback } from './figma/ImageWithFallback';
-import type { SubjectAuthor } from '../data/subjectAuthors';
+import type { SubjectAuthorWithPart } from '../data/subjectAuthors';
 
 function initials(name: string): string {
   const parts = name.split(/\s+/).filter(Boolean);
   return ((parts[0]?.[0] || '') + (parts[parts.length - 1]?.[0] || '')).toUpperCase();
 }
 
-function AuthorCard({ author, size }: { author: SubjectAuthor; size: 'md' | 'sm' }) {
+function AuthorCard({ author, size }: { author: SubjectAuthorWithPart; size: 'md' | 'sm' }) {
   const circle = size === 'md' ? 'w-[72px] h-[72px]' : 'w-[60px] h-[60px]';
   const nameCls = size === 'md' ? 'text-[19px] md:text-[21px]' : 'text-[17px]';
   return (
@@ -42,6 +42,7 @@ function AuthorCard({ author, size }: { author: SubjectAuthor; size: 'md' | 'sm'
       <div className="min-w-0" style={{ fontFamily: "'Fenomen Sans', sans-serif" }}>
         <p className="text-[#001161]/40 text-[12px] font-bold uppercase tracking-[0.16em] leading-none mb-1.5">
           {author.female ? 'Autorka' : 'Autor'}
+          {author.part ? ` · ${author.part}` : ''}
         </p>
         <p className={`text-[#001161] ${nameCls} font-bold leading-tight`}>{author.name}</p>
       </div>
@@ -55,7 +56,7 @@ export function SubjectAuthorCards({
   size = 'md',
   className = '',
 }: {
-  authors: SubjectAuthor[];
+  authors: SubjectAuthorWithPart[];
   size?: 'md' | 'sm';
   className?: string;
 }) {

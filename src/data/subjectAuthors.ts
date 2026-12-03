@@ -84,3 +84,23 @@ export function authorsForProduct(autori: string | undefined | null, _category?:
   if (!text.trim()) return [];
   return ALL.filter((a) => text.includes(a.match)).sort((a, b) => text.indexOf(a.match) - text.indexOf(b.match));
 }
+
+/** Autor s částí předmětu, kterou napsal (spojená stránka Člověk a jeho svět). */
+export type SubjectAuthorWithPart = SubjectAuthor & { part?: string };
+
+/**
+ * Člověk a jeho svět spojuje Prvouku (1.–3. ročník) a Vlastivědu s Přírodovědou (4. ročník) s jinými autory
+ * (Vítek 3. 12. 2026): u každého autora je vidět, kterou část napsal. Filtr řady (`?typ=`) nechá jen autory té části.
+ */
+export function authorsForSubjectPage(
+  subject: string | undefined | null,
+  cloveGroup: boolean,
+  typ?: string | null,
+): SubjectAuthorWithPart[] {
+  if (!cloveGroup) return authorsForSubject(subject);
+  const prvouka = BY_SUBJECT.prvouka.map((a) => ({ ...a, part: 'Prvouka' }));
+  const ctvrta = BY_SUBJECT['vlastivěda'].map((a) => ({ ...a, part: 'Vlastivěda a přírodověda' }));
+  if (typ === 'prvouka') return prvouka;
+  if (typ === 'clovek-4') return ctvrta;
+  return [...prvouka, ...ctvrta];
+}
