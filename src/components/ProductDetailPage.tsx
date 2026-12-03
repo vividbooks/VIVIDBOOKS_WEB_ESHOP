@@ -2773,7 +2773,8 @@ export function ProductDetailPage({
               {/* RVP + doložka; u plakátů jen MŠMT jako překryv přes fotku */}
               {!isPosterMerchHero ? (
                 <div className="relative z-20 flex flex-wrap items-center justify-start gap-2 pl-16 pr-4 pt-5 pb-1 shrink-0 sm:justify-center">
-                  {product.type !== 'merch' ? (
+                  {/* Atlasy štítek RVP nemají (Vítek 3. 12. 2026). */}
+                  {product.type !== 'merch' && !/atlas/i.test(String(product.name || '')) ? (
                     <ProductComplianceBadge variant="rvp" onClick={rvpTab && tabbedLayout ? () => showProductTab('rvp') : undefined}>{'Revidované RVP ZV'}</ProductComplianceBadge>
                   ) : null}
                   {showMsmtComplianceBadge ? (
