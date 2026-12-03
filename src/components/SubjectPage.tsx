@@ -1055,7 +1055,7 @@ export function SubjectPage({
                   </AnimatePresence>
                 </div>
               ) : null}
-              <SubjectAuthorCards authors={authorsForSubjectPage(subject, !!cjsGroup, typParam)} className={isTestVariant ? 'mt-4' : 'mt-6'} />
+              <SubjectAuthorCards authors={authorsForSubjectPage(subject, !!cjsGroup, typParam)} size="sm" className={isTestVariant ? 'mt-4' : 'mt-6'} />
             </div>
           </div>
         </div>

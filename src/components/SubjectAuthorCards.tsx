@@ -8,12 +8,12 @@ function initials(name: string): string {
 }
 
 function AuthorCard({ author, size }: { author: SubjectAuthorWithPart; size: 'md' | 'sm' }) {
-  const circle = size === 'md' ? 'w-[72px] h-[72px]' : 'w-[60px] h-[60px]';
-  const nameCls = size === 'md' ? 'text-[19px] md:text-[21px]' : 'text-[17px]';
+  const circle = size === 'md' ? 'w-[72px] h-[72px] border-4' : 'w-[48px] h-[48px] border-[3px]';
+  const nameCls = size === 'md' ? 'text-[19px] md:text-[21px]' : 'text-[16px]';
   return (
-    <div className="flex items-center gap-4 min-w-0">
+    <div className={`flex items-center min-w-0 ${size === 'md' ? 'gap-4' : 'gap-3'}`}>
       <div
-        className={`${circle} rounded-full overflow-hidden border-4 border-white flex-shrink-0 bg-[#EEF0F8] flex items-center justify-center`}
+        className={`${circle} rounded-full overflow-hidden border-white flex-shrink-0 bg-[#EEF0F8] flex items-center justify-center`}
         style={{ boxShadow: '0 8px 24px rgba(0,17,97,0.13)' }}
       >
         {author.photo ? (
@@ -40,7 +40,7 @@ function AuthorCard({ author, size }: { author: SubjectAuthorWithPart; size: 'md
         )}
       </div>
       <div className="min-w-0" style={{ fontFamily: "'Fenomen Sans', sans-serif" }}>
-        <p className="text-[#001161]/40 text-[12px] font-bold uppercase tracking-[0.16em] leading-none mb-1.5">
+        <p className={`text-[#001161]/40 font-bold uppercase tracking-[0.16em] leading-none ${size === 'md' ? 'text-[12px] mb-1.5' : 'text-[10.5px] mb-1'}`}>
           {author.female ? 'Autorka' : 'Autor'}
           {author.part ? ` · ${author.part}` : ''}
         </p>
