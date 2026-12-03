@@ -1,0 +1,36 @@
+/**
+ * Hero slide kampaně Atlas zeměpisu zdarma — návrh záznamu do CMS (/admin/kolekce/hero-slidy).
+ * Na localhostu se ukáže přes `/?nahled-slidu=atlas` (jen vývoj). Do CMS ho vložit až po nasazení /atlas-zdarma,
+ * `heroLive: 'atlas-globe'` místo obrázku vykreslí živý točící se glóbus (obrázek je záloha).
+ */
+export const HERO_SLIDE_ATLAS_PREVIEW = {
+  id: 'slide-atlas-zemepisu-2026',
+  order: -3,
+  isActive: true,
+  layout: 'left-image',
+  bg: '#1e2533',
+  title: 'Svět nejen \nna mapě',
+  subtitle: 'Vivid Atlas zdarma pro učitele zeměpisu. Data, grafy a souvislosti v jedné aplikaci.',
+  titleFont: 'cooper',
+  heroTextColor: '#ffffff',
+  badges: [],
+  bottom: '',
+  image: '/kampane/atlas/hero-slide-globus.png',
+  heroLive: 'atlas-globe',
+  link: '/atlas-zdarma',
+  ctaLink: '/atlas-zdarma',
+  ctaLabel: 'Chci Atlas zdarma',
+  imageColumnPercent: 48,
+  heroImageColumnAlign: 'center',
+  heroImagePosXPct: 50,
+  heroImagePosYPct: 50,
+  heroImageScalePct: 100,
+  imageEdgeToEdge: false,
+  heroBlockGapPx: 14,
+  heroBlockOrder: '["title","subtitle","badges","bottom","cta"]',
+  heroBlockVisibility: '{"title":true,"subtitle":true,"badges":false,"bottom":false,"cta":true}',
+  heroTitleSizePct: 100,
+  heroTitleLineHeightPct: 104,
+  phoneOverrides: '{}',
+  phoneOverrideEnabled: false,
+};
