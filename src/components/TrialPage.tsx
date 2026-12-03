@@ -31,10 +31,10 @@ function trialSvpContext(): { title: string; text: string } | null {
   const name = subject[m[1]];
   if (!name) return null;
   const grade = q.get('grade');
-  const what = q.get('tab') === 'svp' ? 'Vzorové ŠVP' : 'Tématický plán';
+  const what = q.get('tab') === 'svp' ? 'Vzorové ŠVP' : 'Tematický plán';
   return {
     title: `${what} ${name}${grade ? ` pro\u00a0${grade}.\u00a0ročník` : ''}`,
-    text: 'K sešitu máme hotový tématický plán i vzorové ŠVP. Zaregistrujte se zdarma a po registraci je hned otevřete v aplikaci. Získáte tím i 14denní zkušební přístup ke všem materiálům Vividbooks.',
+    text: 'K sešitu máme hotový tematický plán i vzorové ŠVP. Zaregistrujte se zdarma a po registraci je hned otevřete v aplikaci. Získáte tím i 14denní zkušební přístup ke všem materiálům Vividbooks.',
   };
 }
 
@@ -1368,7 +1368,7 @@ export function TrialPage() {
             <BookOpen className="w-8 h-8 text-[#E8942A]" />
           </div>
           <h1 className="font-['Cooper_Light',serif] text-[#001161] text-[28px] md:text-[36px] leading-[1.2] mb-4">
-            {svpContext ? svpContext.title : 'Vyzkou\u0161ejte u\u010debn\u00ed materi\u00e1ly Vividbooks zdarma na 14 dn\u00ed.'}
+            {svpContext ? svpContext.title : 'Vyzkou\u0161ejte u\u010debn\u00ed materi\u00e1ly Vividbooks zdarma na 14 dn\u00ed'}
           </h1>
           {svpContext && (
             <p style={FF} className="text-[#001161]/75 text-[15px] md:text-[16px] leading-relaxed mb-3">

@@ -213,7 +213,7 @@ export const TEACHER_REFERENCES: Record<string, SubjectReferences> = {
       },
       {
         quote:
-          'Líbí se mi pestrost aktivit, které díky Vividbooks mohu s žáky využít, a člověk si nemusí dlouho lámat hlavu nad tím, co zajímavého zařadit do hodiny. Aktivita se přesouvá na žáky.',
+          'Líbí se mi pestrost aktivit, které díky Vividbooks mohu se žáky využít, a člověk si nemusí dlouho lámat hlavu nad tím, co zajímavého zařadit do hodiny. Aktivita se přesouvá na žáky.',
         signature: 'Dominika, začínající učitelka přírodopisu',
         sourceRef: 'webinář Př, 13. 9. 2026',
       },

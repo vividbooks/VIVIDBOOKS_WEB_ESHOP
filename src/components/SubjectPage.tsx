@@ -527,7 +527,7 @@ function SubjectOverview({
       <div className="px-6 md:px-12 max-w-[1200px] mx-auto pt-14" style={{ fontFamily: "'Fenomen Sans', sans-serif" }}>
         <h2 className="leading-tight max-w-[760px]" style={{ fontFamily: "'Cooper Light', serif", fontSize: 'clamp(28px, 4vw, 38px)', color: '#001161' }}>
           {'Učebnice jako ekosystém: '}
-          <span style={{ color: 'rgba(0,17,97,0.45)' }}>{'Nabízíme komplexní digitální přístup pro celou školu, vše co učitelé a žáci potřebují v jedné aplikaci.'}</span>
+          <span style={{ color: 'rgba(0,17,97,0.45)' }}>{'Nabízíme komplexní digitální přístup pro celou školu, vše, co učitelé a žáci potřebují v jedné aplikaci.'}</span>
         </h2>
         {accessToggle ? (
           <div className="mt-6 flex w-full rounded-[14px] bg-white p-1 ring-1 ring-[#001161]/8 sm:inline-flex sm:w-auto" role="group" aria-label="Typ přístupu">

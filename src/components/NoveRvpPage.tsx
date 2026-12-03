@@ -143,7 +143,7 @@ const SUBJECTS: SubjectTab[] = [
     ...RVP_METHOD['prirodopis'],
     principles: PRIRODOPIS_PRINCIPLES,
     sampleUrl: 'https://nove.vividbooks.com/ukazka/prirodopis-6',
-    sampleLabel: 'Přírodopis – pracovní sešit pro 6. ročník',
+    sampleLabel: 'Přírodopis – Pracovní sešit pro 6. ročník',
     productId: '652fe03f69fc6e1aad04f35d',
     textbookUrl: 'https://nove.vividbooks.com/ukazka/muj-prirodopis-6',
     textbookLabel: 'Můj Přírodopis – Učebnice / portfolio pro 6. ročník',

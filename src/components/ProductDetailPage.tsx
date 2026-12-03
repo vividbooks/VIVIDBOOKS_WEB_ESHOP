@@ -1838,7 +1838,7 @@ export function ProductDetailPage({
                     {'P\u0159idat do objedn\u00e1vky pro \u0161kolu'}
                   </button>
                   <p className="font-['Fenomen_Sans',sans-serif] text-[11px] text-[#001161]/35 text-center mt-2.5">
-                    {'Vyplnte formul\u00e1\u0159 \u2014 nab\u00eddku zpracujeme na m\u00edru'}
+                    {'Vypl\u0148te formul\u00e1\u0159 \u2014 nab\u00eddku zpracujeme na m\u00edru'}
                   </p>
                 </div>
               )}
@@ -1940,7 +1940,7 @@ export function ProductDetailPage({
                   <div className="flex items-center gap-2 mb-4">
                     <School className="w-3.5 h-3.5 text-[#001161]/40" />
                     <p className="font-['Fenomen_Sans',sans-serif] text-[13px] font-semibold text-[#001161]/70">
-                      {'P\u0159edplatit \u0161kola'}
+                      {'P\u0159edplatit jako \u0161kola'}
                     </p>
                   </div>
                   <button
@@ -1952,7 +1952,7 @@ export function ProductDetailPage({
                     {'P\u0159idat do objedn\u00e1vky pro \u0161kolu'}
                   </button>
                   <p className="font-['Fenomen_Sans',sans-serif] text-[11px] text-[#001161]/35 text-center mt-2.5">
-                    {'Vyplnte formul\u00e1\u0159 \u2014 nab\u00eddku zpracujeme na m\u00edru'}
+                    {'Vypl\u0148te formul\u00e1\u0159 \u2014 nab\u00eddku zpracujeme na m\u00edru'}
                   </p>
                 </div>
               )}
@@ -2218,7 +2218,7 @@ export function ProductDetailPage({
                 >
                   {'Učebnice jako ekosystém: '}
                   <span style={{ color: 'rgba(0,17,97,0.45)' }}>
-                    {'Nabízíme komplexní digitální přístup pro celou školu, vše co učitelé a žáci potřebují v jedné aplikaci.'}
+                    {'Nabízíme komplexní digitální přístup pro celou školu, vše, co učitelé a žáci potřebují v jedné aplikaci.'}
                   </span>
                 </h2>
               </div>
@@ -2351,7 +2351,7 @@ export function ProductDetailPage({
           >
             {'Učebnice jako ekosystém: '}
             <span style={{ color: 'rgba(0,17,97,0.45)' }}>
-              {'Nabízíme komplexní digitální přístup pro celou školu, vše co učitelé a žáci potřebují v jedné aplikaci.'}
+              {'Nabízíme komplexní digitální přístup pro celou školu, vše, co učitelé a žáci potřebují v jedné aplikaci.'}
             </span>
           </h2>
           {(freeFrom15 || accessToggle || digitalProductHref) && (
