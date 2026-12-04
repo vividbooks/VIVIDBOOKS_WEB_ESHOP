@@ -2,7 +2,7 @@
  * Kampaň „Atlas zeměpisu zdarma“ (listopad 2026) — microsite /atlas-zdarma.
  *
  * Cíl: nasbírat kontakty na učitele zeměpisu (v Kabinetu zeměpis dosud nikdo nemá vyplněný).
- *   1. Učitel dostane Vivid Atlas zdarma a k tomu měsíc celé aplikace Vividbooks (trial z webu).
+ *   1. Učitel dostane měsíc celé aplikace Vividbooks (trial z webu) a v něm Atlas a Zeměpis až do září 2027 (Vítek 4. 12. 2026).
  *   2. Kdo chce, přihlásí se do pilotování nové řady Vividbooks Zeměpis.
  *   3. Kolegy zeměpisáře pozve e-mailem (server `pilotInvites.ts`, mode 'atlas') nebo sdílí odkaz
  *      s kódem `?pozvanka=` — kód jde do poznámky přihlášky, takže v Kabinetu je vidět, kdo koho přivedl.
@@ -14,8 +14,8 @@
  */
 import React, { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { ArrowRight, Check, CheckCircle2, ChevronDown, Copy, Loader2 } from 'lucide-react';
-import { SEOHead, faqJsonLd } from './SEOHead';
+import { ArrowRight, Check, CheckCircle2, Copy, Loader2 } from 'lucide-react';
+import { SEOHead } from './SEOHead';
 import { AtlasGlobe } from './AtlasGlobe';
 import logoPaths from '../imports/svg-fupfguvmdt';
 import { formatTypography } from '../utils/formatTypography';
@@ -41,7 +41,7 @@ const SCREEN = '#1e2533'; // pozadí aplikace Atlas
 const VIVIDBOOKS_LOGO_VIEWBOX = '0 0 1786.62 869.93';
 const PAGE_PATH = '/atlas-zdarma';
 const ATLAS_APP_URL = 'https://nove.vividbooks.com/atlas';
-const ATLAS_NOTE = 'Atlas zeměpisu zdarma 2026/27 (Atlas + měsíc aplikace, předmět zeměpis)';
+const ATLAS_NOTE = 'Atlas zeměpisu zdarma 2026/27 (měsíc celé aplikace, Atlas a Zeměpis do 30. 9. 2027)';
 const REF_STORAGE_KEY = 'vb_atlas_pozvanka';
 
 const SERVER = `https://${projectId}.supabase.co/functions/v1/make-server-93a20b6f`;
@@ -121,7 +121,7 @@ function Hero() {
     <section className="relative mx-3 mt-3 overflow-hidden rounded-[36px] px-5 pb-14 pt-10 text-white sm:px-8 md:mx-6 md:px-12 md:pb-16 md:pt-12" style={{ background: SCREEN }}>
       <div className="relative mx-auto grid max-w-[1200px] items-center gap-10 lg:grid-cols-[1fr_1.05fr]">
         <div className="text-center lg:text-left">
-          <span className="inline-flex rounded-[8px] bg-[#32f4ab]/15 px-3 py-1 text-[12px] font-bold uppercase tracking-[0.14em] text-[#32f4ab]" style={{ fontFamily: FF }}>
+          <span className="inline-flex rounded-full bg-[#32f4ab]/15 px-3 py-1 text-[12px] font-bold uppercase tracking-[0.14em] text-[#32f4ab]" style={{ fontFamily: FF }}>
             Vivid Atlas zdarma pro učitele zeměpisu
           </span>
           <h1 className="mt-5 text-[40px] leading-[1.0] tracking-[-0.035em] text-white sm:text-[52px] md:text-[60px]" style={{ fontFamily: COOPER }}>
@@ -130,7 +130,7 @@ function Hero() {
             <span className="text-[#a78bfa]">ale v datech a souvislostech</span>
           </h1>
           <p className="mx-auto mt-5 max-w-[560px] text-[17px] leading-relaxed text-white/75 md:text-[19px] lg:mx-0" style={{ fontFamily: FF }}>
-            <T>Vivid Atlas spojuje glóbus, klima, obyvatelstvo, ekonomiku i historii s daty, která žáci sami porovnají. Dostanete ho zdarma a k tomu měsíc celé aplikace Vividbooks.</T>
+            <T>Glóbus, klima, obyvatelstvo i historie s daty, která žáci sami porovnají. Atlas a Zeměpis zdarma do září 2027.</T>
           </p>
           <div className="mt-7 flex flex-wrap justify-center gap-3 lg:justify-start">
             <PrimaryCta />
@@ -143,7 +143,7 @@ function Hero() {
               ['60+ témat', 'klima, obyvatelstvo, ekonomika, příroda, historie'],
               ['200 států', 'graf jedním klikem a srovnání v čase'],
               ['od roku 1960', 'vývoj přehrajete jako film'],
-              ['zdarma', 'Atlas pro vás, k tomu měsíc celé aplikace'],
+              ['do září 2027', 'Atlas a Zeměpis zdarma, k tomu měsíc celé aplikace'],
             ].map(([value, text]) => (
               <div key={value}>
                 <p className="text-[20px] font-bold leading-none text-white md:text-[22px]">{value}</p>
@@ -202,7 +202,7 @@ function ShowcaseSection() {
         </div>
         <div className="mt-5 flex flex-wrap justify-center gap-2" style={{ fontFamily: FF }}>
           {['1. Vyberou téma Porodnost', '2. Pustí vývoj v čase', '3. Přidají HDP na obyvatele', '4. Posouvají časovou osu'].map((t) => (
-            <span key={t} className="rounded-[8px] bg-[#E0E5F8] px-4 py-2 text-[14px] font-bold text-[#0F1B6B]">
+            <span key={t} className="rounded-full bg-[#E0E5F8] px-4 py-2 text-[14px] font-bold text-[#0F1B6B]">
               {t}
             </span>
           ))}
@@ -267,39 +267,6 @@ function FeaturesSection() {
                 </p>
               </div>
             </article>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* ─────────────────────────── jak to funguje ─────────────────────────── */
-
-const STEPS = [
-  { n: '1', title: 'Vyplníte přihlášku', body: 'Minutu zabere. Stačí jméno, škola a školní e-mail.' },
-  { n: '2', title: 'Atlas a měsíc aplikace hned', body: 'Kódy školy uvidíte hned po odeslání. Atlas je váš a celou aplikaci Vividbooks máte měsíc na zkoušku: učebnice, pracovní listy, testy a Vividboard.' },
-  { n: '3', title: 'Pilotování Vividbooks Zeměpisu', body: 'Chystáme novou řadu Zeměpisu pro 6.–9. ročník. Kdo se přihlásí k pilotování, dostane lekce mezi prvními a jeho připomínky se do nich promítnou.' },
-];
-
-function StepsSection() {
-  return (
-    <section id="jak" className="scroll-mt-20 mx-3 rounded-[36px] bg-[#E0E5F8] px-4 py-16 sm:px-6 md:mx-6 md:px-12 md:py-20">
-      <div className="mx-auto max-w-[1200px]">
-        <SectionTitle eyebrow="Jak to funguje" title="Tři kroky, žádný závazek" align="center" />
-        <div className="mt-12 grid gap-5 md:grid-cols-3">
-          {STEPS.map((s) => (
-            <div key={s.n} className="rounded-[22px] bg-white p-7 shadow-sm ring-1 ring-[#001161]/6">
-              <span className="grid h-11 w-11 place-items-center rounded-full bg-[#6E3BF0] text-[18px] font-bold text-white" style={{ fontFamily: FF }}>
-                {s.n}
-              </span>
-              <h3 className="mt-5 text-[20px] font-bold text-[#001161]" style={{ fontFamily: FF }}>
-                <T>{s.title}</T>
-              </h3>
-              <p className="mt-2 text-[15px] leading-relaxed text-[#001161]/65" style={{ fontFamily: FF }}>
-                <T>{s.body}</T>
-              </p>
-            </div>
           ))}
         </div>
       </div>
@@ -589,7 +556,7 @@ function AtlasForm() {
       .join(' · ');
 
   const requestTrial = async (body: Record<string, unknown>): Promise<TrialResponse> => {
-    const res = await fetch(`${KABINET_TRIAL_FN}/request`, {
+    const res = await fetch(`${KABINET_TRIAL_FN}/request-atlas`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${publicAnonKey}` },
       body: JSON.stringify({ ...body, subjects: stages.map((n) => `Other-${n}`), schoolStages: stages, newsletter: false, country: 'cz', note: note() }),
@@ -697,7 +664,7 @@ function AtlasForm() {
         {outcome.kind === 'codes' ? (
           <>
             <p className="mx-auto mt-2 max-w-[440px] text-[15px] leading-relaxed text-[#001161]/70" style={{ fontFamily: FF }}>
-              <T>Založte si účet s kódem pro učitele. Atlas a celou aplikaci Vividbooks máte hned, kódy jsme poslali i e-mailem.</T>
+              <T>Založte si účet s kódem pro učitele. Celou aplikaci Vividbooks máte na měsíc, Atlas a Zeměpis až do září 2027. Kódy jsme poslali i e-mailem.</T>
             </p>
             <div className="mx-auto mt-6 grid max-w-md grid-cols-1 gap-3 text-left sm:grid-cols-2">
               {[
@@ -747,8 +714,8 @@ function AtlasForm() {
 
   if (!path) {
     const options: { key: 'yes' | 'no'; title: string; text: string; icon: string; tone: string }[] = [
-      { key: 'no', title: 'Ne, zatím nemáme', text: 'Krátká přihláška. Atlas a měsíc celé aplikace máte hned po odeslání.', icon: '+', tone: 'bg-[#f3eeff] text-[#7C3AED]' },
-      { key: 'yes', title: 'Ano, naše škola Vividbooks má', text: 'Atlas máte ve svém účtu. Přihlaste se k pilotování a pozvěte kolegy.', icon: '✓', tone: 'bg-[#ecfdf5] text-[#059669]' },
+      { key: 'no', title: 'Ne, zatím nemáme', text: 'Krátká přihláška. Měsíc celé aplikace, Atlas a Zeměpis do září 2027.', icon: '+', tone: 'bg-[#f3eeff] text-[#7C3AED]' },
+      { key: 'yes', title: 'Ano, naše škola Vividbooks má', text: 'Atlas máte ve svém účtu. Stačí ověřit e-mail a můžete pozvat kolegy.', icon: '✓', tone: 'bg-[#ecfdf5] text-[#059669]' },
     ];
     return (
       <div className={card}>
@@ -867,7 +834,7 @@ function AtlasForm() {
         <ErrorBox error={error} />
         <SubmitButton submitting={submitting}>{colleagues.length ? `Chci Atlas a pozvat kolegy (${colleagues.length})` : 'Chci Atlas zdarma'}</SubmitButton>
         <p className="text-center text-[12px] text-[#001161]/45" style={{ fontFamily: FF }}>
-          <T>Žádné platby ani automatické prodloužení. Po měsíci zůstane Atlas, zbytek aplikace se sám vypne.</T>
+          <T>Žádné platby ani automatické prodloužení. Po měsíci vám zůstane Atlas a Zeměpis až do září 2027, zbytek aplikace se sám vypne.</T>
         </p>
       </div>
     </form>
@@ -879,12 +846,12 @@ function FormSection() {
     <section id="prihlaska" className="scroll-mt-20 bg-white px-4 py-16 sm:px-6 md:px-12 md:py-24">
       <div className="mx-auto grid max-w-[1100px] items-start gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-14">
         <div className="lg:sticky lg:top-28">
-          <SectionTitle eyebrow="Přihláška" title="Atlas zdarma, aplikace na měsíc" body="Vyplníte jednou a máte hned přístup. Pilotování Zeměpisu je dobrovolné, zaškrtnete ho, jen když chcete." />
+          <SectionTitle eyebrow="Přihláška" title="Odemkněte si Atlas" body="Vyplníte jednou a máte hned přístup, vy i vaši žáci." />
           <ul className="mt-6 grid gap-3" style={{ fontFamily: FF }}>
             {[
-              'Vivid Atlas zdarma pro vás i vaše žáky',
               'Měsíc celé aplikace Vividbooks: učebnice, pracovní listy, testy, Vividboard',
-              'Přednostní místo v pilotování nového Zeměpisu',
+              'Vivid Atlas a Zeměpis zdarma až do září 2027',
+              'Pilotování nového Zeměpisu, jen když chcete',
             ].map((t) => (
               <li key={t} className="flex items-start gap-3 text-[16px] text-[#001161]/80">
                 <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#03CA90]/15">
@@ -972,42 +939,78 @@ function InviteSection() {
   );
 }
 
-/* ─────────────────────────── FAQ ─────────────────────────── */
+/* ──────────────── Atlas v knize, v datech a na dvojstraně (místo FAQ, Vítek 3. 12. 2026) ──────────────── */
 
-const FAQ = [
-  { q: 'Je Atlas opravdu zdarma?', a: 'Ano. Učitel zeměpisu ho dostane zdarma a žáci ho můžou používat s ním. Měsíc celé aplikace Vividbooks je navíc a po měsíci se sám vypne, nic neplatíte a nic se samo neprodlužuje.' },
-  { q: 'Co když naše škola Vividbooks už má?', a: 'Pak Atlas najdete hned po přihlášení svým účtem. V přihlášce vyberte „Ano“, přihlaste se k pilotování a pozvěte kolegy.' },
-  { q: 'Co znamená pilotování Vividbooks Zeměpisu?', a: 'Chystáme novou řadu Zeměpisu pro 6.–9. ročník. Pilotní učitelé dostanou lekce, pracovní listy a mapy mezi prvními, vyzkouší je ve třídě a jejich připomínky se do řady promítnou. Je to dobrovolné a kdykoli můžete skončit.' },
-  { q: 'Odkud jsou data?', a: 'Ze Světové banky (obyvatelstvo, ekonomika), z klimatické reanalýzy ERA5 (teploty a srážky), z WWF (biomy) a z historických datasetů Historical Basemaps a CShapes 2.0. U každého tématu je zdroj uvedený.' },
-  { q: 'Na čem Atlas funguje?', a: 'V prohlížeči na interaktivní tabuli, počítači i tabletu. Nic se neinstaluje.' },
-  { q: 'Hodí se i pro 1. stupeň?', a: 'Ano, ve vlastivědě se hodí hlavně mapy Česka a Evropy, světadíly, řeky a města. Ve formuláři zaškrtněte 1. stupeň.' },
+/** Tištěné atlasy z e-shopu (produkty sb-atlas-*, obálky z katalogu) — místo ukázky dvojstrany (Vítek 4. 12. 2026). */
+const SHOP_ATLASES = [
+  {
+    id: 'sb-atlas-sveta-velky',
+    title: 'Velký školní atlas světa',
+    cover: 'https://iekkundgizzdbmkzatdl.supabase.co/storage/v1/object/public/make-93a20b6f-images/1796337331324-7ujezh6cdll.jpg',
+    meta: '184 stran, pevné desky · 245 Kč',
+  },
+  {
+    id: 'sb-atlas-sveta',
+    title: 'Školní atlas světa',
+    cover: 'https://iekkundgizzdbmkzatdl.supabase.co/storage/v1/object/public/make-93a20b6f-images/1796292199626-r9eu11w82jl.jpg',
+    meta: '189 Kč',
+  },
+  {
+    id: 'sb-atlas-cesko',
+    title: 'Školní atlas Česka',
+    cover: 'https://iekkundgizzdbmkzatdl.supabase.co/storage/v1/object/public/make-93a20b6f-images/1796292198372-m69xl8n1p1.jpg',
+    meta: '125 Kč',
+  },
+  {
+    id: 'sb-atlas-dejepisny',
+    title: 'Dějepisný atlas světa',
+    cover: 'https://iekkundgizzdbmkzatdl.supabase.co/storage/v1/object/public/make-93a20b6f-images/1796292200644-q9e092fzy0c.jpg',
+    meta: '189 Kč',
+  },
+  {
+    id: 'sb-atlas-vlastivedny',
+    title: 'Vlastivědný atlas světa',
+    cover: 'https://iekkundgizzdbmkzatdl.supabase.co/storage/v1/object/public/make-93a20b6f-images/1796292200093-0f7etmi3kxsq.jpg',
+    meta: '125 Kč',
+  },
 ];
 
-function FaqSection() {
-  const [open, setOpen] = useState<number | null>(0);
+function PrintedAtlasesSection() {
   return (
-    <section id="faq" className="scroll-mt-20 mx-3 mt-3 rounded-[36px] bg-[#F6E2AB] px-4 py-16 sm:px-6 md:mx-6 md:px-12 md:py-20">
-      <div className="mx-auto max-w-[820px]">
-        <SectionTitle eyebrow="Časté otázky" title="Na co se učitelé ptají" align="center" />
-        <div className="mt-10 grid gap-3">
-          {FAQ.map((f, i) => (
-            <div key={f.q} className="rounded-[18px] bg-white ring-1 ring-[#001161]/6">
-              <button type="button" onClick={() => setOpen(open === i ? null : i)} className="flex w-full items-center justify-between gap-4 px-6 py-5 text-left" aria-expanded={open === i}>
-                <span className="text-[17px] font-bold text-[#001161]" style={{ fontFamily: FF }}>
-                  <T>{f.q}</T>
-                </span>
-                <ChevronDown className={`h-5 w-5 shrink-0 text-[#001161]/50 transition ${open === i ? 'rotate-180' : ''}`} />
-              </button>
-              {open === i ? (
-                <p className="px-6 pb-6 text-[15px] leading-relaxed text-[#001161]/70" style={{ fontFamily: FF }}>
-                  <T>{f.a}</T>
-                </p>
-              ) : null}
-            </div>
+    <section id="tistene-atlasy" className="scroll-mt-20 mx-3 mt-3 rounded-[36px] bg-[#F6E2AB] px-4 py-16 sm:px-6 md:mx-6 md:px-12 md:py-20">
+      <div className="mx-auto max-w-[1200px]">
+        <SectionTitle eyebrow="Na e-shopu" title="Připravujeme pro vás tištěné atlasy" body="Stejné mapy jako v aplikaci, do lavice pro každého žáka." align="center" />
+        <div className="mt-12 grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 lg:grid-cols-5">
+          {SHOP_ATLASES.map((a) => (
+            <Link key={a.id} to={`/produkt/${a.id}`} className="group block" style={{ fontFamily: FF }}>
+              <img src={a.cover} alt={a.title} loading="lazy" className="aspect-[561/810] w-full rounded-[14px] object-cover shadow-[0_10px_28px_rgba(0,17,97,0.18)] transition group-hover:-translate-y-1" />
+              <strong className="mt-3 block text-[15px] leading-snug text-[#001161]">{a.title}</strong>
+              <span className="text-[13px] text-[#001161]/60">{a.meta}</span>
+            </Link>
           ))}
         </div>
-        <div className="mt-12 text-center">
-          <PrimaryCta />
+      </div>
+    </section>
+  );
+}
+
+function DataSection() {
+  return (
+    <section id="vivid-data" className="scroll-mt-20 bg-white px-4 py-16 sm:px-6 md:px-12 md:py-24">
+      <div className="mx-auto max-w-[1200px]">
+        <div className="grid items-center gap-8 rounded-[28px] bg-[#0F1B6B] p-6 text-white sm:p-10 lg:grid-cols-[0.8fr_1.2fr]">
+          <div>
+          <p className="mb-3 text-[12px] font-extrabold uppercase tracking-[0.12em] text-white/60" style={{ fontFamily: FF }}>
+            Vivid Data
+          </p>
+          <h3 className="mb-4 font-['Cooper_Light',serif] text-[30px] leading-[1.12] md:text-[38px]">
+            <T>Data z Atlasu v grafu a tabulce</T>
+          </h3>
+          <p className="mb-6 text-[16px] leading-relaxed text-white/75" style={{ fontFamily: FF }}>
+            <T>Stejná data jako v Atlasu, jen bez mapy. Žáci vyberou státy a ukazatele, porovnají je v grafu a čísla si projdou v tabulce.</T>
+          </p>
+          </div>
+          <img src="/kampane/atlas/data.webp" alt="Vivid Data: porodnost Česka, Polska a Německa v grafu a tabulce" loading="lazy" className="w-full rounded-[18px]" />
         </div>
       </div>
     </section>
@@ -1025,9 +1028,8 @@ function Header() {
           {[
             ['#ukazky', 'Ukázky'],
             ['#co-umi', 'Co Atlas umí'],
-            ['#jak', 'Jak to funguje'],
             ['#kolegove', 'Pozvat kolegu'],
-            ['#faq', 'Otázky'],
+            ['#tistene-atlasy', 'Tištěné atlasy'],
           ].map(([href, label]) => (
             <a key={href} href={href} className="text-[14px] font-bold text-[#001161]/56 transition hover:text-[#001161]">
               {label}
@@ -1061,23 +1063,22 @@ export function AtlasZdarmaLandingPage() {
     <div className="min-h-screen bg-white">
       <SEOHead
         title="Vivid Atlas zdarma pro učitele zeměpisu"
-        description="Interaktivní atlas pro hodiny zeměpisu: glóbus, klima, obyvatelstvo, historické mapy a úkoly pro třídu. Pro učitele zeměpisu zdarma, k tomu měsíc celé aplikace Vividbooks."
+        description="Interaktivní atlas pro hodiny zeměpisu: glóbus, klima, obyvatelstvo, historické mapy a úkoly pro třídu. Měsíc celé aplikace Vividbooks zdarma, Atlas a Zeměpis až do září 2027."
         path={PAGE_PATH}
         image={IMG('teploty')}
         imageAlt="Vivid Atlas: teploty vzduchu po regionech a roční průběh"
         imageWidth={1600}
         imageHeight={1000}
-        jsonLd={faqJsonLd(FAQ.map((f) => ({ question: f.q, answer: f.a })))}
       />
       <Header />
       <main>
       <Hero />
       <ShowcaseSection />
       <FeaturesSection />
-      <StepsSection />
       <FormSection />
       <InviteSection />
-      <FaqSection />
+      <PrintedAtlasesSection />
+      <DataSection />
       </main>
       <Footer />
     </div>
