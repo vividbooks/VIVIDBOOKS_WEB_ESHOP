@@ -7,12 +7,11 @@ export const TEST_HOMEPAGE_PATH = '/nahled-hp-rov3htqga4';
 declare const __VB_NEW_WEB_PREVIEW__: boolean;
 
 /**
- * Na localhostu (vite dev) je nová homepage rovnou na `/` — ladíme ji tam jako novou verzi.
- * Totéž platí pro náhled větve na Vercelu (VERCEL_ENV=preview, viz vite.config.ts), aby šla nová verze
- * proklikat z odkazu. Produkční build (`/` na vividbooks.com) tím není dotčen.
+ * Nová verze webu je od 5. 12. 2026 ostrá i na vividbooks.com (Vítek) — homepage a /predmet/… všude.
+ * Dřív jen localhost a náhled větve na Vercelu (__VB_NEW_WEB_PREVIEW__); návrat = vrátit podmínku.
  */
-export const NEW_HOMEPAGE_AT_ROOT =
-  import.meta.env.DEV || (typeof __VB_NEW_WEB_PREVIEW__ !== 'undefined' && __VB_NEW_WEB_PREVIEW__);
+export const NEW_HOMEPAGE_AT_ROOT: boolean =
+  true || import.meta.env.DEV || (typeof __VB_NEW_WEB_PREVIEW__ !== 'undefined' && __VB_NEW_WEB_PREVIEW__);
 
 /**
  * Kam vedou odkazy na stránku předmětu z nové verze webu (HP, karty řad, boční menu).
