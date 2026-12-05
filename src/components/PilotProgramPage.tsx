@@ -180,7 +180,7 @@ export function PilotSignupForm({ presetSeries }: { presetSeries?: string | null
         </div>
         <h3 className="mt-5 text-[28px] leading-tight" style={{ fontFamily: COOPER }}>Děkujeme, ozveme se</h3>
         <p className="mx-auto mt-3 max-w-[420px] text-[15px] leading-relaxed text-[#001161]/62">
-          <T>Ozveme se vám</T> <Doplnit>do kdy</Doplnit> <T>a zřídíme vám přístup do aplikace.</T>
+          <T>Ozveme se vám a zřídíme vám přístup do aplikace.</T>
         </p>
         {state === 'preview' ? (
           <p className="mx-auto mt-4 max-w-[420px] rounded-xl bg-[#FFE08A]/60 px-4 py-3 text-[13px] font-bold text-[#7a4b00]">
