@@ -26,10 +26,7 @@ function TeacherReferencesList({ items, bestseller }: { items: TeacherReference[
           const sig = referenceSignature(r);
           const role = r.name ? r.signature.split(',').slice(1).join(',').trim() : '';
           return (
-            <li key={r.quote} className={`flex gap-4 py-5 ${i > 0 ? 'border-t border-[#001161]/8' : 'pt-0'}`}>
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] bg-[#e9e6ff] text-[16px] font-bold text-[#5b4fd8]" aria-hidden>
-                {sig.charAt(0).toUpperCase()}
-              </span>
+            <li key={r.quote} className={`py-5 ${i > 0 ? 'border-t border-[#001161]/8' : 'pt-0'}`}>
               <div className="min-w-0">
                 <p className="text-[15px] font-bold text-[#001161]">{sig}</p>
                 {role && <p className="text-[13px] text-[#001161]/50">{role}</p>}

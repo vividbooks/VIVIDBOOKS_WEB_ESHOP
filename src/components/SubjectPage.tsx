@@ -1368,7 +1368,7 @@ export function SubjectPage({
           math={subjectGradeNum === '2'}
           after={(covered) => (
             <div className="px-6 md:px-12 max-w-[1200px] mx-auto pb-14">
-              <SubjectAppShowcase subject={subjectGradeNum === '2' ? 'matematika-2' : 'matematika-1'} embedded skipVideoFiles={covered} />
+              <SubjectAppShowcase subject={subjectGradeNum === '2' ? 'matematika-2' : 'matematika-1'} embedded skipVideoFiles={covered} hideVideos={subjectGradeNum !== '2'} />
             </div>
           )}
         />

@@ -76,8 +76,8 @@ const MATH_SERIES: SeriesDef[] = [
   },
   {
     key: 'moje-matematika',
-    title: 'Moje Matematika',
-    label: 'Pracovní učebnice / portfolio',
+    title: 'Učebnice matematiky',
+    label: 'Učebnice / portfolio',
     description: 'Učební text s vlastním prostorem',
     typ: 'moje-matematika',
     bg: '#f8f9fc',
@@ -124,8 +124,8 @@ const PHYSICS_SERIES: SeriesDef[] = [
   },
   {
     key: 'moje-fyzika',
-    title: 'Moje Fyzika',
-    label: 'Pracovní učebnice / portfolio',
+    title: 'Učebnice fyziky',
+    label: 'Učebnice / portfolio',
     description: 'Učební text s vlastním prostorem',
     typ: 'moje-fyzika',
     bg: '#f8f9fc',
@@ -158,8 +158,8 @@ const BIOLOGY_SERIES: SeriesDef[] = [
   },
   {
     key: 'muj-prirodopis',
-    title: 'Můj Přírodopis',
-    label: 'Pracovní učebnice / portfolio',
+    title: 'Učebnice přírodopisu',
+    label: 'Učebnice / portfolio',
     description: 'Učební text s vlastním prostorem',
     typ: 'muj-prirodopis',
     bg: '#f8f9fc',
@@ -205,8 +205,8 @@ const CHEMISTRY_SERIES: SeriesDef[] = [
   },
   {
     key: 'moje-chemie',
-    title: 'Moje Chemie',
-    label: 'Pracovní učebnice / portfolio',
+    title: 'Učebnice chemie',
+    label: 'Učebnice / portfolio',
     description: 'Učební text s vlastním prostorem',
     typ: 'moje-chemie',
     bg: '#f8f9fc',
@@ -267,7 +267,8 @@ const atlasCard = (description: string, prefix: string): SeriesDef => ({
   bg: '#f8f9fc',
   coverParts: true,
   notFormat: true,
-  match: (n) => n.startsWith(prefix) && n.includes('atlas'),
+  // „Velký školní atlas světa“ nezačíná na „školní“ — stačí „<prefix> atlas“ kdekoli v názvu (Vítek 4. 12. 2026).
+  match: (n) => n.includes(`${prefix} atlas`),
 });
 
 const HISTORY_SERIES: SeriesDef[] = [
@@ -283,8 +284,8 @@ const HISTORY_SERIES: SeriesDef[] = [
   },
   {
     key: 'muj-dejepis',
-    title: 'Můj Dějepis',
-    label: 'Pracovní učebnice',
+    title: 'Učebnice dějepisu',
+    label: 'Učebnice / portfolio',
     description: 'Učební text s vlastním prostorem',
     typ: 'muj-dejepis',
     bg: '#f8f9fc',
@@ -323,8 +324,8 @@ const GEO_SERIES: SeriesDef[] = [
   },
   {
     key: 'muj-zemepis',
-    title: 'Můj Zeměpis',
-    label: 'Pracovní učebnice',
+    title: 'Učebnice zeměpisu',
+    label: 'Učebnice / portfolio',
     description: 'Učební text s vlastním prostorem',
     typ: 'muj-zemepis',
     bg: '#f8f9fc',

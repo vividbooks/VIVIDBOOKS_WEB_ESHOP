@@ -938,8 +938,8 @@ export default function CatalogGrid({ variant = 'live' }: { variant?: 'live' | '
           return;
         }
         const raw = Array.isArray(result.data.items) ? result.data.items : [];
-        // Jen ve vývoji: náhled slidu, který v CMS ještě není (?nahled-slidu=atlas).
-        if (import.meta.env.DEV && new URLSearchParams(window.location.search).get('nahled-slidu') === 'atlas') {
+        // Slide Atlasu jen na testovací homepage na localhostu (Vítek 4. 12. 2026); na produkci je v CMS skrytý.
+        if (import.meta.env.DEV && !raw.some((x: any) => x?.id === 'slide-atlas-zemepisu-2026' && x.isActive !== false)) {
           raw.unshift((await import('../data/heroSlideAtlasPreview')).HERO_SLIDE_ATLAS_PREVIEW);
         }
         const sorted = [...raw]

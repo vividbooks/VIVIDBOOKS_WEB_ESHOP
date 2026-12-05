@@ -29,7 +29,7 @@ const formatLabel = (s: { key: string; title: string; label: string }): string =
   if (s.key === 'pro-vsechny' || s.key === 'sesity') return 'Pracovní sešit';
   // Krok za krokem: matematika pracovní sešit, ostatní předměty pracovní učebnice (podle štítku řady).
   if (s.key === 'krok') return /učebnice/i.test(s.label) ? 'Pracovní učebnice Krok za krokem' : 'Pracovní sešit Krok za krokem';
-  if (/^(moje|muj|můj)/.test(s.key)) return /pracovní učebnice/i.test(s.label) ? `Pracovní učebnice ${s.title}` : `Učebnice ${s.title}`;
+  if (/^(moje|muj|můj)/.test(s.key)) return s.title;
   if (s.key === 'digital') return 'Digitální učebnice';
   return s.title;
 };

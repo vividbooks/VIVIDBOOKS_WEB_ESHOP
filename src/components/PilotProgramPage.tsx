@@ -158,10 +158,10 @@ export function PilotSignupForm({ presetSeries }: { presetSeries?: string | null
     if (!PILOT_SIGNUP_ENDPOINT) return setState('preview');
     setState('sending');
     try {
-      const res = await fetch(`https://${projectId}.supabase.co/functions/v1/make-server-93a20b6f/${PILOT_SIGNUP_ENDPOINT}`, {
+      const res = await fetch(`https://${projectId}.supabase.co/functions/v1/${PILOT_SIGNUP_ENDPOINT}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${publicAnonKey}` },
-        body: JSON.stringify({ ...form, subjects }),
+        body: JSON.stringify({ ...form, subjects, source: window.location.pathname }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.success) throw new Error(data.error || 'Odeslání se nepovedlo.');

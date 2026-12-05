@@ -5,8 +5,8 @@
 export const PILOT_PROGRAM_PATH = '/pilotujte-s-nami-r8w2qd';
 
 /**
- * Vypínač odesílání přihlášek. Dokud je `null`, formulář nic nikam neposílá a jen ukáže,
- * že jde o náhled. Až bude hotový serverový endpoint (zápis přihlášky + e-mail obchodu),
- * doplň sem jeho cestu za `make-server-93a20b6f/` (např. `'pilotujte-s-nami/prihlaska'`).
+ * Kam se posílají přihlášky: cesta za `functions/v1/` webového Supabase. Funkce kabinet-trial
+ * přihlášku přepošle do Kabinetu (registr_pilotovani_prihlasky), admin ji vidí v Mozku → Pilotování.
+ * `null` = formulář nic neodesílá a jen ukáže, že jde o náhled.
  */
-export const PILOT_SIGNUP_ENDPOINT: string | null = null;
+export const PILOT_SIGNUP_ENDPOINT: string | null = 'kabinet-trial/pilot-signup';

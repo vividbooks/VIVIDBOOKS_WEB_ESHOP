@@ -88,7 +88,8 @@ const SIDEBAR_SECTIONS: SidebarAccordionSection[] = [
     // Rozklikávací (Vítek 30. 11. 2026): nadpis otevře přehled a rozbalí další části aplikace.
     headerInternal: '/aplikace',
     items: [
-      { label: 'Tvorba vlastních materiálů', internal: '/vividboard' },
+      { label: 'Digitální přístup', internal: '/aplikace' },
+      { label: 'Vlastní materiály', internal: '/vividboard' },
       { label: 'Moje třída', internal: '/aplikace/moje-trida' },
       { label: 'AI asistent', internal: '/aplikace/ai-asistent' },
     ],
@@ -594,10 +595,17 @@ export default function CatalogLayout() {
                   </button>
                   <button
                     type="button"
+                    onClick={() => { navigate('/aplikace'); setMobileSidebarOpen(false); }}
+                    className="w-full text-left pl-6 pr-3 py-[calc(0.5rem*0.85)] rounded-lg font-['Fenomen_Sans',sans-serif] text-[16px] text-[#001161] hover:bg-white border border-transparent hover:border-gray-200 transition-all"
+                  >
+                    {'Digitální přístup'}
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => { navigate('/vividboard'); setMobileSidebarOpen(false); }}
                     className="w-full text-left pl-6 pr-3 py-[calc(0.5rem*0.85)] rounded-lg font-['Fenomen_Sans',sans-serif] text-[16px] text-[#001161] hover:bg-white border border-transparent hover:border-gray-200 transition-all"
                   >
-                    {'Tvorba vlastních materiálů'}
+                    {'Vlastní materiály'}
                   </button>
                   <button
                     type="button"

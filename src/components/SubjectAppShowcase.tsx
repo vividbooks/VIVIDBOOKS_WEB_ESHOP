@@ -87,6 +87,7 @@ export function SubjectAppShowcase({
   skipVideoFiles = [],
   freeHighlight = false,
   moreHref,
+  hideVideos = false,
 }: {
   subject: ShowcaseSubject;
   /** Videa, která stránka už ukazuje jinde — v „Jak to vypadá v hodině“ se nezopakují. */
@@ -97,6 +98,8 @@ export function SubjectAppShowcase({
   freeHighlight?: boolean;
   /** Proklik na stránku interaktivní / digitální licence předmětu. */
   moreHref?: string;
+  /** Bez bloku „Jak to vypadá v hodině“ (stránka předmětu Matematika 1 — Vítek 4. 12. 2026). */
+  hideVideos?: boolean;
   /** Jen „Jak to vypadá v hodině“ + další aplikace, jako blok uvnitř prezentace (bez záložek a okrajů stránky). */
   embedded?: boolean;
 }) {
@@ -151,7 +154,7 @@ export function SubjectAppShowcase({
         </div>
         </>)}
 
-        <MathVoicedVideos
+        {!hideVideos && <MathVoicedVideos
           secondStage={secondStage}
           videos={fyzika ? FYZIKA_VIDEOS : undefined}
           sansTitle
@@ -160,11 +163,11 @@ export function SubjectAppShowcase({
           className={embedded ? '!px-0' : 'mt-14 !px-0'}
           title="Jak to vypadá v hodině"
           body={videosBody}
-        />
+        />}
 
         {apps.length > 0 && (
           <>
-            <p className="mt-8 text-[14px] font-bold text-[#001161]/45" style={{ fontFamily: FF }}>
+            <p className={`${hideVideos ? '' : 'mt-8 '}text-[14px] font-bold text-[#001161]/45`} style={{ fontFamily: FF }}>
               {formatTypography(fyzika ? 'A k tomu další aplikace k fyzice' : 'A k tomu další aplikace k matematice')}
             </p>
             <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
