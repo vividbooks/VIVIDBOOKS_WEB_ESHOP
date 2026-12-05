@@ -116,6 +116,8 @@ type Tab = {
   contentRichText?: string;
   /** Obrázek má vlastní podklad v barvě panelu — bez stínu, ať nevznikne „rámeček v rámečku“. */
   contentImageFlat?: boolean;
+  /** Posun obrázku v % jeho velikosti [x, y] — vyrovná nesouměrné průhledné okraje v obrázku. */
+  contentImageShift?: [number, number];
   /** Snímek z videa přes celý panel (výška jako ostatní panely), bez okrajů. */
   contentImageCover?: boolean;
   /** Strany, na kterých je obrázek oříznutý (např. 'right bottom') — obrázek tam vychází z hrany panelu. */
@@ -238,6 +240,7 @@ function FeaturePanel({ t, video, imageRight }: { t: Tab; video?: string; imageR
           loading="lazy"
           crossOrigin="anonymous"
           className={`${ac?.img ?? 'max-h-[380px] w-full object-contain'} ${t.contentImageFlat || ac ? '' : 'drop-shadow-[0_18px_36px_rgba(0,17,97,0.18)]'}`}
+          style={t.contentImageShift ? { transform: `translate(${t.contentImageShift[0]}%, ${t.contentImageShift[1]}%)` } : undefined}
         />
       ) : null}
     </div>
@@ -376,19 +379,17 @@ const MATH_METODIKY_TAB: Tab = {
   contentHeadline: 'Metodiky pro učitele',
   contentRichText: '✅ Metodická podpora k výuce s pracovními sešity',
 };
-const MATH_UCEBNICE_TAB: Tab = {
-  id: 'ucebnice-dolozka',
-  bgColor: '#fff3cc',
-  tabText: 'Učebnice s doložkou MŠMT',
-  contentHeadline: 'Učebnice s doložkou MŠMT',
-  contentRichText: '✅ Učebnice se schvalovací doložkou MŠMT v aplikaci',
-};
 const MATH_VLASTNI_TAB: Tab = {
   id: 'vlastni-materialy',
   bgColor: '#d6f5e6',
   tabText: 'Vlastní materiály (10 MB zdarma)',
   contentHeadline: 'Vlastní interaktivní materiály',
   contentRichText: '✅ Editor prezentací s aktivitami ve Vividboardu',
+  // Náhled editoru Vividboardu ze stránky /vividboard (Vítek 5. 12. 2026: „dej nějaký relevantní náhled“).
+  contentImage: '/vividboard/vividboard-materialy-kazdy.webp',
+  // Tablet v obrázku sedí vpravo dole (nahoře kurzory) — posun na střed panelu; stín má obrázek vlastní.
+  contentImageShift: [-3.8, -7.9],
+  contentImageFlat: true,
 };
 
 /**
@@ -401,13 +402,16 @@ function withAccessNotes(tabs: Tab[], math: boolean, subject?: string): Tab[] {
   let out = [...tabs];
   const hasTab = (re: RegExp) => out.some((t) => re.test(label(t)));
   if (math) {
-    const extra = [MATH_UCEBNICE_TAB, MATH_METODIKY_TAB].filter((x) => !hasTab(new RegExp(x.tabText || '', 'i')));
-    out.splice(Math.min(1, out.length), 0, ...extra);
+    // Doložka MŠMT jen jako odznak v hlavičce, metodiky na konec seznamu (Vítek 5. 12. 2026).
+    out = out.filter((t) => !/doložk/i.test(label(t)));
     if (!hasTab(/tvorba|vlastní materiál/i)) out.push(MATH_VLASTNI_TAB);
+    if (!hasTab(/^\s*metodik/i)) out.push(MATH_METODIKY_TAB);
   } else if (/fyzik|chemi|přírodopis/i.test(String(subject || '')) && !hasTab(/^\s*metodik/i)) {
-    const at = out.findIndex((t) => /učební text/i.test(label(t)));
-    out.splice(at >= 0 ? at + 1 : out.length, 0, METODIKY_TAB);
+    out.push(METODIKY_TAB);
   }
+  // Metodiky vždy na konec seznamu, s jednotným id (vizuál = videa a webináře, viz featureAside) — Vítek 5. 12. 2026.
+  const isMetodiky = (t: Tab) => /^\s*metodik/i.test(String(t.tabText || ''));
+  out = [...out.filter((t) => !isMetodiky(t)), ...out.filter(isMetodiky).map((t) => ({ ...t, id: 'metodiky' }))];
   out = out.map((t) => {
     if (/testy/i.test(label(t)) && !/tisk|vytišt/i.test(String(t.contentRichText || ''))) {
       return { ...t, extraBullets: [...(t.extraBullets || []), 'Online i k vytištění'] };
@@ -576,6 +580,7 @@ export function DigitalLicensePresentation({
   ctaNote = 'Zkušební přístup na 14 dní je zdarma a bez závazků. Cenu pro školu spočítáme podle počtu žáků.',
   highlight,
   accessToggle = false,
+  featureAside,
 }: {
   subjectLabel: string;
   title: string;
@@ -605,6 +610,8 @@ export function DigitalLicensePresentation({
   accessToggle?: boolean;
   /** Zvýrazněný štítek v úvodu (např. „Zdarma od 15 ks sešitů“ u bezplatných učebnic). */
   highlight?: string;
+  /** Vlastní obsah místo obrázku u funkce podle id (např. metodiky = videa a webináře). */
+  featureAside?: Record<string, React.ReactNode>;
 }) {
   const [playing, setPlaying] = React.useState<{ src: string; title: string } | null>(null);
   React.useEffect(() => {
@@ -741,7 +748,11 @@ export function DigitalLicensePresentation({
             id={`funkce-${i}`}
             className="mt-6 grid scroll-mt-[88px] items-center gap-6 lg:mt-12 lg:grid-cols-2 lg:gap-12"
           >
-            <FeaturePanel t={t} video={video} imageRight={imageRight} />
+            {featureAside?.[String(t.id)] ? (
+              <div className={`min-w-0 ${imageRight ? 'lg:order-2' : ''}`}>{featureAside[String(t.id)]}</div>
+            ) : (
+              <FeaturePanel t={t} video={video} imageRight={imageRight} />
+            )}
             <div className={`px-1 lg:px-4 ${imageRight ? 'lg:order-1' : ''}`}>
               <p className={`${FF} mb-3 text-[12px] font-bold uppercase tracking-[0.15em] text-[#001161]/40`}>
                 {`${String(i + 1).padStart(2, '0')} · ${String(t.tabText || '').trim()}`}

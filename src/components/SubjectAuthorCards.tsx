@@ -53,19 +53,30 @@ function AuthorCard({ author, size }: { author: SubjectAuthorWithPart; size: 'md
 /** Karty autorů (kulatá fotka + štítek AUTOR/AUTORKA + jméno). Bez autorů nevykreslí nic. */
 export function SubjectAuthorCards({
   authors,
+  coauthors = [],
   size = 'md',
   className = '',
 }: {
   authors: SubjectAuthorWithPart[];
+  /** Spoluautoři bez kartičky — vypsaní jménem za autory. */
+  coauthors?: string[];
   size?: 'md' | 'sm';
   className?: string;
 }) {
   if (!authors.length) return null;
   return (
-    <div className={`flex flex-wrap gap-x-10 gap-y-4 ${className}`}>
+    <div className={`flex flex-wrap items-center gap-x-10 gap-y-4 ${className}`}>
       {authors.map((a) => (
         <AuthorCard key={a.id} author={a} size={size} />
       ))}
+      {coauthors.length > 0 && (
+        <div className="min-w-0 max-w-[420px]" style={{ fontFamily: "'Fenomen Sans', sans-serif" }}>
+          <p className={`text-[#001161]/40 font-bold uppercase tracking-[0.16em] leading-none ${size === 'md' ? 'text-[12px] mb-1.5' : 'text-[10.5px] mb-1'}`}>
+            {'Spoluautoři'}
+          </p>
+          <p className={`text-[#001161] font-semibold leading-snug ${size === 'md' ? 'text-[16px]' : 'text-[14px]'}`}>{coauthors.join(', ')}</p>
+        </div>
+      )}
     </div>
   );
 }

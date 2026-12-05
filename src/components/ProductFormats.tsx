@@ -17,7 +17,9 @@ const gradeOf = (p: any): string | null => {
     const n = parseInt(String(raw), 10);
     if (!Number.isNaN(n)) return String(n);
   }
-  const m = String(p?.name || '').match(/pro\s+(\d+)\.\s*(?:ro|t[řr]|d[íi]l)/i);
+  const name = String(p?.name || '');
+  // „pro 9. ročník“ i „2. díl (9. ročník)“ (chemie, Moje Chemie)
+  const m = name.match(/(\d+)\.\s*(?:ro[čc]n|t[řr][íi]d)/i) || name.match(/pro\s+(\d+)\.\s*d[íi]l/i);
   return m ? m[1] : null;
 };
 
@@ -145,7 +147,7 @@ export function ProductFormats({
             {'Každý učitel je jiný a každá třída má jiné potřeby. Proto stejné učivo vydáváme v\u00a0několika podobách – ať učíte spíš klasicky, nebo necháváte žáky bádat a\u00a0objevovat.'}
           </p>
         </div>
-        <div className={`grid gap-3 sm:gap-4 sm:grid-cols-2 ${entries.length >= 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
+        <div className={`grid gap-3 sm:gap-4 sm:grid-cols-2 ${entries.length >= 5 ? 'lg:grid-cols-3 xl:grid-cols-5' : entries.length === 4 ? 'lg:grid-cols-4' : entries.length === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-2'}`}>
           {entries.map((e) => {
             const current = String(e.product.id) === String(product.id);
             const meta = current

@@ -47,15 +47,15 @@ const A = {
 } satisfies Record<string, SubjectAuthor>;
 
 /**
- * Autoři, které ukazujeme u předmětu. U přírodopisu záměrně jen Karel Vojíř a Adam Nejedlý
- * (ostatní spoluautoři zůstávají jen v textovém výpisu „Autoři“ v parametrech sešitu).
+ * Autoři, které ukazujeme u předmětu (kartička s fotkou). U přírodopisu jen Karel Vojíř,
+ * ostatní jako výpis „Spoluautoři“ vedle něj (Vítek 5. 12. 2026).
  */
 const BY_SUBJECT: Record<string, SubjectAuthor[]> = {
   'matematika 2. stupeň': [A.cab],
   'matematika 1. stupeň': [A.vondrova, A.havlickova],
   fyzika: [A.cab],
   chemie: [A.kullova, A.cab],
-  'přírodopis': [A.vojir, A.nejedly],
+  'přírodopis': [A.vojir],
   prvouka: [A.krbcova, A.srailova],
   'český jazyk': [A.machova, A.rosova],
   dějepis: [A.cermak],
@@ -66,6 +66,11 @@ const BY_SUBJECT: Record<string, SubjectAuthor[]> = {
   informatika: [A.stropek],
 };
 
+/** Spoluautoři vypsaní jménem za kartičkami autorů (pořadí jako v poli „autori“ v katalogu). */
+const COAUTHORS: Record<string, string[]> = {
+  'přírodopis': ['Anežka Blahnová', 'Kateřina Chlumová', 'Adam Nejedlý', 'Simona Nováková'],
+};
+
 const ALL: SubjectAuthor[] = Object.values(A);
 
 const norm = (s: string | undefined | null) => String(s || '').trim().toLowerCase();
@@ -74,15 +79,24 @@ export function authorsForSubject(subject: string | undefined | null): SubjectAu
   return BY_SUBJECT[norm(subject)] ?? [];
 }
 
+const baseSubject = (s: string | undefined | null) => norm(s).replace(/\s+\d+\.\s*stupe.*$/, '').trim();
+
+/** Spoluautoři předmětu; u produktu jen ti, které jmenuje jeho pole „autori“. */
+export function coauthorsFor(subject: string | undefined | null, autori?: string | null): string[] {
+  const list = COAUTHORS[norm(subject)] ?? COAUTHORS[baseSubject(subject)] ?? [];
+  return autori === undefined ? list : list.filter((n) => String(autori || '').includes(n));
+}
+
 /**
  * Autoři pro detail produktu: všichni ze seznamu výše, které text pole „autori“ jmenuje,
  * v pořadí podle textu. Spoluautoři mimo seznam (např. zbytek týmu přírodopisu) kartu nedostanou
  * a zůstávají jen ve výpisu „Autoři“ v parametrech sešitu.
  */
-export function authorsForProduct(autori: string | undefined | null, _category?: string | undefined | null): SubjectAuthor[] {
+export function authorsForProduct(autori: string | undefined | null, category?: string | undefined | null): SubjectAuthor[] {
   const text = String(autori || '');
   if (!text.trim()) return [];
-  return ALL.filter((a) => text.includes(a.match)).sort((a, b) => text.indexOf(a.match) - text.indexOf(b.match));
+  const co = coauthorsFor(category);
+  return ALL.filter((a) => text.includes(a.match) && !co.includes(a.name)).sort((a, b) => text.indexOf(a.match) - text.indexOf(b.match));
 }
 
 /** Autor s částí předmětu, kterou napsal (spojená stránka Člověk a jeho svět). */

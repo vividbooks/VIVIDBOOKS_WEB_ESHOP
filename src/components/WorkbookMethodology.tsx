@@ -41,12 +41,15 @@ const SERIES_INTRO = /predstav|nov[aeyo]?\s+rad|nova rada|nove rady/;
 
 type Row = { key: string; title: string; meta: string; thumb?: string; wash?: string; live?: boolean; open: () => void };
 
+const OTHER_SUBJECTS = [/prvouk/, /matemat/, /chemi/, /fyzik/, /prirodopis/, /dejepis/, /zemepis/, /cesk[yeo]/, /pisank/, /vlastived/, /prirodoved/, /informatik/];
+
 export function WorkbookMethodology({
   subject,
   chapters,
   seriesName,
   grade,
   secondStage,
+  general = false,
 }: {
   /** Kategorie produktu (Matematika, Fyzika, Přírodopis…). */
   subject: string;
@@ -57,6 +60,8 @@ export function WorkbookMethodology({
   /** Ročník sešitu — webinář k jinému ročníku se nenabídne (Vítek 28. 11. 2026). */
   grade?: number | null;
   secondStage: boolean;
+  /** Digitální učebnice (bez sešitu): obecná videometodika a nejnovější záznamy předmětu. */
+  general?: boolean;
 }) {
   const navigate = useNavigate();
   const { videos, topics } = useDvppVideos();
@@ -83,6 +88,12 @@ export function WorkbookMethodology({
       if (grade && g.has(grade)) sc += 5;
       sc += overlap(stems(title), chapterStems) * 2 + overlap(stems(all), seriesStems) * 3 + overlap(stems(body), chapterStems) * 0.5;
       if (sc === 0 && SERIES_INTRO.test(ascii(title))) sc = 1;
+      if (general) {
+        // Obecný výběr (digitální učebnice): název jmenuje jiný předmět → nepatří sem (štítky DVPP se překrývají).
+        const own = ascii(base);
+        const other = OTHER_SUBJECTS.some((re) => re.test(ascii(title)) && !re.test(own));
+        return other ? -1 : Math.max(sc, 1);
+      }
       return sc;
     };
     // Plánovaný webinář k předmětu (registrace) — nejvýš jeden, ten nejbližší.
@@ -105,7 +116,7 @@ export function WorkbookMethodology({
       // Videometodika: úvod k řadě + videa ke kapitolám sešitu.
       const scored = MATH_METHODOLOGY_PLAYLIST_VIDEOS.map((v, i) => ({
         v,
-        s: i === 0 ? 0.5 : overlap(stems(v.title.replace(/^.*?:\s*/, '')), chapterStems),
+        s: i === 0 ? 0.5 : general ? (i < 4 ? 0.1 : 0) : overlap(stems(v.title.replace(/^.*?:\s*/, '')), chapterStems),
       })).filter((x) => x.s > 0);
       scored.sort((a, b) => b.s - a.s);
       const picked = [scored.find((x) => x.s === 0.5), ...scored.filter((x) => x.s !== 0.5)].filter(Boolean).slice(0, 5);
@@ -145,7 +156,7 @@ export function WorkbookMethodology({
       });
     }
     return out;
-  }, [webinars, videos, topics, subject, base, isMath2, chapterStems, seriesStems, grade, secondStage, navigate]);
+  }, [webinars, videos, topics, subject, base, isMath2, chapterStems, seriesStems, grade, secondStage, general, navigate]);
 
   if (rows.length === 0) return null;
 

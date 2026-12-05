@@ -27,7 +27,7 @@ import { isTestCatalogVisible } from './SeriesCards';
 import { ProductInlineVideo } from './ProductInlineVideo';
 import { SUBJECT_CONFIGS } from './subjectConfigs';
 import { SubjectAuthorCards } from './SubjectAuthorCards';
-import { authorsForProduct } from '../data/subjectAuthors';
+import { authorsForProduct, coauthorsFor } from '../data/subjectAuthors';
 import { SEOHead, productJsonLd, breadcrumbJsonLd } from './SEOHead';
 import { buildOgImageAlt, resolveShareImageUrl } from '../utils/ogImage';
 import { marketingUrl } from '../config/marketingSite';
@@ -2733,7 +2733,20 @@ export function ProductDetailPage({
           ) : undefined}
           tabs={subjectTabsForHero.length > 0 ? subjectTabsForHero.map(digitalTabText) : (/^Zeměpis$/.test(String(product.category || '').trim()) ? ZEMEPIS_DIGITAL_TABS : subjectTabsForHero)}
           showRvp
-          showDolozka={showMsmtComplianceBadge}
+          // Matematika 2. st.: doložka jen jako odznak v hlavičce, ne jako funkce v seznamu (Vítek 5. 12. 2026).
+          showDolozka={showMsmtComplianceBadge || isMatematika2StupenCategory(product.category)}
+          featureAside={{
+            // Metodiky: videometodika a záznamy webinářů k předmětu místo prázdného panelu (Vítek 5. 12. 2026).
+            metodiky: (
+              <WorkbookMethodology
+                subject={String(product.category || '')}
+                chapters={[]}
+                seriesName={product.name}
+                secondStage={!/1\.\s*stupe|prvouk|vlastivěd|přírodověd|člověk a jeho|český jazyk|informatik/i.test(String(product.category || ''))}
+                general
+              />
+            ),
+          }}
           onTry={() => navigate('/vyzkousejte')}
           onBuy={scrollToBuy}
           onVideo={hasVideoPreview ? () => setVideoPreviewOpen(true) : undefined}
@@ -3141,6 +3154,7 @@ export function ProductDetailPage({
             {authorsForProduct(product.autori, product.category).length > 0 ? (
               <SubjectAuthorCards
                 authors={authorsForProduct(product.autori, product.category)}
+                coauthors={coauthorsFor(product.category, product.autori ?? '')}
                 size="sm"
                 className="mb-7"
               />

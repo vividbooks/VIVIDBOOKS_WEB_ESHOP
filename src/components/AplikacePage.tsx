@@ -345,6 +345,8 @@ export type ExtraFunkce = {
   heroVideo?: string;
   bg: string;
   lead: string;
+  /** Zvýrazněný štítek v hlavičce (např. kdy funkci spouštíme). */
+  soon?: string;
   tabs: { id: string; tabText: string; contentHeadline: string; contentRichText: string; bgColor: string; contentImage?: string; contentImageFlat?: boolean; contentImageAnchor?: string }[];
   /** Článek v Novinkách s podrobnostmi. */
   article?: Topic;
@@ -374,16 +376,18 @@ export const EXTRA_FUNKCE: ExtraFunkce[] = [
   {
     slug: 'moje-trida',
     title: 'Moje třída',
-    card: 'Výsledky mojí třídy z testů, procvičování i vividboardů',
+    card: 'Výsledky mojí třídy z testů, procvičování i vividboardů. Chystáme na začátek roku 2027.',
     image: '/aplikace/news-08-moje-tridy.png',
     bg: '#dee4f1',
-    lead: 'Výsledky testů, procvičování i vividboardů máte na jednom místě — po žácích i po úlohách. Správu tříd a zadávání úkolů postupně otevíráme dalším školám.',
+    // Vítek 5. 12. 2026: Moje třídu chystáme na začátek roku 2027 — musí to být vidět.
+    soon: 'Chystáme na začátek roku 2027',
+    lead: 'Výsledky testů, procvičování i vividboardů budete mít na jednom místě — po žácích i po úlohách.',
     // Texty podle toho, co v aplikaci opravdu je (větev production, 28. 11. 2026); správa tříd běží zatím v pilotu.
     tabs: [
       { id: 'mt-1', tabText: 'Výsledky', contentHeadline: 'Přehled výsledků z testů a procvičování', contentRichText: `Každá hodina, kterou pustíte živě nebo nasdílíte, se uloží do přehledu.\n${li(['Název, typ (živě / sdílení), třída, datum, průměr a počet žáků', 'Filtr podle měsíce a předmětu', 'Jedním kliknutím detail celé relace'])}`, bgColor: '#dee4f1', contentImage: '/aplikace/funkce-trida-vysledky.jpg', contentImageAnchor: 'right bottom' },
       { id: 'mt-2', tabText: 'Detail hodiny', contentHeadline: 'Po žácích i po otázkách', contentRichText: `U každé otázky vidíte, kolik žáků zvolilo kterou odpověď, a u každého žáka jeho odpověď vedle správné.\n${li(['Řazení otázek podle pořadí, nejsnazší a nejtěžší', 'Stažení výsledků jako CSV nebo PDF, sdílecí odkaz i sdílení se žákem', 'AI doporučení a formativní hodnocení, které si můžete doladit'])}`, bgColor: '#89f2ce', contentImage: '/aplikace/funkce-trida-relace.jpg', contentImageAnchor: 'bottom' },
-      { id: 'mt-3', tabText: 'Třídy a úkoly · připravujeme', contentHeadline: 'Zadání testu nebo procvičování celé třídě', contentRichText: `Správa tříd je zatím v pilotním provozu na vybraných školách, ostatním ji postupně otevíráme.\n${li(['Test z knihovny, procvičování nebo vlastní práce', 'Teď v hodině přes QR kód, nebo na doma s termínem', 'Úkoly a testy třídy přehledně pod sebou'])}`, bgColor: '#fee0ad', contentImage: '/aplikace/funkce-trida-ukoly.jpg', contentImageAnchor: 'right' },
-      { id: 'mt-4', tabText: 'Profil žáka · připravujeme', contentHeadline: 'Vývoj výsledků každého žáka', contentRichText: `Součást pilotního provozu správy tříd.\n${li(['Vývoj výsledků a průměr za období', 'Hodnocení od učitele a formativní hodnocení', 'Samostatné procvičování žáků za posledních 14 dní'])}`, bgColor: '#dee4f1', contentImage: '/aplikace/news-08-moje-tridy.png', contentImageAnchor: 'right bottom' },
+      { id: 'mt-3', tabText: 'Třídy a úkoly · připravujeme', contentHeadline: 'Zadání testu nebo procvičování celé třídě', contentRichText: `Chystáme na začátek roku 2027.\n${li(['Test z knihovny, procvičování nebo vlastní práce', 'Teď v hodině přes QR kód, nebo na doma s termínem', 'Úkoly a testy třídy přehledně pod sebou'])}`, bgColor: '#fee0ad', contentImage: '/aplikace/funkce-trida-ukoly.jpg', contentImageAnchor: 'right' },
+      { id: 'mt-4', tabText: 'Profil žáka · připravujeme', contentHeadline: 'Vývoj výsledků každého žáka', contentRichText: `Chystáme na začátek roku 2027.\n${li(['Vývoj výsledků a průměr za období', 'Hodnocení od učitele a formativní hodnocení', 'Samostatné procvičování žáků za posledních 14 dní'])}`, bgColor: '#dee4f1', contentImage: '/aplikace/news-08-moje-tridy.png', contentImageAnchor: 'right bottom' },
     ],
   },
   {
@@ -512,6 +516,7 @@ export function ExtraFunkcePage() {
           </TabletMockup>
         ) : undefined}
         tabs={f.tabs}
+        highlight={f.soon}
         onTry={() => navigate('/vyzkousejte')}
         onBuy={() => navigate('/aplikace#extra-funkce')}
         buyLabel="Všechny extra funkce"
