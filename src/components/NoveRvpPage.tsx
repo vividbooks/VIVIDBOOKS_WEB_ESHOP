@@ -484,7 +484,7 @@ export function NoveRvpPage() {
                   <div className="flex gap-1 rounded-xl bg-[#E8EBF4] p-1 text-[13px] font-bold">
                     {([
                       ['sesit', 'Pracovní sešit'],
-                      ['ucebnice', 'Pracovní učebnice'],
+                      ['ucebnice', 'Učebnice / portfolio'],
                     ] as const).map(([key, label]) => (
                       <button
                         key={key}
@@ -586,7 +586,7 @@ export function NoveRvpPage() {
               <div className="group/fan flex flex-col items-center gap-2 rounded-2xl border border-[#001161]/10 bg-white p-6">
                 <CoverFan covers={fanCovers(subject.id === 'matematika-2' ? FAN_TEXTBOOKS_MATH : FAN_TEXTBOOKS)} />
                 <div>
-                <h4 className="text-[19px] font-bold">Portfolio</h4>
+                <h4 className="text-[19px] font-bold">Učebnice / portfolio</h4>
                 <p className="mt-2 text-[16px] leading-relaxed">
                   Úlohy i učební text v jedné knize. Každý krok začíná úkolem, za ním následuje výklad, shrnutí a
                   procvičení. Žákovi zůstane jako portfolio, ze kterého se může učit i doma.

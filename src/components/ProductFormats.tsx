@@ -22,10 +22,20 @@ const gradeOf = (p: any): string | null => {
 };
 
 /** Pořadí podob: pracovní sešit, Krok za krokem, „Moje …“ učebnice, ostatní, digitál. */
+/** Zeměpis: učebnice a sešity v obou řadách, pořadí a názvy podle Vítka (5. 12. 2026). */
+const GEO_FORMATS: Record<string, [number, string]> = {
+  'muj-zemepis-regionalni': [2, 'Regionální učebnice'],
+  'muj-zemepis-obecny': [3, 'Obecná učebnice'],
+  'zemepis-regionalni': [4, 'Regionální pracovní sešit'],
+  'zemepis-obecny': [5, 'Obecný pracovní sešit'],
+};
+
 const ORDER = (key: string) =>
+  GEO_FORMATS[key] ? GEO_FORMATS[key][0] :
   key === 'pro-vsechny' || key === 'sesity' ? 0 : key === 'krok' ? 1 : /^(moje|muj|můj)/.test(key) ? 2 : key === 'digital' ? 9 : 5;
 
 const formatLabel = (s: { key: string; title: string; label: string }): string => {
+  if (GEO_FORMATS[s.key]) return GEO_FORMATS[s.key][1];
   if (s.key === 'pro-vsechny' || s.key === 'sesity') return 'Pracovní sešit';
   // Krok za krokem: matematika pracovní sešit, ostatní předměty pracovní učebnice (podle štítku řady).
   if (s.key === 'krok') return /učebnice/i.test(s.label) ? 'Pracovní učebnice Krok za krokem' : 'Pracovní sešit Krok za krokem';
