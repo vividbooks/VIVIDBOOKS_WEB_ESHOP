@@ -420,17 +420,8 @@ const CZECH_SERIES: SeriesDef[] = [
     coverParts: true,
     match: (n) => n.includes('český jazyk') && n.includes('4. ročník') && !n.includes('čteme o'),
   },
-  {
-    key: 'ctenarska-gramotnost',
-    title: 'Čtenářská gramotnost',
-    label: 'Sešity',
-    description: 'První čtení, Čteme o vlastivědě, o přírodovědě a o informatice',
-    typ: 'ctenarska-gramotnost',
-    bg: '#f8f9fc',
-    placeholder: true,
-    placeholderText: 'První čtení',
-    match: (n) => n.includes('první čtení') || n.includes('čteme o'),
-  },
+  // Čtenářská gramotnost (První čtení, Čteme o…) zatím pryč (Vítek 5. 12. 2026) — vrátit jako dlaždici
+  // { key: 'ctenarska-gramotnost', label: 'Sešity', placeholder: true, match: první čtení | čteme o }.
   DIGITAL_CARD,
 ];
 
@@ -445,7 +436,13 @@ export const APP_ONLY_GROUPS: { group: string; after: string; stupen: 1 | 2; cat
 
 /** Produkt v testovací variantě: ukázat i neveřejné (připravené) sešity; levácké a jinak skryté ne. */
 export const isTestCatalogVisible = (p: any) =>
-  (!p.hideFromCatalog || p.unpublished === true) && p.handedness !== 'left' && !p.hiddenForNow;
+  (!p.hideFromCatalog || p.unpublished === true) && p.handedness !== 'left' && !p.hiddenForNow && !isReadingLiteracyBook(p);
+
+/** Čtenářská gramotnost (První čtení, Čteme o…) zatím na webu vůbec (Vítek 5. 12. 2026). */
+const isReadingLiteracyBook = (p: any) => {
+  const n = String(p?.name || '').toLowerCase();
+  return n.includes('první čtení') || n.includes('čteme o');
+};
 
 export const seriesOfBook = (group: string, p: any): SeriesDef | undefined => {
   const name = String(p.name || '').toLowerCase();
