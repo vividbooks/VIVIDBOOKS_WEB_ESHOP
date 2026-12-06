@@ -21,6 +21,7 @@ import logoPaths from '../imports/svg-fupfguvmdt';
 import { formatTypography } from '../utils/formatTypography';
 import { isValidEmailFormat, EMAIL_FORMAT_HINT_CS } from '../utils/emailValidation';
 import { projectId, publicAnonKey } from '../utils/supabase/info';
+import { visitSourceFields } from '../utils/marketingTouchpoints';
 import {
   ColleaguesField,
   DEFAULT_INVITE_MESSAGE,
@@ -559,7 +560,7 @@ function AtlasForm() {
     const res = await fetch(`${KABINET_TRIAL_FN}/request-atlas`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${publicAnonKey}` },
-      body: JSON.stringify({ ...body, subjects: stages.map((n) => `Other-${n}`), schoolStages: stages, newsletter: false, country: 'cz', note: note() }),
+      body: JSON.stringify({ ...visitSourceFields(), ...body, subjects: stages.map((n) => `Other-${n}`), schoolStages: stages, newsletter: false, country: 'cz', note: note() }),
     });
     const data = (await res.json().catch(() => null)) as TrialResponse | null;
     if (!data) throw new Error(`Server neodpověděl (HTTP ${res.status}).`);
