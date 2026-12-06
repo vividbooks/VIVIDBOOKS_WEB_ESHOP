@@ -77,6 +77,7 @@ const FULL_VIDEOS: Array<[RegExp, string, string, boolean]> = [
   [/atlas/i, 'videa/atlas', '0:45', false],
   [/písank|písmo|obtahov/i, 'videa/pisanka', '1:05', false],
   [/minihr/i, 'videa/prvouka', '0:42', false],
+  [/překlad|jazyce žáka/i, 'videa/preklad-listu', '0:46', false],
 ];
 const fullVideoFor = (t: { tabText?: string; contentHeadline?: string }, math: boolean) => {
   const text = `${t.tabText || ''} ${t.contentHeadline || ''}`;
@@ -361,10 +362,21 @@ function withScienceExtras(baseTabs: Tab[], subject?: string): Tab[] {
  * ostatní je v rozšířeném (Eva 1. 12. 2026: základní přístup má i metodiky a všechny miniaplikace).
  */
 export const isBasicAccessTab = (t: { id?: string; tabText?: string; contentHeadline?: string }) =>
-  /pracovní|učební text|metodi|simulac|miniaplik/i.test(`${t.tabText || ''} ${t.contentHeadline || ''}`) ||
+  /pracovní|učební text|metodi|simulac|miniaplik|překlad/i.test(`${t.tabText || ''} ${t.contentHeadline || ''}`) ||
   CHEMIE_APPS_TABS.some((x) => x.id === t.id);
 
 const VIVIDBOARD_HREF = '/vividboard';
+/** Překlad listu do jazyka žáka — v aplikaci od 6. 12. 2026 u každého interaktivního listu, všechny předměty. */
+const PREKLAD_TAB: Tab = {
+  id: 'preklad-do-jazyka-zaka',
+  bgColor: '#EEF0FF',
+  tabText: 'Překlad do jazyka žáka',
+  contentHeadline: 'Pracovní list v jazyce žáka',
+  contentRichText:
+    '✅ Celý list ukrajinsky, vietnamsky, rusky, anglicky a v dalších jazycích\n✅ Zadání nahlas a jedním klikem zpět česky',
+  // Výřez tabletu z videa o překladu (ukrajinský list), průhledné rohy.
+  contentImage: '/videa/preklad-listu-nahled.webp',
+};
 const METODIKY_TAB: Tab = {
   id: 'metodiky',
   bgColor: '#e3ecff',
@@ -409,6 +421,7 @@ function withAccessNotes(tabs: Tab[], math: boolean, subject?: string): Tab[] {
   } else if (/fyzik|chemi|přírodopis/i.test(String(subject || '')) && !hasTab(/^\s*metodik/i)) {
     out.push(METODIKY_TAB);
   }
+  if (!hasTab(/překlad|jazyce žáka/i)) out.push(PREKLAD_TAB);
   // Metodiky vždy na konec seznamu, s jednotným id (vizuál = videa a webináře, viz featureAside) — Vítek 5. 12. 2026.
   const isMetodiky = (t: Tab) => /^\s*metodik/i.test(String(t.tabText || ''));
   out = [...out.filter((t) => !isMetodiky(t)), ...out.filter(isMetodiky).map((t) => ({ ...t, id: 'metodiky' }))];
