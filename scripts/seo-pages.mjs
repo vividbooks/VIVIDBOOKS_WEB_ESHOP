@@ -276,6 +276,17 @@ export const SEO_PAGES = [
       'Přihlaste se na DVPP webináře Vividbooks. Webináře jsou zdarma, s osvědčením DVPP a tipy pro interaktivní výuku; záznamy najdete v knihovně dvppzdarma.cz.',
     jsonLd: [breadcrumb([{ name: 'DVPP webináře', url: '/dvpp-webinare' }])],
   },
+  {
+    path: '/revize-rvp',
+    title: 'Revize RVP: učební materiály a Moje ŠVP',
+    description:
+      'Nové RVP mění hlavně to, jak se učí. Pracovní sešity Vividbooks staví na aktivitě žáka. K nim Moje ŠVP podle RVP ZV 2025, napojené na materiály.',
+    h1: 'Nové RVP mění hlavně to, jak se učí. Naše sešity to umí od první stránky.',
+    h2: 'RVP říká co. My ukazujeme jak.',
+    answer:
+      'Revidovaný RVP ZV stanoví výsledky učení pro 5. a 9. ročník a klade důraz na aktivní učení a formativní hodnocení. Povinně se podle něj začíná 1. 9. 2028 v 1. a 6. ročníku. Pracovní sešity Vividbooks staví na aktivitě žáka a Moje ŠVP napojuje každé téma na konkrétní stránky sešitu.',
+    jsonLd: [breadcrumb([{ name: 'Revize RVP', url: '/revize-rvp' }])],
+  },
 
   // Předměty
   subjectPage({

@@ -105,6 +105,11 @@ export const router = createBrowserRouter(
           lazy: lazyNamed(() => import('./components/DvppLeadMagnetPage'), 'DvppLeadMagnetPage'),
         },
         {
+          /** Landing revize RVP; na doméně revizervp.cz se stejná stránka renderuje na `/` (CatalogLayout). */
+          path: 'revize-rvp',
+          lazy: lazyNamed(() => import('./components/RevizeRvpLandingPage'), 'RevizeRvpLandingPage'),
+        },
+        {
           /** DVPP zdarma — knihovna pro sborovny (docs/dvpp). Session přihlášeného drží DvppRoot. */
           lazy: lazyDefault(() => import('./components/dvpp/DvppRoot')),
           children: [

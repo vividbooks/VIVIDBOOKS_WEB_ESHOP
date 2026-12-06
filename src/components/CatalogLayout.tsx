@@ -16,6 +16,12 @@ import { projectId, publicAnonKey } from '../utils/supabase/info';
 import { useSchoolOrderDraftMeta } from '../utils/schoolOrderDraft';
 import { subjectToSlug } from '../utils/slugify';
 import { DvppLeadMagnetPage } from './DvppLeadMagnetPage';
+import { RouteHydrateFallback } from './RouteHydrateFallback';
+
+/** revizervp.cz — samostatná doména s landingem revize RVP; chunk se načte jen tam. */
+const RevizeRvpLandingPage = React.lazy(() =>
+  import('./RevizeRvpLandingPage').then((m) => ({ default: m.RevizeRvpLandingPage })),
+);
 import { TEST_HOMEPAGE_PATH } from '../config/testHomepage';
 
 /* ── Logo: viewBox musí pokrýt celý řádek BOOKS (y≈866); 655 ořezával půlku písmen ── */
@@ -304,6 +310,8 @@ export default function CatalogLayout() {
   const searchParams = new URLSearchParams(location.search);
   const isDvppStandaloneHost = typeof window !== 'undefined'
     && window.location.hostname.replace(/^www\./, '').toLowerCase() === 'dvppzdarma.cz';
+  const isRevizeRvpHost = typeof window !== 'undefined'
+    && window.location.hostname.replace(/^www\./, '').toLowerCase() === 'revizervp.cz';
 
   /* ── distributor mode ──────────────────────────────────────── */
   const isDistributorMode = searchParams.get('mode') === 'distributor';
@@ -400,6 +408,14 @@ export default function CatalogLayout() {
 
   if (isDvppStandaloneHost && location.pathname === '/') {
     return <DvppLeadMagnetPage />;
+  }
+
+  if (isRevizeRvpHost && location.pathname === '/') {
+    return (
+      <React.Suspense fallback={<RouteHydrateFallback />}>
+        <RevizeRvpLandingPage />
+      </React.Suspense>
+    );
   }
 
   if (isMinimalCatalogChrome) {
