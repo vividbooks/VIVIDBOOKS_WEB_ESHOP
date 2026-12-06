@@ -25,9 +25,9 @@ import { trimCompanyNameForBase } from '../_shared/base-company-name.ts';
  *      upravit. Najdeme původní objednávku přes `order_number`, **přepíšeme `order_items` podle
  *      dealu** (původní `shipping_method`, `payment_status`, `status` i `paid_at` zachováme —
  *      platba převodem ještě nemusí být na účtě, webhook je jen signál pro Base re-export)
- *      a **vždy** zařadíme Base export: pokud máme `basecom_order_id` →
- *      `setOrderStatus` (stav z `BASECOM_ORDER_STATUS_ID_PIPEDRIVE_INBOUND`, fallback
- *      `BASECOM_ORDER_STATUS_ID`); jinak `addOrder` s plným payloadem.
+ *      a zařadíme Base export jen při chybějícím `pending`/`processing`/`done` záznamu:
+ *      pokud máme `basecom_order_id` → `setOrderStatus` (bez stavového ID chyba,
+ *      nikdy druhý `addOrder`); jinak `addOrder` s plným payloadem.
  *
  *      Podvarianta B pro **distributorskou objednávku** (`orders.source='distributor'`,
  *      pipeline 8 „Channel Partners"): objednávka se zakládá na neveřejné stránce bez dopravy
@@ -1221,10 +1221,23 @@ Deno.serve(async (req) => {
        * scénáři B nefronťuje vůbec, takže fakturaci distributorům dál řeší obchod mimo e‑shop.
        */
       const isDistributorOrder = String(target.source || '') === 'distributor';
-      const nextOrderStatus =
-        isDistributorOrder && target.status === 'pending_payment' ? 'processing' : target.status;
+      let nextOrderStatus = target.status;
+      let previousOrderStatus = target.status;
+      let alreadyExported = false;
 
       await sql.begin(async (tx) => {
+        // Lock first: the source row may have become exported while Pipedrive was loading.
+        const current = await tx<{ status: string }[]>`
+          select status from public.orders where id = ${target.id}::uuid for update
+        `;
+        if (!current.length) throw new Error('Order vanished during inbound processing');
+        previousOrderStatus = current[0].status;
+        if (current[0].status === 'exported' || current[0].status === 'cancelled') {
+          alreadyExported = true;
+          return;
+        }
+        nextOrderStatus = isDistributorOrder && current[0].status === 'pending_payment'
+          ? 'processing' : current[0].status;
         await tx`delete from public.order_items where order_id = ${target.id}::uuid`;
         for (const line of lines) {
           await tx`
@@ -1311,7 +1324,7 @@ Deno.serve(async (req) => {
           ) values (
             ${target.id}::uuid,
             'pipedrive_inbound_update',
-            ${target.status},
+            ${previousOrderStatus},
             ${nextOrderStatus},
             ${JSON.stringify({
               pipedriveDealId: dealId,
@@ -1324,6 +1337,13 @@ Deno.serve(async (req) => {
           )
         `;
       });
+
+      if (alreadyExported) {
+        return jsonResponse(req, {
+          success: true, mode: 'already_exported', orderId: target.id,
+          orderNumber: target.order_number, dealId, queuedServices: [],
+        }, 200, inboundModeHeaders('already_exported'));
+      }
 
       const customerSnapshot = {
         email: email.trim(),
@@ -1344,7 +1364,7 @@ Deno.serve(async (req) => {
         select basecom_order_id, shipping_method, shipping_price, note
           from public.orders where id = ${target.id}::uuid limit 1
       `;
-      const savedBlOrderId = String(baseMetaRows[0]?.basecom_order_id || '').trim();
+      let savedBlOrderId = String(baseMetaRows[0]?.basecom_order_id || '').trim();
       const existingShipMethodForBase = String(baseMetaRows[0]?.shipping_method || '').trim() || shipMethod;
       const existingShipPriceForBase = Number(baseMetaRows[0]?.shipping_price ?? shippingPrice);
       const shippingSnapshot = {
@@ -1369,49 +1389,32 @@ Deno.serve(async (req) => {
         .slice(0, 12000);
 
       const queuedServices: string[] = [];
+      /* Serialize competing webhook deliveries and the scheduled reconciler on this order.
+       * The lock, fresh Base ID read, and queue check must live in ONE transaction; otherwise
+       * two callers can both observe no pending item and enqueue two addOrder requests. */
+      await sql.begin(async (tx) => {
+        const locked = await tx<{ basecom_order_id: string | null }[]>`
+          select basecom_order_id from public.orders where id = ${target.id}::uuid for update
+        `;
+        savedBlOrderId = String(locked[0]?.basecom_order_id || '').trim();
+        const active = await tx<{ id: string }[]>`
+          select id from public.export_queue
+          where order_id = ${target.id}::uuid and service = 'basecom'
+            and status in ('pending', 'processing', 'done')
+          limit 1
+        `;
+        if (active.length > 0) {
+          queuedServices.push('basecom_already_queued');
+          return;
+        }
 
-      /* Pravidlo zadané obchodem: každé doručení webhooku z PD musí výslednou objednávku znovu
-       * propsat do Base. PD webhook je nakonfigurován tak, že chodí jen pro `won` dealy, takže
-       * každé volání = další pokus o expedici. Proto:
-       *   - když už existuje `basecom_order_id` → zařadíme `setOrderStatus` (Base aktualizuje stav),
-       *   - jinak zařadíme plný `addOrder`.
-       * Nepřeskakujeme kvůli pending/processing/done řádkům ve frontě — duplicity řeší `process-export-queue`
-       * se svojí logikou idempotence (mj. `cancel-superseded-orders`). */
       if (savedBlOrderId) {
         const statusIdForSet = pdInboundBaseStatusId;
         if (statusIdForSet == null) {
-          /* Pokud chybí i fallback `BASECOM_ORDER_STATUS_ID`, nemůžeme spustit setOrderStatus —
-           * zařadíme plný `addOrder` znovu (Base v praxi vytvoří nový záznam; alespoň expedice doběhne). */
-          await sql`
-            insert into public.export_queue (order_id, service, status, payload)
-            values (
-              ${target.id}::uuid,
-              'basecom',
-              'pending',
-              ${JSON.stringify({
-                orderId: target.id,
-                pipedriveDealId: dealId,
-                items: lines.map((l) => ({
-                  productId: l.productId,
-                  productName: l.productName,
-                  quantity: l.quantity,
-                  unitPrice: l.unitPriceHaler,
-                })),
-                customer: customerSnapshot,
-                shipping: shippingSnapshot,
-                ...(basecomUserCommentsForUpdate ? { basecomUserComments: basecomUserCommentsForUpdate } : {}),
-              })}::jsonb
-            )
-          `;
-          queuedServices.push('basecom_addorder_fallback');
-          logInbound('base_addorder_fallback_no_status_id', {
-            dealId,
-            orderId: target.id,
-            hint:
-              'Chybí BASECOM_ORDER_STATUS_ID_PIPEDRIVE_INBOUND i BASECOM_ORDER_STATUS_ID — setOrderStatus nelze spustit, fallback na addOrder.',
-          });
+          /* Never create a second Base order when the Base ID is already known. */
+          throw new Error('Missing Base order status ID; refusing duplicate addOrder');
         } else {
-          await sql`
+          await tx`
             insert into public.export_queue (order_id, service, status, payload)
             values (
               ${target.id}::uuid,
@@ -1427,7 +1430,7 @@ Deno.serve(async (req) => {
           queuedServices.push('basecom_set_status');
         }
       } else {
-        await sql`
+        await tx`
           insert into public.export_queue (order_id, service, status, payload)
           values (
             ${target.id}::uuid,
@@ -1451,8 +1454,9 @@ Deno.serve(async (req) => {
         `;
         queuedServices.push('basecom');
       }
+      });
 
-      scheduleProcessExportQueueKick(req.url);
+      if (!queuedServices.includes('basecom_already_queued')) scheduleProcessExportQueueKick(req.url);
 
       logInbound('updated', {
         dealId,

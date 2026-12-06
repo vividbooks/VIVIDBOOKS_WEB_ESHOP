@@ -7,10 +7,15 @@ import { installChunkLoadRecovery } from './utils/installChunkLoadRecovery';
 import { installAdminWriteAuth } from './lib/installAdminWriteAuth';
 import { isVividbooksRemovableCacheKey } from './utils/vividbooksLocalStoragePreserve';
 import { captureMarketingTouchpoint } from './utils/marketingTouchpoints';
+import { installCzechNbsp } from './utils/installCzechNbsp';
+import { installPreviewApiProxy } from './utils/installPreviewApiProxy';
 
+// Náhled na *.vercel.app: API přes stejný původ (CORS) — musí být před prvním fetchem.
+installPreviewApiProxy();
 syncGoogleConsentFromStorage();
 installChunkLoadRecovery();
 installAdminWriteAuth();
+installCzechNbsp();
 
 // Stará verze ukládala celý katalog do localStorage a vyčerpala kvótu — OAuth pak nemohl zapsat session.
 // Pozor: nemazat košík, cookie consent, checkout adresy, DVPP identity (viz vividbooksLocalStoragePreserve).

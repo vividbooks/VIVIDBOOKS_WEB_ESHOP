@@ -5,10 +5,10 @@ export const HERO_SLIDER_HEIGHT_PX = 400;
 
 /**
  * Layout „text + fotka vpravo“ používá `@container` na slidu. Pod touto šířkou *kontejneru* je text nahoře a fotka dole.
- * 768 px by při úzkém obsahu vedle sidebaru přepínalo příliš brzy; 520 px drží dva sloupce pro běžný desktop s postranní lištou.
- * V `CatalogGrid` se mapuje na třídy `@min-[520px]` / `@max-[519px]`.
+ * 768 px by při úzkém obsahu vedle sidebaru přepínalo příliš brzy. 520 px bylo málo: kolem okna 900 px se do půlky slidu
+ * nevešel nadpis a půlka textu byla moc úzká (20. 11. 2026) → 720 px. V `CatalogGrid` se mapuje na třídy `@min-[720px]` / `@max-[719px]`.
  */
-export const HERO_LEFT_IMAGE_SIDE_BY_SIDE_MIN_CONTAINER_PX = 520;
+export const HERO_LEFT_IMAGE_SIDE_BY_SIDE_MIN_CONTAINER_PX = 720;
 
 /** Který hero layout — každý má vlastní stupnici clampů. */
 export type HeroHeadingPreset = 'webinar' | 'booksFan' | 'leftImage' | 'center' | 'fullImage';
@@ -148,7 +148,9 @@ export function heroMainHeadingStyle(
       ? `calc(${fontScale} * (${clampStr}))`
       : clampStr;
   return {
-    fontSize,
+    /* Text + obrázek: ve slidu užším než ~520 px (skládá se pod sebe) by nadpis podle šířky okna
+       vytlačil obrázek → strop podle šířky slidu (cqw = @container slidu). Vedle sebe se neuplatní. */
+    fontSize: preset === 'leftImage' ? `min(${fontSize}, 8.5cqw)` : fontSize,
     ...heroTitleFontCss(tf),
   };
 }

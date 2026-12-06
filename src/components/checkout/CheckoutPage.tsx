@@ -1671,7 +1671,7 @@ export function CheckoutPage() {
                                 type="button"
                                 onClick={() => applySavedDvppIdentity(c)}
                                 title={`${c.email}\n${c.schoolName}${c.ico ? ` · IČO ${c.ico}` : ''}`}
-                                className="inline-flex max-w-full items-center rounded-full border border-[#001161]/12 bg-[#f8f9fc] px-3.5 py-1.5 font-['Fenomen_Sans',sans-serif] text-[13px] font-semibold text-[#001161] transition-colors hover:border-[#5b4fd8]/45 hover:bg-[#fafaff]"
+                                className="inline-flex max-w-full items-center rounded-[8px] border border-[#001161]/12 bg-[#f8f9fc] px-3.5 py-1.5 font-['Fenomen_Sans',sans-serif] text-[13px] font-semibold text-[#001161] transition-colors hover:border-[#5b4fd8]/45 hover:bg-[#fafaff]"
                               >
                                 {c.name.trim() || c.email}
                               </button>
@@ -2061,7 +2061,7 @@ export function CheckoutPage() {
                   )}
 
                   {resumeLoading && (
-                    <div className="inline-flex items-center gap-2 rounded-full bg-[#f8f9fc] px-4 py-2 font-['Fenomen_Sans',sans-serif] text-[13px] text-[#001161]/65 mb-4">
+                    <div className="inline-flex items-center gap-2 rounded-[8px] bg-[#f8f9fc] px-4 py-2 font-['Fenomen_Sans',sans-serif] text-[13px] text-[#001161]/65 mb-4">
                       <Loader2 className="w-4 h-4 animate-spin" />
                       {'Načítám odkaz k platbě...'}
                     </div>
@@ -2074,7 +2074,7 @@ export function CheckoutPage() {
                   )}
 
                   {paymentIntentLoading && (
-                    <div className="inline-flex items-center gap-2 rounded-full bg-[#f8f9fc] px-4 py-2 font-['Fenomen_Sans',sans-serif] text-[13px] text-[#001161]/65 mb-4">
+                    <div className="inline-flex items-center gap-2 rounded-[8px] bg-[#f8f9fc] px-4 py-2 font-['Fenomen_Sans',sans-serif] text-[13px] text-[#001161]/65 mb-4">
                       <Loader2 className="w-4 h-4 animate-spin" />
                       {'Připravuji platební formulář...'}
                     </div>

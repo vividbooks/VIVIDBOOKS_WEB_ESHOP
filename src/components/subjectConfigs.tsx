@@ -279,7 +279,7 @@ export const SUBJECT_CONFIGS: Record<string, SubjectConfig> = {
     heroColorDark: '#fde8d0',
     accentColor: '#e65100',
     grades: ['1. stupe\u0148'],
-    heroRocnikLine: 'pro 1.\u20132. ro\u010dn\u00edk, dal\u0161\u00ed ve v\u00fdrob\u011b',
+    heroRocnikLine: 'pro 1.\u20133. ro\u010dn\u00edk, dal\u0161\u00ed ve v\u00fdrob\u011b',
     stats: [
       { value: '8+', label: 'se\u0161it\u016f' },
       { value: '3', label: 'ro\u010dn\u00edky' },
@@ -317,7 +317,7 @@ export const SUBJECT_CONFIGS: Record<string, SubjectConfig> = {
     heroColorDark: '#fff3a4',
     accentColor: '#c4a000',
     grades: ['1. stupe\u0148'],
-    heroRocnikLine: 'pro 1. \u2013 5. ro\u010dn\u00edk',
+    heroRocnikLine: 'pro p\u0159ed\u0161kol\u00e1ky a 1. ro\u010dn\u00edk',
     stats: [
       { value: '10+', label: 'se\u0161it\u016f' },
       { value: '5', label: 'ro\u010dn\u00edk\u016f' },

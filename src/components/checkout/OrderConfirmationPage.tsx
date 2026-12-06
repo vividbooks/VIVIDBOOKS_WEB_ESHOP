@@ -439,7 +439,7 @@ export function OrderConfirmationPage() {
           )}
 
           {orderTrimmed && !paymentIntentTrimmed && order && (
-            <div className="mt-6 inline-flex items-center rounded-full bg-[#f1f3f8] px-4 py-2 font-['Fenomen_Sans',sans-serif] text-[13px] text-[#001161]/65">
+            <div className="mt-6 inline-flex items-center rounded-[8px] bg-[#f1f3f8] px-4 py-2 font-['Fenomen_Sans',sans-serif] text-[13px] text-[#001161]/65">
               {`objednávka: ${orderTrimmed}`}
             </div>
           )}

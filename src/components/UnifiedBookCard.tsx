@@ -1,4 +1,6 @@
 import React from 'react';
+import { TabletMockup } from './DeviceMockups';
+import { digitalScreenContent } from './SeriesCards';
 import { motion } from 'motion/react';
 import { BookOpen } from 'lucide-react';
 import { ImageWithFallback } from './figma/ImageWithFallback';
@@ -16,6 +18,8 @@ const formatTypography = (text: string) => {
 const formatPrice = (book: any): string => {
   const raw = book.price?.toString() ?? '';
   if (!raw) return '';
+  // Zástupná cena z adminu („[CENA]“, „TODO“) se zákazníkovi nikdy neukáže.
+  if (/\[|\]|todo|doplnit/i.test(raw)) return '';
   // Odstraníme trailing ",-" nebo ",–" (i s mezerou) ať je kdekoliv
   const p = raw.replace(/,[\u2013\-]\s*$/, '').replace(/,\s*$/, '').trim();
   if (p.includes('Cena') || isNaN(parseInt(p))) return p;
@@ -123,6 +127,12 @@ export function UnifiedBookCard({
 
   const isRelated = variant === 'related';
   const isDigitalTile = book.type === 'online' || book.type === 'license';
+  /** Animace předmětu pro kartu digitální učebnice (bez ní zůstane obrázek). */
+  const digitalAnimation = React.useMemo(() => {
+    if (!isDigitalTile || book.type !== 'online') return undefined;
+    const cat = String(book.category || '');
+    return digitalScreenContent(cat);
+  }, [isDigitalTile, book.type, book.category]);
   const rawTitle = String(subject ? titleRest : (book.name || ''));
   const titleText = formatTypography(rawTitle);
   const titleClass =
@@ -149,7 +159,7 @@ export function UnifiedBookCard({
             {promotionCardBadges.map((label, i) => (
               <span
                 key={`${label}-${i}`}
-                className="max-w-full truncate rounded-full bg-[#ff2e43] px-2.5 py-1 font-['Fenomen_Sans',sans-serif] text-[10px] font-bold uppercase tracking-wide text-white shadow-md ring-1 ring-white/50"
+                className="max-w-full truncate rounded-[8px] bg-[#ff2e43] px-2.5 py-1 font-['Fenomen_Sans',sans-serif] text-[10px] font-bold uppercase tracking-wide text-white shadow-md ring-1 ring-white/50"
                 title={label}
               >
                 {label}
@@ -164,6 +174,14 @@ export function UnifiedBookCard({
               aria-hidden
             >
               <div className="h-[78%] w-[48%] max-w-[120px] rounded-lg bg-[#001161]/[0.06] motion-safe:animate-pulse" />
+            </div>
+          ) : isDigitalTile && digitalAnimation ? (
+            // Digitální učebnice: místo náhledu tabletu animace předmětu (kladky, Početník…)
+            <div className="relative flex h-full w-full items-end justify-center px-[4%]">
+              {/* Digitální učebnice: tablet z Figmy (DeviceMockups) s animací / obrazovkou předmětu. */}
+              <TabletMockup className="w-full max-w-[260px] transition-transform duration-500 group-hover:-translate-y-1">
+                {digitalAnimation}
+              </TabletMockup>
             </div>
           ) : isDigitalTile ? (
             <div className="relative flex h-full w-full items-end justify-center">
@@ -206,7 +224,7 @@ export function UnifiedBookCard({
         {/* Bobánek jen předmětu — ročník filtrujte na stránce předmětu (Dostupné tituly). */}
         {badgeSubject && (
           <span
-            className={`self-start px-3 py-1 rounded-xl font-['Fenomen_Sans',sans-serif] text-[15px] sm:text-[14px] font-normal leading-[1.2] mb-1 whitespace-nowrap ${hideSubjectBadgeOnMobile ? 'hidden sm:inline-flex' : ''}`}
+            className={`self-start px-3 py-1 rounded-[8px] font-['Fenomen_Sans',sans-serif] text-[15px] sm:text-[14px] font-normal leading-[1.2] mb-1 whitespace-nowrap ${hideSubjectBadgeOnMobile ? 'hidden sm:inline-flex' : ''}`}
             style={{ background: catBg, color: catColor }}
           >
             {badgeSubject}
@@ -248,7 +266,7 @@ export function UnifiedBookCard({
               </p>
             )}
             {availNote && (
-              <span className="inline-flex items-center px-2.5 py-[3px] rounded-xl bg-[#FFF3E0] text-[#E06800] font-['Fenomen_Sans',sans-serif] text-[11px] sm:text-[10px] font-normal uppercase tracking-wide whitespace-nowrap border border-[#FF9900]/25">
+              <span className="inline-flex items-center px-2.5 py-[3px] rounded-[8px] bg-[#FFF3E0] text-[#E06800] font-['Fenomen_Sans',sans-serif] text-[11px] sm:text-[10px] font-normal uppercase tracking-wide whitespace-nowrap border border-[#FF9900]/25">
                 {availNote}
               </span>
             )}

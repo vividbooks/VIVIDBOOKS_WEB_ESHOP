@@ -2500,10 +2500,14 @@ function learningsHtmlFromGeminiParsedObject(parsed: unknown): string {
 }
 
 /** Společné zadání pro dlouhý „blogový“ článek do e-mailu (struktura + rozsah jako metodický text). */
-const WEBINAR_LEARNINGS_ARTICLE_SYSTEM = `Vytvoř blogově strukturované shrnutí webináře pro učitele — článek v češtině v HTML (nadpisy + odstavce + seznamy jako na blogu či v mailu).
+const WEBINAR_LEARNINGS_ARTICLE_SYSTEM = `Z přepisu webináře vytvoř blogový článek o jeho tématu pro učitele — článek v češtině v HTML (nadpisy + odstavce + seznamy jako na blogu či v mailu).
 Rozsah a struktura (inspirace blogovým článkem / metodickým newsletterem, ne jedna krátká odrážka):
-- Úvod: první <h2> ve tvaru: „Co jsme se dozvěděli na webináři: [stručné téma podle názvu webináře]“.
-- Pod ním krátký perex: 1–2 odstavce <p> (nastínění kontextu z přepisu).
+Piš ČLÁNEK O TÉMATU, ne zápis z akce. Čtenář nemusel webinář vidět; text musí obstát samostatně jako článek na blogu.
+- ZÁKAZ rámování webinářem: žádné „Vítejte u shrnutí“, „na webináři jsme si řekli“, „během setkání“, „lektor nás provedl“, „děkujeme za účast“. Slovo „webinář“ v textu vůbec nepoužívej.
+- Nadpis i perex říkají, O ČEM téma je a proč je pro učitele důležité — ne kdo a kdy o něm mluvil. Jména autorů nebo lektorů zmiň nanejvýš jednou a jen tam, kde to dává věcný smysl.
+- Závěr věcný (co platí dál, co je hotové, co následuje), žádné poděkování ani loučení.
+- Úvod: první <h2> = výstižný titulek článku o tématu (ne „Co jsme se dozvěděli…“ — tuhle hlavičku už má e-mail).
+- Pod ním krátký perex: 1–2 odstavce <p>, které uvedou do tématu a řeknou, co se čtenář dozví.
 - Dál několik logických sekcí <h2> podle témat z přepisu; kde to dává smysl, dílčí podnadpisy <h3>.
 - Odstavce <p>, výčty <ul><li> nebo <ol><li>, zvýraznění <strong> pro klíčové pojmy.
 - Cílová délka: podstatný metodický text — typicky ca 700–1400 slov (ne jedna krátká odrážka); drž se rámce, aby výstup změnil v jedné odpovědi bez useknutí JSON.
@@ -2514,10 +2518,14 @@ ZÁKAZ: do textu článku NIKDY nevkládej doslovný řetězec „\\n“ nebo �
 Odpověz POUZE platným JSON: {"learningsHtml":"..."} kde hodnota je jeden řetězec s HTML.`;
 
 /** Stejné látkové zadání, ale výstup jen jako HTML bez JSON — obchází výpadek/useknutí při dlouhém řetězci v JSON. */
-const WEBINAR_LEARNINGS_PLAIN_HTML_SYSTEM = `Vytvoř blogově strukturované shrnutí webináře pro učitele — jako HTML článek na web či newsletter.
+const WEBINAR_LEARNINGS_PLAIN_HTML_SYSTEM = `Z přepisu webináře vytvoř blogový článek o jeho tématu pro učitele — jako HTML článek na web či newsletter.
 Struktura (blog — čitelné sekce: nadpis → odstavce → další blok):
-- První nadpis <h2>: „Co jsme se dozvěděli na webináři: [stručné téma podle názvu webináře]“.
-- Perex 1–2 odstavce <p>, pak sekce <h2> podle témat z přepisu, případně <h3>.
+Piš ČLÁNEK O TÉMATU, ne zápis z akce. Čtenář nemusel webinář vidět; text musí obstát samostatně jako článek na blogu.
+- ZÁKAZ rámování webinářem: žádné „Vítejte u shrnutí“, „na webináři jsme si řekli“, „během setkání“, „lektor nás provedl“, „děkujeme za účast“. Slovo „webinář“ v textu vůbec nepoužívej.
+- Nadpis i perex říkají, O ČEM téma je a proč je pro učitele důležité — ne kdo a kdy o něm mluvil. Jména autorů nebo lektorů zmiň nanejvýš jednou a jen tam, kde to dává věcný smysl.
+- Závěr věcný (co platí dál, co je hotové, co následuje), žádné poděkování ani loučení.
+- První nadpis <h2>: výstižný titulek článku o tématu (ne „Co jsme se dozvěděli…“ — tuhle hlavičku už má e-mail).
+- Perex 1–2 odstavce <p> uvádějící do tématu, pak sekce <h2> podle témat z přepisu, případně <h3>.
 - <p>, <ul>/<ol> s <li>, <strong>/<em>/<br>.
 - Délka: ca 700–1400 slov, výhradně z přepisu.
 
@@ -11845,6 +11853,114 @@ async function runTextSpecialistAgent(opts: {
   };
 }
 
+// ── Audit webu (marketingový agent) ─────────────────────────────
+// Výsledek skriptu scripts/web-audit/audit.mjs: co na webu chybí, je zastaralé nebo nejednotné.
+const WEB_AUDIT_KV_KEY = 'web_audit_latest';
+const WEB_AUDIT_HISTORY_KV_KEY = 'web_audit_history';
+
+app.get('/make-server-93a20b6f/admin/web-audit', async (c) => {
+  const gate = await requireAdminJwt(c.req.raw);
+  if (gate instanceof Response) return gate;
+  const latest = await kv.get(WEB_AUDIT_KV_KEY);
+  const history = (await kv.get(WEB_AUDIT_HISTORY_KV_KEY)) || [];
+  return c.json({ ok: true, latest: latest || null, history });
+});
+
+app.post('/make-server-93a20b6f/admin/web-audit', async (c) => {
+  const gate = await requireAdminOrAsistent(c.req.raw);
+  if (gate instanceof Response) return gate;
+  try {
+    const body = await c.req.json();
+    const findings = Array.isArray(body?.findings) ? body.findings.slice(0, 1500) : [];
+    const record = {
+      generatedAt: String(body?.generatedAt || new Date().toISOString()),
+      site: String(body?.site || ''),
+      durationSec: Number(body?.durationSec) || null,
+      stats: body?.stats || {},
+      fixed: Array.isArray(body?.fixed) ? body.fixed.slice(0, 200) : [],
+      findings,
+      uploadedBy: gate.email,
+    };
+    await kv.set(WEB_AUDIT_KV_KEY, record);
+    const history = ((await kv.get(WEB_AUDIT_HISTORY_KV_KEY)) || []) as any[];
+    history.unshift({ generatedAt: record.generatedAt, stats: record.stats, fixed: record.fixed.length });
+    await kv.set(WEB_AUDIT_HISTORY_KV_KEY, history.slice(0, 60));
+    return c.json({ ok: true, findings: findings.length });
+  } catch (e: any) {
+    return c.json({ ok: false, error: e?.message || String(e) }, 400);
+  }
+});
+
+/** Chování návštěvníků za posledních 7 dní (tabulka web_events) — pro marketingového agenta a admin. */
+async function webBehaviorSummary(days = 7): Promise<any | null> {
+  try {
+    const env = getServiceRoleEnv();
+    if (!env) return null;
+    const sb = createClient(env.url, env.serviceKey, { auth: { persistSession: false } });
+    const to = new Date();
+    const from = new Date(to.getTime() - days * 86400e3);
+    const { data, error } = await sb.rpc('web_behavior_summary', { p_from: from.toISOString(), p_to: to.toISOString() });
+    if (error) return null;
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+app.get('/make-server-93a20b6f/admin/web-behavior', async (c) => {
+  const gate = await requireAdminJwt(c.req.raw);
+  if (gate instanceof Response) return gate;
+  const days = Math.min(90, Math.max(1, Number(c.req.query('days')) || 7));
+  const [current, previous] = await Promise.all([webBehaviorSummary(days), (async () => {
+    try {
+      const env = getServiceRoleEnv();
+      if (!env) return null;
+      const sb = createClient(env.url, env.serviceKey, { auth: { persistSession: false } });
+      const to = new Date(Date.now() - days * 86400e3);
+      const from = new Date(to.getTime() - days * 86400e3);
+      const { data } = await sb.rpc('web_behavior_summary', { p_from: from.toISOString(), p_to: to.toISOString() });
+      return data;
+    } catch { return null; }
+  })()]);
+  return c.json({ ok: true, days, current, previous });
+});
+
+function behaviorPromptBlock(b: any): string {
+  if (!b || !b.sessions) return '';
+  const pct = (a: number, n: number) => (n ? `${Math.round((100 * a) / n)} %` : '—');
+  let out = `\n\n## Chování návštěvníků webu za posledních 7 dní (anonymní měření)\n`;
+  out += `Návštěv ${b.sessions}, zobrazení stránek ${b.pageViews}, odchod po 1 stránce ${b.bounceRate ?? '—'} %, košík ${b.cartSessions} (${pct(b.cartSessions, b.sessions)}), nákup ${b.purchaseSessions}, registrace zkušební verze ${b.trialSessions}.\n`;
+  if (Array.isArray(b.sources)) out += `Zdroje: ${b.sources.slice(0, 8).map((s: any) => `${s.source} ${s.sessions}`).join(', ')}.\n`;
+  if (Array.isArray(b.products)) out += `Produkty (návštěvy → ukázka → košík → nákup): ${b.products.slice(0, 15).map((p: any) => `${p.product_id}: ${p.viewed}→${p.preview}→${p.cart}→${p.bought}`).join('; ')}.\n`;
+  if (Array.isArray(b.pages)) out += `Stránky (zobrazení / průměr s / dočteno % / odchody): ${b.pages.slice(0, 15).map((p: any) => `${p.path} ${p.views}/${p.avg_sec ?? '—'}/${p.avg_scroll ?? '—'}/${p.exits}`).join('; ')}.\n`;
+  out += 'Když se uživatel ptá na výkon webu nebo produktů, vycházej z těchto čísel a porovnávej trychtýř mezi produkty.';
+  return out;
+}
+
+/** Krátké shrnutí posledního auditu webu do zadání marketingového agenta. */
+async function webAuditPromptBlock(): Promise<string> {
+  try {
+    const latest: any = await kv.get(WEB_AUDIT_KV_KEY);
+    if (!latest?.findings) return '';
+    const order: Record<string, number> = { 'kritické': 0, 'důležité': 1, 'drobnost': 2 };
+    const top = [...latest.findings]
+      .sort((a: any, b: any) => (order[a.severity] ?? 3) - (order[b.severity] ?? 3))
+      .slice(0, 60);
+    const byRule = Object.entries(latest.stats?.byRule || {})
+      .map(([r, n]) => `${r} ${n}`).join(', ');
+    let out = `\n\n## Poslední audit webu (${String(latest.generatedAt).slice(0, 16).replace('T', ' ')})\n`;
+    out += `Audit prošel ${latest.stats?.pages ?? '?'} stránek a ${latest.stats?.products ?? '?'} produktů, nálezů ${latest.stats?.findings ?? latest.findings.length} (${byRule}).\n`;
+    out += 'Když se uživatel ptá na stav webu, prezentaci produktů nebo co opravit, vycházej z těchto nálezů. Ceny ani tvrzení o produktu si nevymýšlej — chybějící údaje navrhni ke schválení.\n';
+    out += top.map((f: any) => `- [${f.severity}] ${f.title}${f.url ? ` (${String(f.url).replace('https://www.vividbooks.com', '')})` : ''}${f.fix ? ` → ${f.fix}` : ''}`).join('\n');
+    if (Array.isArray(latest.fixed) && latest.fixed.length) {
+      out += `\n\nAgent už sám opravil: ${latest.fixed.slice(0, 20).map((f: any) => (typeof f === 'string' ? f : f.title)).join('; ')}`;
+    }
+    return out;
+  } catch {
+    return '';
+  }
+}
+
 app.post('/make-server-93a20b6f/admin/marketing-agent', async (c) => {
   try {
     const body = await c.req.json();
@@ -11854,7 +11970,7 @@ app.post('/make-server-93a20b6f/admin/marketing-agent', async (c) => {
     }
     const data = await runTextSpecialistAgent({
       logPrefix: 'MarketingAgent',
-      systemPrompt: MARKETING_AGENT_SYSTEM_PROMPT,
+      systemPrompt: MARKETING_AGENT_SYSTEM_PROMPT + (await webAuditPromptBlock()) + behaviorPromptBlock(await webBehaviorSummary(7)),
       messages,
       productContext,
       model: body.model,

@@ -18,11 +18,24 @@ import { GoogleConsentBridge } from './GoogleConsentBridge';
 import { WebflowLegacyRedirect } from './WebflowLegacyRedirect';
 import { EshopHostRedirect } from './EshopHostRedirect';
 import { IdentifiedWebEventTracker } from './IdentifiedWebEventTracker';
+import { installWebAnalytics, trackPageView } from '../utils/webAnalytics';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
   useEffect(() => {
     window.scrollTo(0, 0);
+  }, [pathname]);
+  return null;
+}
+
+/** Anonymní měření chování (web_events) pro týdenní vyhodnocení marketingovým agentem. */
+function WebAnalyticsTracker() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    installWebAnalytics();
+  }, []);
+  useEffect(() => {
+    trackPageView(pathname);
   }, [pathname]);
   return null;
 }
@@ -37,6 +50,7 @@ function RootInner() {
     <>
       <ScrollToTop />
       <IdentifiedWebEventTracker />
+      <WebAnalyticsTracker />
       <EshopHostRedirect />
       <WebflowLegacyRedirect />
       <Toaster

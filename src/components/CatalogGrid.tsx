@@ -1,12 +1,25 @@
 ﻿import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from 'react';
 import { HeroLottieOverlay } from './HeroLottieOverlay';
+
+/** Živý obsah místo obrázku u layoutu left-image (pole slidu `heroLive`). Načítá se líně, obrázek slidu je záloha. */
+const AtlasGlobeLazy = React.lazy(() => import('./AtlasGlobe').then((m) => ({ default: m.AtlasGlobe })));
+function HeroLiveImage({ kind, image, alt, bg }: { kind: string; image: string; alt: string; bg?: string }) {
+  if (kind !== 'atlas-globe') return null;
+  return (
+    <div className="absolute inset-0" style={{ background: bg || 'transparent' }}>
+      <React.Suspense fallback={<img src={image} alt={alt} className="absolute inset-0 size-full object-contain" />}>
+        <AtlasGlobeLazy bare placeholder={image} />
+      </React.Suspense>
+    </div>
+  );
+}
 import { useNavigate, useLocation } from 'react-router';
 import { motion } from 'motion/react';
 import { Download } from 'lucide-react';
 import svgPaths from '../imports/svg-3hoiegevxq';
 import { VividbooksFeatures } from './VividbooksFeatures';
 import { SeriesCards, SERIES_BY_GROUP, APP_ONLY_GROUPS, isTestCatalogVisible } from './SeriesCards';
-import { TEST_HOMEPAGE_PATH } from '../config/testHomepage';
+import { newSubjectPath } from '../config/testHomepage';
 import { UnifiedBookCard } from './UnifiedBookCard';
 import { useProducts } from '../contexts/ProductsContext';
 import { useCatalog } from '../contexts/CatalogContext';
@@ -79,6 +92,48 @@ import {
   type HeroTitleTiltMode,
 } from '../data/heroSlides';
 import { HeroSlideTitleText } from './HeroSlideTitleText';
+
+/** Slidy z CMS, které nová verze homepage nezobrazuje (ostrý web je má dál). */
+const HIDDEN_ON_NEW_HOMEPAGE = new Set(['slide-fyzikalni-simulace-2026']);
+
+/** Slide „Nové tituly – Fyzika Krok za krokem“ pro novou verzi homepage (vzhled jako slide Fyzikální simulace). */
+const NEW_TITLES_FYZIKA_SLIDE = {
+  id: 'slide-nove-tituly-fyzika-kzk',
+  bg: '#d1deff',
+  title: 'Nová řada Fyziky\nKrok za krokem',
+  titleUnderlines: '[[10,16]]',
+  titlePillHighlightColor: '#d1deff',
+  titlePillHighlightTextColor: '#4b44e8',
+  titleFont: 'fenomenSemiBold',
+  heroTextColor: '#0f1b6b',
+  heroBadgeFilled: false,
+  badges: ['Nové tituly'],
+  subtitle: 'Pracovní sešity pro 6. a 7. ročník podle revize RVP.',
+  bottom: '',
+  link: newSubjectPath('fyzika'),
+  ctaLink: newSubjectPath('fyzika'),
+  ctaLabel: 'Prohlédnout sešity',
+  layout: 'left-image',
+  image: '/hero/fyzika-kzk-hero.webp',
+  imageEdgeToEdge: true,
+  imageColumnPercent: 50,
+  heroImageColumnAlign: 'center',
+  heroImageScalePct: 100,
+  heroImagePosXPct: 0,
+  heroImagePosYPct: 50,
+  heroBlockGapPx: 16,
+  heroTitleSizePct: 90,
+  heroTitleLineHeightPct: 112,
+  heroBlockOrder: '["badges","title","subtitle","bottom","cta"]',
+  heroBlockVisibility: '{"title":true,"subtitle":true,"badges":true,"bottom":false,"cta":true}',
+  phoneOverrideEnabled: true,
+  phoneOverrides: JSON.stringify({
+    heroTitleSizePct: 82,
+    heroBlockGapPx: 8,
+    heroImagePosYPct: 35,
+    heroBlockVisibility: '{"title":true,"subtitle":true,"badges":false,"bottom":false,"cta":true}',
+  }),
+};
 import { HeroBooksFanCovers } from './HeroBooksFanCovers';
 
 function cmsHeroTitleTiltDeg(raw: unknown): number | undefined {
@@ -256,13 +311,13 @@ function HeroBubblesOverlay({
     "whitespace-nowrap rounded-full bg-white font-['Fenomen_Sans',sans-serif] font-extrabold leading-none tracking-tight text-[#001161] shadow-[0_6px_20px_rgba(0,17,97,0.16)] transition hover:scale-105 hover:shadow-[0_10px_26px_rgba(0,17,97,0.22)] active:scale-95 cursor-pointer";
   if (inText) {
     return (
-      <div className="mt-4 flex max-w-[34rem] flex-wrap gap-2 @max-[519px]:mt-3 @max-[519px]:gap-1.5">
+      <div className="mt-4 flex max-w-[34rem] flex-wrap gap-2 @max-[719px]:mt-3 @max-[719px]:gap-1.5">
         {bubbles.map((b) => (
           <button
             key={b.label}
             type="button"
             onClick={(e) => open(e, b.link)}
-            className="cursor-pointer whitespace-nowrap rounded-lg bg-[#e6dbbd] px-3 py-2 font-['Fenomen_Sans',sans-serif] text-[13px] font-extrabold leading-none text-[#001161] transition hover:bg-[#d9cca5] active:scale-95 md:text-[14px] @max-[519px]:px-2.5 @max-[519px]:py-1.5 @max-[519px]:text-[12px]"
+            className="cursor-pointer whitespace-nowrap rounded-lg bg-[#e6dbbd] px-3 py-2 font-['Fenomen_Sans',sans-serif] text-[13px] font-extrabold leading-none text-[#001161] transition hover:bg-[#d9cca5] active:scale-95 md:text-[14px] @max-[719px]:px-2.5 @max-[719px]:py-1.5 @max-[719px]:text-[12px]"
           >
             {b.label}
           </button>
@@ -883,6 +938,10 @@ export default function CatalogGrid({ variant = 'live' }: { variant?: 'live' | '
           return;
         }
         const raw = Array.isArray(result.data.items) ? result.data.items : [];
+        // Slide Atlasu jen na testovací homepage na localhostu (Vítek 4. 12. 2026); na produkci je v CMS skrytý.
+        if (import.meta.env.DEV && !raw.some((x: any) => x?.id === 'slide-atlas-zemepisu-2026' && x.isActive !== false)) {
+          raw.unshift((await import('../data/heroSlideAtlasPreview')).HERO_SLIDE_ATLAS_PREVIEW);
+        }
         const sorted = [...raw]
           .filter((s: any) => s.isActive !== false && s.active !== false)
           .sort((a: any, b: any) => (Number(a.order) || 0) - (Number(b.order) || 0));
@@ -1068,6 +1127,7 @@ export default function CatalogGrid({ variant = 'live' }: { variant?: 'live' | '
         layout: simpleLayout,
         image: s.image || '',
         heroLottie: typeof s.heroLottie === 'string' ? s.heroLottie.trim() : '',
+        heroLive: typeof s.heroLive === 'string' ? s.heroLive.trim() : '',
         heroBadgeFilled: s.heroBadgeFilled === true || s.heroBadgeFilled === 'true',
         imageEdgeToEdge: Boolean(s.imageEdgeToEdge),
         imageColumnPercent: clampHeroImageColumnPercent(s.imageColumnPercent),
@@ -1116,7 +1176,11 @@ export default function CatalogGrid({ variant = 'live' }: { variant?: 'live' | '
         _webinar: upcomingWebinarSlide.webinar,
         textLight: true,
       }] : []),
-      ...cmsHeroSlides.map(mapCmsSlide),
+      // Nová verze homepage (test / localhost): slide nových titulů, zatím mimo CMS.
+      ...(isTestVariant ? [mapCmsSlide(NEW_TITLES_FYZIKA_SLIDE)] : []),
+      ...cmsHeroSlides
+        .filter((s: any) => !(isTestVariant && HIDDEN_ON_NEW_HOMEPAGE.has(String(s.id))))
+        .map(mapCmsSlide),
       // Inject slider-type notifications
       ...notifSliders.map((n: any) => ({
         bg: `bg-[${n.sliderBg || '#FFE4D6'}]`,
@@ -1132,7 +1196,7 @@ export default function CatalogGrid({ variant = 'live' }: { variant?: 'live' | '
         ctaLink: typeof n.ctaLink === 'string' ? n.ctaLink : '',
       })),
     ];
-  }, [upcomingWebinarSlide, isDistributorMode, cmsHeroSlides, notifSliders, products]);
+  }, [upcomingWebinarSlide, isDistributorMode, cmsHeroSlides, notifSliders, products, isTestVariant]);
   const REAL_N = heroSlides.length;
   const showHeroSliderSkeleton =
     REAL_N === 0 && (!cmsHeroFetchDone || !notifFetchDone);
@@ -1221,6 +1285,22 @@ export default function CatalogGrid({ variant = 'live' }: { variant?: 'live' | '
     return () => window.clearTimeout(t);
   }, [heroSlide, REAL_N]);
 
+  /* Šipky dolů jen když je aktuální slide „text + obrázek“ opravdu složený pod sebe (kontejner pod 720 px),
+     jinak by šipky uprostřed zakrývaly text. Zjišťuje se z vykresleného slidu, protože záleží na jeho okrajích. */
+  const [heroStacked, setHeroStacked] = useState(false);
+  useEffect(() => {
+    const check = () => {
+      const g = document.querySelector(`[data-hero-idx="${heroSlide}"] [class*="@min-[720px]:grid"]`);
+      setHeroStacked(!!g && getComputedStyle(g).display !== 'grid');
+    };
+    const raf = requestAnimationFrame(check);
+    window.addEventListener('resize', check);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', check);
+    };
+  }, [heroSlide, extSlides.length]);
+  const arrowsLow = heroStacked && !heroNarrowViewport ? 'top-[76%]' : '';
   const goToSlide = (idx: number) => {
     if (REAL_N <= 0) return;
     setHeroSlideOutgoing(heroSlideRef.current);
@@ -1573,6 +1653,7 @@ export default function CatalogGrid({ variant = 'live' }: { variant?: 'live' | '
               return (
               <div
                 key={idx}
+                data-hero-idx={idx}
                 className={`@container ${slideView.bg} relative flex h-full min-h-0 max-h-full flex-shrink-0 flex-col ${
                   slideIsBooksFan || slideIsBooksFanStacked ? 'overflow-visible' : 'overflow-hidden'
                 } ${heroPeekSideCard ? 'cursor-default' : 'cursor-pointer'} ${isLight ? 'text-white' : 'text-[#001161]'} ${
@@ -1588,7 +1669,7 @@ export default function CatalogGrid({ variant = 'live' }: { variant?: 'live' | '
                           : slideIsBooksFanAbove
                             ? 'px-0 pt-0 pb-3 md:px-0 md:pt-0 md:pb-4'
                             : leftImageWithPhoto && !leftImageBleed
-                              ? '@max-[519px]:px-0 @max-[519px]:pb-0 @max-[519px]:pt-6 @min-[520px]:px-6 @min-[520px]:py-6 md:px-8 md:py-7'
+                              ? '@max-[719px]:px-0 @max-[719px]:pb-0 @max-[719px]:pt-6 @min-[720px]:px-6 @min-[720px]:py-6 md:px-8 md:py-7'
                               : 'px-6 py-6 md:px-8 md:py-7'
                 }`}
                 style={{
@@ -1634,7 +1715,7 @@ export default function CatalogGrid({ variant = 'live' }: { variant?: 'live' | '
                     return (
                       <div className="z-10 flex min-h-0 min-w-0 flex-1 flex-col items-center justify-center gap-3 font-['Fenomen_Sans',sans-serif] md:flex-row md:gap-6">
                         <div className="flex min-w-0 flex-col items-center justify-center px-12 text-center md:min-h-0 md:flex-1 md:items-start md:px-0 md:pl-10 md:pr-4 md:text-left">
-                          <span className="mb-2 inline-flex items-center gap-2 rounded-full md:mb-4 bg-[#ff3b30] px-3 py-1.5 text-[12px] font-extrabold uppercase tracking-[0.12em] text-white md:text-[13px]">
+                          <span className="mb-2 inline-flex items-center gap-2 rounded-[8px] md:mb-4 bg-[#ff3b30] px-3 py-1.5 text-[12px] font-extrabold uppercase tracking-[0.12em] text-white md:text-[13px]">
                             <span className="relative flex h-2.5 w-2.5">
                               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white opacity-80" />
                               <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-white" />
@@ -2027,18 +2108,23 @@ export default function CatalogGrid({ variant = 'live' }: { variant?: 'live' | '
                         )}
                       </div>
                       <div className="relative min-h-0 min-w-0 flex-1 basis-0 overflow-hidden">
-                        <img
-                          src={slideView.image}
-                          alt={slideView.title}
-                          className="absolute inset-0 size-full object-cover"
-                          loading={heroSlideImagePriority ? 'eager' : 'lazy'}
-                          ref={(imgEl) => { if (imgEl) imgEl.fetchPriority = heroSlideImagePriority ? 'high' : 'low'; }}
-                          style={heroLeftImageImgStyle(
-                            (slideView as any).heroImageScalePct,
-                            (slideView as any).heroImagePosXPct,
-                            50,
-                          )}
-                        />
+                        {!(slideView as any).heroLive ? (
+                          <img
+                            src={slideView.image}
+                            alt={slideView.title}
+                            className="absolute inset-0 size-full object-cover"
+                            loading={heroSlideImagePriority ? 'eager' : 'lazy'}
+                            ref={(imgEl) => { if (imgEl) imgEl.fetchPriority = heroSlideImagePriority ? 'high' : 'low'; }}
+                            style={heroLeftImageImgStyle(
+                              (slideView as any).heroImageScalePct,
+                              (slideView as any).heroImagePosXPct,
+                              50,
+                            )}
+                          />
+                        ) : null}
+                        {(slideView as any).heroLive ? (
+                          <HeroLiveImage kind={(slideView as any).heroLive} image={slideView.image} alt={slideView.title} bg={(slideView as any).bg} />
+                        ) : null}
                         {typeof (slideView as any).heroLottie === 'string' && (slideView as any).heroLottie.trim() ? (
                           <HeroLottieOverlay
                             src={(slideView as any).heroLottie.trim()}
@@ -2054,11 +2140,11 @@ export default function CatalogGrid({ variant = 'live' }: { variant?: 'live' | '
                   ) : (
                     /* â”€â”€ Text + obrÃ¡zek: ÃºzkÃ½ kontejner = text nahoÅ™e + fotka dole; od Å¡Ã­Å™ky kontejneru slidu (viz HERO_LEFT_IMAGE_SIDE_BY_SIDE_MIN_CONTAINER_PX) text vlevo | obrÃ¡zek vpravo. */
                     <div
-                      className="z-10 flex h-full min-h-0 min-w-0 w-full flex-1 flex-col gap-2 overflow-x-visible overflow-y-visible @min-[520px]:grid @min-[520px]:grid-rows-1 @min-[520px]:gap-0 @min-[520px]:overflow-hidden"
+                      className="z-10 flex h-full min-h-0 min-w-0 w-full flex-1 flex-col gap-2 overflow-x-visible overflow-y-visible @min-[720px]:grid @min-[720px]:grid-rows-1 @min-[720px]:gap-0 @min-[720px]:overflow-hidden"
                       style={{ gridTemplateColumns: `minmax(0, 1fr) ${leftImageColPct}%` }}
                     >
                       <div
-                        className={`flex min-h-0 min-w-0 flex-1 basis-0 flex-col justify-center overflow-hidden px-5 pt-3 pb-1 @min-[520px]:basis-auto @min-[520px]:px-6 @min-[520px]:pl-4 @min-[520px]:pr-6 ${leftImageBleed ? '@min-[520px]:py-8' : '@min-[520px]:pb-3'}`}
+                        className={`flex min-w-0 shrink-0 flex-col justify-center px-5 pt-3 pb-1 @min-[720px]:min-h-0 @min-[720px]:overflow-hidden @min-[720px]:basis-auto @min-[720px]:px-6 @min-[720px]:pl-4 @min-[720px]:pr-6 ${leftImageBleed ? '@min-[720px]:py-8' : '@min-[720px]:pb-3'}`}
                         style={textWrapStyle}
                       >
                         <CmsHeroOrderedBlocks
@@ -2075,22 +2161,27 @@ export default function CatalogGrid({ variant = 'live' }: { variant?: 'live' | '
                         )}
                       </div>
                       <div
-                        className={`relative min-h-0 w-full min-w-0 flex-1 basis-0 shrink-0 self-stretch overflow-hidden @max-[519px]:rounded-none @min-[520px]:flex-none @min-[520px]:h-full @min-[520px]:min-h-0 @min-[520px]:min-w-0 @min-[520px]:w-full @min-[520px]:self-stretch @min-[520px]:rounded-2xl @min-[520px]:m-0 ${
-                          leftImageBleed ? '@min-[520px]:rounded-none' : ''
+                        className={`relative min-h-[96px] w-full min-w-0 flex-1 basis-0 self-stretch overflow-hidden @max-[719px]:rounded-none @min-[720px]:flex-none @min-[720px]:h-full @min-[720px]:min-h-0 @min-[720px]:min-w-0 @min-[720px]:w-full @min-[720px]:self-stretch @min-[720px]:rounded-2xl @min-[720px]:m-0 ${
+                          leftImageBleed ? '@min-[720px]:rounded-none' : ''
                         }`}
                       >
-                        <img
-                          src={slideView.image}
-                          alt={slideView.title}
-                          className="absolute inset-0 size-full"
-                          loading={heroSlideImagePriority ? 'eager' : 'lazy'}
-                          ref={(imgEl) => { if (imgEl) imgEl.fetchPriority = heroSlideImagePriority ? 'high' : 'low'; }}
-                          style={heroLeftImageImgStyle(
-                            (slideView as any).heroImageScalePct,
-                            (slideView as any).heroImagePosXPct,
-                            (slideView as any).heroImagePosYPct,
-                          )}
-                        />
+                        {!(slideView as any).heroLive ? (
+                          <img
+                            src={slideView.image}
+                            alt={slideView.title}
+                            className="absolute inset-0 size-full"
+                            loading={heroSlideImagePriority ? 'eager' : 'lazy'}
+                            ref={(imgEl) => { if (imgEl) imgEl.fetchPriority = heroSlideImagePriority ? 'high' : 'low'; }}
+                            style={heroLeftImageImgStyle(
+                              (slideView as any).heroImageScalePct,
+                              (slideView as any).heroImagePosXPct,
+                              (slideView as any).heroImagePosYPct,
+                            )}
+                          />
+                        ) : null}
+                        {(slideView as any).heroLive ? (
+                          <HeroLiveImage kind={(slideView as any).heroLive} image={slideView.image} alt={slideView.title} bg={(slideView as any).bg} />
+                        ) : null}
                         {typeof (slideView as any).heroLottie === 'string' && (slideView as any).heroLottie.trim() ? (
                           <HeroLottieOverlay
                             src={(slideView as any).heroLottie.trim()}
@@ -2141,6 +2232,8 @@ export default function CatalogGrid({ variant = 'live' }: { variant?: 'live' | '
             })}
           </div>
 
+          {/* Okno ~768–1020 px s postranním menu: slide „text + obrázek“ se skládá (text nahoře, obrázek dole)
+              → u něj šipky dolů k obrázku, ať nezakrývají text. Ostatní slidy mají šipky uprostřed. */}
           <button
             type="button"
             aria-label="Předchozí slide"
@@ -2148,7 +2241,7 @@ export default function CatalogGrid({ variant = 'live' }: { variant?: 'live' | '
               e.stopPropagation();
               goToSlide(heroSlide - 1);
             }}
-            className="absolute left-2 top-1/2 z-30 flex size-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-[#001161]/10 bg-white/90 shadow-md transition-all hover:bg-white active:scale-90 md:left-3"
+            className={`absolute left-2 top-1/2 z-30 flex size-10 -translate-y-1/2 ${arrowsLow} cursor-pointer items-center justify-center rounded-full border border-[#001161]/10 bg-white/90 shadow-md transition-all hover:bg-white active:scale-90 md:left-3`}
           >
             <svg className="size-5 text-[#001161]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15 19l-7-7 7-7" />
@@ -2161,7 +2254,7 @@ export default function CatalogGrid({ variant = 'live' }: { variant?: 'live' | '
               e.stopPropagation();
               goToSlide(heroSlide + 1);
             }}
-            className="absolute right-2 top-1/2 z-30 flex size-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-[#001161]/10 bg-white/90 shadow-md transition-all hover:bg-white active:scale-90 md:right-3"
+            className={`absolute right-2 top-1/2 z-30 flex size-10 -translate-y-1/2 ${arrowsLow} cursor-pointer items-center justify-center rounded-full border border-[#001161]/10 bg-white/90 shadow-md transition-all hover:bg-white active:scale-90 md:right-3`}
           >
             <svg className="size-5 text-[#001161]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" />
@@ -2214,6 +2307,8 @@ export default function CatalogGrid({ variant = 'live' }: { variant?: 'live' | '
       {/* Product groups */}
       <div className="px-4 md:px-8 mt-8">
         {sortedGroups.map(([mainGroup, subGroups], idx) => {
+          // Informatika je na nové homepage dlaždicí v řádku Člověk a jeho svět — vlastní řádek ne.
+          if (isTestVariant && groupingMode === 'subject' && mainGroup === 'Informatika') return null;
           const isExpanded  = expandedGroups.has(mainGroup);
           const appOnly = APP_ONLY_GROUPS.find((g) => g.group === mainGroup && !g.ownPage);
           const isSecondGrdGroup = (g: string) => secondGradeSubjects.includes(g) || g === '2. stupe\u0148' || APP_ONLY_GROUPS.some((a) => a.group === g && a.stupen === 2);
@@ -2221,7 +2316,7 @@ export default function CatalogGrid({ variant = 'live' }: { variant?: 'live' | '
           const nextEntry   = sortedGroups[idx + 1];
           const isLastSecond = isSecondGrd && nextEntry && !isSecondGrdGroup(nextEntry[0]);
           const openSubject = () => {
-            if (!appOnly) navigate(`${isTestVariant ? TEST_HOMEPAGE_PATH : ''}/predmet/${subjectToSlug(catalogGroupPrimarySubject(mainGroup))}`);
+            if (!appOnly) navigate(isTestVariant ? newSubjectPath(subjectToSlug(catalogGroupPrimarySubject(mainGroup))) : `/predmet/${subjectToSlug(catalogGroupPrimarySubject(mainGroup))}`);
           };
           const isFirstGrd  = firstGradeSubjects.includes(mainGroup) || mainGroup === '1. stupe\u0148';
           const isLastFirst  = isFirstGrd && (!nextEntry || (!firstGradeSubjects.includes(nextEntry[0]) && nextEntry[0] !== '1. stupe\u0148'));
@@ -2246,8 +2341,8 @@ export default function CatalogGrid({ variant = 'live' }: { variant?: 'live' | '
               id={groupingMode === 'subject' ? mainGroup.replace(/\s+/g, '-').toLowerCase() : undefined}
               className={`mb-4 ${groupingMode === 'subject' ? 'catalog-section scroll-mt-24' : ''}`}
             >
-              {/* Spojené řádky (Dějepis | Zeměpis …) mají nadpisy předmětů v SeriesCards. */}
-              {!appOnly && (
+              {/* Spojené řádky (Dějepis | Zeměpis …) a Člověk a jeho svět | Informatika mají nadpisy předmětů v SeriesCards. */}
+              {!appOnly && !(showSeriesCards && mainGroup === CLOVEK_A_JEHO_SVET) && (
               <div className="relative z-10 mb-1 flex flex-col gap-2.5 md:flex-row md:flex-wrap md:items-center md:gap-3">
                 <h2
                   className={`text-[#001161] font-['Cooper_Light',serif] text-[24px] md:text-[34px] xl:text-[41px] leading-tight shrink-0 whitespace-nowrap ${appOnly ? '' : 'cursor-pointer hover:opacity-75 transition-opacity'}`}

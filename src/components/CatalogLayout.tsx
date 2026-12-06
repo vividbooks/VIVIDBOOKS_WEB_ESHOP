@@ -22,7 +22,7 @@ import { RouteHydrateFallback } from './RouteHydrateFallback';
 const RevizeRvpLandingPage = React.lazy(() =>
   import('./RevizeRvpLandingPage').then((m) => ({ default: m.RevizeRvpLandingPage })),
 );
-import { TEST_HOMEPAGE_PATH } from '../config/testHomepage';
+import { NEW_HOMEPAGE_AT_ROOT, NEW_SUBJECT_BASE, TEST_HOMEPAGE_PATH } from '../config/testHomepage';
 
 /* ── Logo: viewBox musí pokrýt celý řádek BOOKS (y≈866); 655 ořezával půlku písmen ── */
 const VIVIDBOOKS_LOGO_VIEWBOX = '0 0 1786.62 869.93';
@@ -75,6 +75,8 @@ interface SidebarAccordionSection {
   attentionDot?: boolean;
   /** Trvalé šedé podbarvení položky v menu */
   menuBgClass?: string;
+  /** Když je sekce rozbalovací, klik na nadpis navíc otevře tuhle stránku. */
+  headerInternal?: string;
 }
 
 function MenuAttentionDot() {
@@ -88,10 +90,20 @@ function MenuAttentionDot() {
 
 const SIDEBAR_SECTIONS: SidebarAccordionSection[] = [
   {
-    title: 'Nová aplikace',
-    menuBgClass: 'bg-gray-100',
+    title: 'Digitální učebnice',
+    // Rozklikávací (Vítek 30. 11. 2026): nadpis otevře přehled a rozbalí další části aplikace.
+    headerInternal: '/aplikace',
     items: [
-      { label: 'Nová aplikace', internal: '/aplikace' },
+      { label: 'Digitální přístup', internal: '/aplikace' },
+      { label: 'Vlastní materiály', internal: '/vividboard' },
+      { label: 'Moje třída', internal: '/aplikace/moje-trida' },
+      { label: 'AI asistent', internal: '/aplikace/ai-asistent' },
+    ],
+  },
+  {
+    title: 'Nové RVP',
+    items: [
+      { label: 'Nové RVP', internal: '/nove-rvp' },
     ],
   },
   {
@@ -116,7 +128,21 @@ const SIDEBAR_SECTIONS: SidebarAccordionSection[] = [
   },
 ];
 
-function SidebarAccordion() {
+/**
+ * Stromová struktura podpoložek menu (Vítek 30. 11. 2026): svislá čára s odbočkou ke každé položce,
+ * u poslední položky čára končí u odbočky. Rodič musí mít odsazení `pl-6`.
+ */
+const TREE_ITEM =
+  // Plná barva (bez průhlednosti), ať se čáry v místě křížení neztmavují; svislá čára přesahuje o 1 px
+  // nahoru i dolů přes průhledný rámeček tlačítka, takže mezi položkami nevzniká mezera.
+  "relative before:content-[''] before:absolute before:-left-3 before:-top-px before:h-[calc(100%+2px)] before:w-px before:bg-[#c9cde0] last:before:h-[calc(50%+2px)] " +
+  "after:content-[''] after:absolute after:-left-3 after:top-1/2 after:h-px after:w-2.5 after:bg-[#c9cde0]";
+
+/**
+ * `only` / `exclude` vyberou sekce podle názvu; `bare` vynechá horní linku a odsazení
+ * (Digitální učebnice se kreslí zvlášť hned pod 1. stupněm — Vítek 30. 11. 2026).
+ */
+function SidebarAccordion({ only, exclude, bare = false }: { only?: string[]; exclude?: string[]; bare?: boolean } = {}) {
   const navigate = useNavigate();
   const location = useLocation();
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({});
@@ -133,8 +159,8 @@ function SidebarAccordion() {
   };
 
   return (
-    <div className="mt-[calc(0.5rem*0.85)] pt-[calc(0.5rem*0.85)] border-t border-gray-200 flex flex-col gap-[calc(0.5rem*0.85)]">
-      {SIDEBAR_SECTIONS.map(section => {
+    <div className={bare ? 'flex flex-col gap-[calc(0.5rem*0.85)]' : "mt-[calc(0.5rem*0.85)] pt-[calc(0.5rem*0.85)] border-t border-gray-200 flex flex-col gap-[calc(0.5rem*0.85)]"}>
+      {SIDEBAR_SECTIONS.filter((x) => (!only || only.includes(x.title)) && !(exclude || []).includes(x.title)).map(section => {
         // Sekce s jedinou položkou → přímý odkaz bez akordeonu
         if (section.items.length === 1) {
           const item = section.items[0];
@@ -160,8 +186,18 @@ function SidebarAccordion() {
         return (
         <div key={section.title}>
           <button
-            onClick={() => toggle(section.title)}
-            className="w-full flex items-center justify-between px-3 py-[calc(0.375rem*0.85)] rounded-lg font-['Fenomen_Sans',sans-serif] text-[16px] text-[#001161] hover:bg-white border border-transparent hover:border-gray-200 transition-all cursor-pointer"
+            onClick={() => {
+              if (section.headerInternal) {
+                // Rozbalit a otevřít přehled; druhým klikem na téže stránce se sekce zase sbalí.
+                if (location.pathname !== section.headerInternal) {
+                  setOpenSections((prev) => ({ ...prev, [section.title]: true }));
+                  navigate(section.headerInternal);
+                  return;
+                }
+              }
+              toggle(section.title);
+            }}
+            className={`w-full flex items-center justify-between px-3 py-[calc(0.375rem*0.85)] rounded-lg font-['Fenomen_Sans',sans-serif] text-[16px] text-[#001161] hover:bg-white border border-transparent hover:border-gray-200 transition-all cursor-pointer ${section.menuBgClass ? `${section.menuBgClass} hover:!bg-gray-200` : ''}`}
           >
             <span>{section.title}</span>
             <ChevronDown
@@ -180,7 +216,7 @@ function SidebarAccordion() {
                 transition={{ duration: 0.2, ease: 'easeInOut' }}
                 className="overflow-hidden"
               >
-                <div className="flex flex-col pl-3 pr-1 pb-[calc(0.25rem*0.85)]">
+                <div className="flex flex-col pl-6 pr-1 pb-[calc(0.25rem*0.85)]">
                   {section.items.map(item => (
                     !item.href && !item.internal ? (
                       <span
@@ -193,7 +229,7 @@ function SidebarAccordion() {
                     <button
                       key={item.label}
                       onClick={() => handleItem(item)}
-                      className="w-full text-left px-3 py-[calc(0.375rem*0.85)] rounded-lg font-['Fenomen_Sans',sans-serif] text-[16px] text-[#001161] hover:bg-white border border-transparent hover:border-gray-200 transition-all cursor-pointer"
+                      className={`w-full text-left px-3 py-[calc(0.375rem*0.85)] rounded-lg font-['Fenomen_Sans',sans-serif] text-[16px] text-[#001161] hover:bg-white border border-transparent hover:border-gray-200 transition-all cursor-pointer ${TREE_ITEM}`}
                     >
                       {item.label}
                     </button>
@@ -257,9 +293,10 @@ export default function CatalogLayout() {
   /** Úvod: ostrá homepage `/` i neveřejná testovací kopie (TEST_HOMEPAGE_PATH) */
   const isHomeView = location.pathname === '/' || location.pathname === TEST_HOMEPAGE_PATH;
   /** Testovací homepage: menu s předměty jen z aplikace a rozbalovacími stupni (výchozí zabalené). */
-  const isTestHome = location.pathname === TEST_HOMEPAGE_PATH || location.pathname.startsWith(`${TEST_HOMEPAGE_PATH}/`);
+  // Na localhostu je nová verze celý web (HP, předměty, produkty) — menu musí být všude stejné.
+  const isTestHome = NEW_HOMEPAGE_AT_ROOT || location.pathname === TEST_HOMEPAGE_PATH || location.pathname.startsWith(`${TEST_HOMEPAGE_PATH}/`);
   /** Na testovací verzi vedou předměty v menu na testovací stránky předmětu. */
-  const subjectBase = isTestHome ? `${TEST_HOMEPAGE_PATH}/predmet` : '/predmet';
+  const subjectBase = isTestHome ? NEW_SUBJECT_BASE : '/predmet';
   const isSubjectActive = (item: string) => location.pathname === `${subjectBase}/${subjectToSlug(item)}`;
   const [openStupne, setOpenStupne] = useState<Set<1 | 2>>(() => new Set());
   const toggleStupen = (n: 1 | 2) =>
@@ -268,11 +305,13 @@ export default function CatalogLayout() {
       if (next.has(n)) next.delete(n); else next.add(n);
       return next;
     });
+  // Na localhostu (náhled nového menu) jsou stupně rozbalovací všude, ne jen na testovací homepage.
+  const collapsibleStupne = isTestHome || (typeof window !== 'undefined' && /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname));
   const showStupen = (n: 1 | 2) =>
-    !isTestHome || openStupne.has(n) || [...(n === 2 ? secondGradeSubjects : firstGradeSubjects), ...testExtraSubjects[n].flatMap((x) => x.subject ?? [])].some(isSubjectActive);
+    !collapsibleStupne || openStupne.has(n) || [...(n === 2 ? secondGradeSubjects : firstGradeSubjects), ...testExtraSubjects[n].flatMap((x) => x.subject ?? [])].some(isSubjectActive);
   /** Nadpis stupně: na testovací homepage rozbalovací položka jako „Novinky a blog“ (SidebarAccordion), jinak beze změny. */
   const stupenHeading = (n: 1 | 2, className: string) =>
-    isTestHome ? (
+    collapsibleStupne ? (
       <button
         type="button"
         onClick={() => toggleStupen(n)}
@@ -561,6 +600,45 @@ export default function CatalogLayout() {
                   </div>}
                 </div>
 
+                {/* Digitální učebnice hned pod 1. stupněm (stejně jako v bočním menu na počítači) */}
+                <div className="px-[calc(1rem*0.85)] pt-[calc(0.125rem*0.85)] flex flex-col gap-[calc(0.125rem*0.85)]">
+                  <button
+                    type="button"
+                    onClick={() => { navigate('/aplikace'); setMobileSidebarOpen(false); }}
+                    className="w-full text-left px-3 py-[calc(0.5rem*0.85)] rounded-lg font-['Fenomen_Sans',sans-serif] text-[16px] text-[#001161] hover:bg-white border border-transparent transition-all"
+                  >
+                    {'Digitální učebnice'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { navigate('/aplikace'); setMobileSidebarOpen(false); }}
+                    className="w-full text-left pl-6 pr-3 py-[calc(0.5rem*0.85)] rounded-lg font-['Fenomen_Sans',sans-serif] text-[16px] text-[#001161] hover:bg-white border border-transparent hover:border-gray-200 transition-all"
+                  >
+                    {'Digitální přístup'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { navigate('/vividboard'); setMobileSidebarOpen(false); }}
+                    className="w-full text-left pl-6 pr-3 py-[calc(0.5rem*0.85)] rounded-lg font-['Fenomen_Sans',sans-serif] text-[16px] text-[#001161] hover:bg-white border border-transparent hover:border-gray-200 transition-all"
+                  >
+                    {'Vlastní materiály'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { navigate('/aplikace/moje-trida'); setMobileSidebarOpen(false); }}
+                    className="w-full text-left pl-6 pr-3 py-[calc(0.5rem*0.85)] rounded-lg font-['Fenomen_Sans',sans-serif] text-[16px] text-[#001161] hover:bg-white border border-transparent hover:border-gray-200 transition-all"
+                  >
+                    {'Moje třída'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { navigate('/aplikace/ai-asistent'); setMobileSidebarOpen(false); }}
+                    className="w-full text-left pl-6 pr-3 py-[calc(0.5rem*0.85)] rounded-lg font-['Fenomen_Sans',sans-serif] text-[16px] text-[#001161] hover:bg-white border border-transparent hover:border-gray-200 transition-all"
+                  >
+                    {'AI asistent'}
+                  </button>
+                </div>
+
                 <div className="px-[calc(1rem*0.85)] pt-[calc(0.125rem*0.85)] pb-[calc(0.55rem*0.85)]">
                   <div className="flex gap-8">
                     <button
@@ -592,10 +670,10 @@ export default function CatalogLayout() {
                 <div className="px-[calc(1rem*0.85)] pt-[calc(0.35rem*0.85)] pb-[calc(1rem*0.85)] border-t border-gray-200 mt-[calc(0.65rem*0.85)] flex flex-col gap-[calc(0.125rem*0.85)]">
                   <button
                     type="button"
-                    onClick={() => { navigate('/aplikace'); setMobileSidebarOpen(false); }}
-                    className="w-full text-left px-3 py-[calc(0.5rem*0.85)] rounded-lg font-['Fenomen_Sans',sans-serif] text-[16px] text-[#001161] bg-gray-100 hover:bg-gray-200 border border-transparent transition-all"
+                    onClick={() => { navigate('/nove-rvp'); setMobileSidebarOpen(false); }}
+                    className="w-full text-left px-3 py-[calc(0.5rem*0.85)] rounded-lg font-['Fenomen_Sans',sans-serif] text-[16px] text-[#001161] hover:bg-white border border-transparent hover:border-gray-200 transition-all mt-[calc(0.25rem*0.85)]"
                   >
-                    {'Nová aplikace'}
+                    {'Nové RVP'}
                   </button>
                   <button
                     type="button"
@@ -801,11 +879,11 @@ export default function CatalogLayout() {
                     </p>
                   </div>
 
-                  <div className={isTestHome ? "flex flex-col gap-[calc(0.25rem*0.85)]" : "space-y-[calc(1.25rem*0.85)]"}>
+                  <div className={collapsibleStupne ? "flex flex-col gap-[calc(0.25rem*0.85)]" : "space-y-[calc(1.25rem*0.85)]"}>
                     {/* 2. stupeň */}
                     <div className="flex flex-col gap-[calc(0.125rem*0.85)]">
                       {stupenHeading(2, "text-[#001161]/50 font-['Fenomen_Sans',sans-serif] text-[14px] font-bold uppercase tracking-wider px-2 mb-[calc(0.125rem*0.85)]")}
-                      {showStupen(2) && <div className={`flex flex-col ${isTestHome ? 'pl-3' : ''}`}>
+                      {showStupen(2) && <div className={`flex flex-col ${collapsibleStupne ? 'pl-6' : ''}`}>
                         {(groupingMode === 'subject' ? secondGradeSubjects : secondGradeLevels).map(item => {
                           const id    = item.replace(/\s+/g, '-').toLowerCase();
                           const label = menuLabel(item);
@@ -815,22 +893,22 @@ export default function CatalogLayout() {
                             <button
                               key={item}
                               onClick={() => navigate(`${subjectBase}/${slug}`)}
-                              className={`w-full text-left px-3 py-[calc(0.375rem*0.85)] rounded-lg font-['Fenomen_Sans',sans-serif] text-[16px] transition-all cursor-pointer ${
-                                isActive ? 'bg-[#c8d7f7] text-[#001161]' : 'text-[#001161] hover:bg-white border border-transparent hover:border-gray-200'
+                              className={`w-full text-left px-3 py-[calc(0.375rem*0.85)] rounded-lg font-['Fenomen_Sans',sans-serif] text-[16px] transition-all cursor-pointer ${collapsibleStupne ? TREE_ITEM : ''} ${
+                                isActive ? 'bg-[#c8d7f7] text-[#001161] border border-transparent' : 'text-[#001161] hover:bg-white border border-transparent hover:border-gray-200'
                               }`}
                             >
                               {label}
                             </button>
                           );
                         })}
-                        {testExtraButtons(2, "w-full text-left px-3 py-[calc(0.375rem*0.85)] rounded-lg font-['Fenomen_Sans',sans-serif] text-[16px] transition-all cursor-pointer text-[#001161] hover:bg-white border border-transparent hover:border-gray-200")}
+                        {testExtraButtons(2, "w-full text-left px-3 py-[calc(0.375rem*0.85)] rounded-lg font-['Fenomen_Sans',sans-serif] text-[16px] transition-all cursor-pointer text-[#001161] hover:bg-white border border-transparent hover:border-gray-200" + (collapsibleStupne ? ` ${TREE_ITEM}` : ""))}
                       </div>}
                     </div>
 
                     {/* 1. stupeň */}
                     <div className="flex flex-col gap-[calc(0.125rem*0.85)]">
                       {stupenHeading(1, "text-[#001161]/50 font-['Fenomen_Sans',sans-serif] text-[14px] font-bold uppercase tracking-wider px-2 mb-[calc(0.125rem*0.85)]")}
-                      {showStupen(1) && <div className={`flex flex-col ${isTestHome ? 'pl-3' : ''}`}>
+                      {showStupen(1) && <div className={`flex flex-col ${collapsibleStupne ? 'pl-6' : ''}`}>
                         {(groupingMode === 'subject' ? firstGradeSubjects : firstGradeLevels).map(item => {
                           // Prvouka je v katalogu v sekci „Člověk a jeho svět“.
                           const id    = catalogGroupOf(item).replace(/\s+/g, '-').toLowerCase();
@@ -841,17 +919,20 @@ export default function CatalogLayout() {
                             <button
                               key={item}
                               onClick={() => navigate(`${subjectBase}/${slug}`)}
-                              className={`w-full text-left px-3 py-[calc(0.375rem*0.85)] rounded-lg font-['Fenomen_Sans',sans-serif] text-[16px] transition-all cursor-pointer ${
-                                isActive ? 'bg-[#c8d7f7] text-[#001161]' : 'text-[#001161] hover:bg-white border border-transparent hover:border-gray-200'
+                              className={`w-full text-left px-3 py-[calc(0.375rem*0.85)] rounded-lg font-['Fenomen_Sans',sans-serif] text-[16px] transition-all cursor-pointer ${collapsibleStupne ? TREE_ITEM : ''} ${
+                                isActive ? 'bg-[#c8d7f7] text-[#001161] border border-transparent' : 'text-[#001161] hover:bg-white border border-transparent hover:border-gray-200'
                               }`}
                             >
                               {label}
                             </button>
                           );
                         })}
-                        {testExtraButtons(1, "w-full text-left px-3 py-[calc(0.375rem*0.85)] rounded-lg font-['Fenomen_Sans',sans-serif] text-[16px] transition-all cursor-pointer text-[#001161] hover:bg-white border border-transparent hover:border-gray-200")}
+                        {testExtraButtons(1, "w-full text-left px-3 py-[calc(0.375rem*0.85)] rounded-lg font-['Fenomen_Sans',sans-serif] text-[16px] transition-all cursor-pointer text-[#001161] hover:bg-white border border-transparent hover:border-gray-200" + (collapsibleStupne ? ` ${TREE_ITEM}` : ""))}
                       </div>}
                     </div>
+
+                    {/* Digitální učebnice hned pod 1. stupněm */}
+                    <SidebarAccordion only={['Digitální učebnice']} bare />
                   </div>
 
                   <div className="mt-[calc(0.375rem*0.85)] mb-5 flex gap-8">
@@ -880,7 +961,7 @@ export default function CatalogLayout() {
                   </div>
 
                   {/* Accordion nav sections */}
-                  <SidebarAccordion />
+                  <SidebarAccordion exclude={['Digitální učebnice']} />
                 </>
               )}
             </div>
@@ -911,7 +992,7 @@ export default function CatalogLayout() {
 
           {/* ── Main content area ───────────────────────────────── */}
           <main
-            className={`md:ml-[245px] md:w-[calc(100vw-245px)] min-h-screen pb-20 overflow-x-hidden ${
+            className={`md:ml-[245px] md:w-[calc(100vw-245px)] min-h-screen pb-20 overflow-x-clip ${
               isCheckoutLikeSidebar ? 'md:pt-0 md:relative md:z-[41]' : 'md:pt-14'
             }`}
        

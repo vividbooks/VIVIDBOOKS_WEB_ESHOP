@@ -4,7 +4,8 @@ import { useNavigate } from 'react-router';
 import { useProducts } from '../contexts/ProductsContext';
 import { productDetailPath } from '../utils/slugify';
 
-const BASIC_FEATURES = ['Učební text', 'Pracovní listy', 'Metodická inspirace'];
+// Základní přístup má i metodiky a miniaplikace (Eva 1. 12. 2026).
+const BASIC_FEATURES = ['Učební text', 'Pracovní listy', 'Metodiky', 'Miniaplikace'];
 
 const FULL_FEATURES = [
   'Učební text',
@@ -86,7 +87,7 @@ export function FyzikaAccessJourney({ onOrder, compact = false, subject = 'Fyzik
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-5 items-stretch">
         {/* Základní přístup */}
         <div className={`${cardBase} border-[#001161]/10`}>
-          <span className="self-start rounded-full bg-[#27ae60] px-2.5 py-1 font-['Fenomen_Sans',sans-serif] text-[10px] font-bold uppercase tracking-[0.12em] text-white">
+          <span className="self-start rounded-[8px] bg-[#27ae60] px-2.5 py-1 font-['Fenomen_Sans',sans-serif] text-[10px] font-bold uppercase tracking-[0.12em] text-white">
             ZDARMA
           </span>
 
@@ -168,7 +169,7 @@ export function FyzikaAccessJourney({ onOrder, compact = false, subject = 'Fyzik
                 handlePredplatit();
               }}
             >
-              Předplatit za 299 Kč / měsíc
+              Předplatit za 290 Kč / měsíc
             </a>
           </div>
         </div>

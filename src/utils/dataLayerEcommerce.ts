@@ -1,3 +1,4 @@
+import { mirrorEcommerceEvent } from './webAnalytics';
 import type { CartItem } from '../contexts/CartContext';
 import { getProductUnitPriceInHaler } from './productPrice';
 
@@ -65,6 +66,11 @@ function ensureDataLayer(): unknown[] | null {
 }
 
 export function pushDataLayerEvent(payload: DataLayerEvent): void {
+  try {
+    mirrorEcommerceEvent(payload as Record<string, any>);
+  } catch {
+    /* měření nesmí rozbít nákup */
+  }
   const dataLayer = ensureDataLayer();
   if (!dataLayer) return;
   dataLayer.push(payload);

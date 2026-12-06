@@ -1,0 +1,656 @@
+{
+ "fyzika-6": {
+  "title": "Měření délky",
+  "lead": "Na této stránce žák neopisuje poučku o měření, ale sám rozhoduje, čím a jak se má měřit a proč jedno měření nestačí.",
+  "image": "https://qypiuvqglsmxdsnyazih.supabase.co/storage/v1/object/public/platform-admin/ukazky/fyzika-6/1-2-7fa8373e9a43e2d2.webp",
+  "w": 1400,
+  "h": 1982,
+  "points": [
+   {
+    "top": 9,
+    "title": "Vztahy zjišťuje sám",
+    "body": "Zadání zní „Zkus zjistit“: převody mezi palcem, stopou, yardem, mílí a metrickými jednotkami si žák dohledá, nedostane je v tabulce."
+   },
+   {
+    "top": 27,
+    "title": "Měřidlo podle účelu",
+    "body": "Úloha vychází z toho, že záleží, co a proč měříme. Žák přiřazuje měřidla tak, aby jejich využití bylo co nejpraktičtější."
+   },
+   {
+    "top": 62,
+    "title": "Situace ze života",
+    "body": "Měří se obvod pasu, výška skříně, délka místnosti, vzdálenost dvou měst nebo tloušťka šroubku. Ke každé situaci žák volí jiné měřidlo, od posuvného měřidla po GPS."
+   },
+   {
+    "top": 81,
+    "title": "Proč měřit opakovaně",
+    "body": "Žák vlastními slovy vysvětluje, proč se přesné měření několikrát opakuje. Je to základ práce s výsledky měření."
+   }
+  ]
+ },
+ "fyzika-8": {
+  "title": "Oko",
+  "lead": "Na této stránce je vidět posun k vlastní zkušenosti: žák si nejdřív vyzkouší pokus s tužkou a teprve z něj a z nákresů vyvozuje, jak oko vidí.",
+  "image": "https://qypiuvqglsmxdsnyazih.supabase.co/storage/v1/object/public/platform-admin/ukazky/fyzika-8/2-2-eef3f30bf0260c84.webp",
+  "w": 1400,
+  "h": 1982,
+  "points": [
+   {
+    "top": 14,
+    "title": "Pokus na sobě",
+    "body": "Žák fouká do konce tužky v natažené ruce, nejdřív s oběma očima, potom s jedním zavřeným. Stačí k tomu tužka."
+   },
+   {
+    "top": 15,
+    "title": "Závěr píše sám",
+    "body": "Výhodu dvou očí oproti jednomu popisuje žák vlastními slovy podle toho, co při pokusu zjistil.",
+    "right": true
+   },
+   {
+    "top": 41,
+    "title": "Úsudek z nákresu",
+    "body": "Na nákresech očí A a B je vidět, jak se v nich sbíhají paprsky. Podle toho žák rozhoduje, kterému oku pomůže spojka a kterému rozptylka."
+   },
+   {
+    "top": 72,
+    "title": "Vazba na brýle",
+    "body": "Krátkozrakost a dalekozrakost se probírají na tom, kdo vidí špatně na blízko a kdo do dálky. Obrázek ukazuje čočky brýlí před okem."
+   }
+  ]
+ },
+ "fyzika-9": {
+  "title": "Zvuk",
+  "lead": "Stránka nezačíná výkladem, ale otázkou: žák zvuk sám popisuje, vysvětluje situaci z nahrávacího studia a kreslí, jak se vlna odrazí.",
+  "image": "https://qypiuvqglsmxdsnyazih.supabase.co/storage/v1/object/public/platform-admin/ukazky/fyzika-9/1-1-551f627ef7a41063.webp",
+  "w": 1400,
+  "h": 1982,
+  "points": [
+   {
+    "top": 16,
+    "title": "Nejdřív otázka",
+    "body": "První úloha zní „Zkus popsat, jak vypadá zvuk“. Žák začíná vlastní představou, ne definicí."
+   },
+   {
+    "top": 53,
+    "title": "Situace ze studia",
+    "body": "Stěny nahrávacích studií nejsou rovné, mají „zuby“. Žák má vysvětlit proč."
+   },
+   {
+    "top": 66,
+    "title": "Předpověď kresbou",
+    "body": "Do obrázku stěny žák domaluje, jak se od ní zvuková vlna odrazí. Svou úvahu tak musí ukázat, ne jen vybrat odpověď."
+   },
+   {
+    "top": 84,
+    "title": "Vznik tónu popisuje sám",
+    "body": "Vedle obrázku reproduktoru žák vlastními slovy popisuje, jak vzniká tón."
+   }
+  ]
+ },
+ "prirodopis-6": {
+  "title": "Život na korálovém útesu",
+  "lead": "Bezobratlí se tu neprobírají jako výčet skupin, ale jako obyvatelé jednoho ekosystému: žák sleduje, kdo s kým na útesu žije a kdo koho požírá.",
+  "image": "https://qypiuvqglsmxdsnyazih.supabase.co/storage/v1/object/public/platform-admin/ukazky/prirodopis-6/2-1-3bc00c194498bd45.webp",
+  "w": 1400,
+  "h": 1982,
+  "points": [
+   {
+    "top": 20,
+    "title": "Konkrétní druhy",
+    "body": "Pracuje se s pojmenovanými organismy: hvězdice trnová koruna, klaun očkatý, sasanka, žralok, koráli nebo obrněnky."
+   },
+   {
+    "top": 39,
+    "title": "Vztahy v obrázku",
+    "body": "Do ilustrace útesu žák doplňuje jména tak, aby mezi dvojicemi platil uvedený vztah: predace, parazitismus nebo symbióza."
+   },
+   {
+    "top": 58,
+    "title": "Další zdroj informací",
+    "body": "Další vztahy organismů na útesu žák vyhledává na internetu a popisuje, jak se konkrétní organismy navzájem ovlivňují."
+   },
+   {
+    "top": 77,
+    "title": "Potravní řetězec",
+    "body": "Z organismů útesu žák sám sestaví potravní řetězec aspoň o třech článcích. Vzorem je příklad z listnatého lesa: mšice, slunéčko, kos, liška."
+   }
+  ]
+ },
+ "prirodopis-7": {
+  "title": "Fotosyntéza",
+  "lead": "Fotosyntéza se tu neučí z definice, ale na jedné konkrétní rostlině a na obrázku pokusu, ze kterých žák vyvozuje, co rostlina potřebuje.",
+  "image": "https://qypiuvqglsmxdsnyazih.supabase.co/storage/v1/object/public/platform-admin/ukazky/prirodopis-7/2-1-001a8c3652e85992.webp",
+  "w": 1400,
+  "h": 1982,
+  "points": [
+   {
+    "top": 15,
+    "title": "Modelový druh",
+    "body": "Celá první úloha stojí na tilandsii (kykatce), rostlině z amerických pralesů, která se pěstuje i u nás. Žák si ji prohlíží na fotografii."
+   },
+   {
+    "top": 40,
+    "title": "Vazba na prostředí",
+    "body": "Žák vysvětluje, proč kykatky rostou ve vrcholcích stromů, a ne v jejich dolních částech nebo na zemi."
+   },
+   {
+    "top": 63,
+    "title": "Úvaha místo poučky",
+    "body": "Kykatka nemá buňky kořenového vlášení. Žák odvozuje, jakými způsoby tedy může přijímat látky, které jiné rostliny přijímají kořeny."
+   },
+   {
+    "top": 82,
+    "title": "Pokus s vodní rostlinou",
+    "body": "Obrázek ukazuje pokus: bubliny plynu z vodní rostliny se zachytávají do zkumavky. Žák si sestavu prohlíží a odpovídá na otázky k pokusu."
+   }
+  ]
+ },
+ "prirodopis-8": {
+  "title": "Čím vnímáme",
+  "lead": "Celá stránka je malé bádání na vlastním těle: od výzkumné otázky přes postup a záznam dat až k odpovědi, kterou žák formuluje sám.",
+  "image": "https://qypiuvqglsmxdsnyazih.supabase.co/storage/v1/object/public/platform-admin/ukazky/prirodopis-8/2-1-abfd07b4a218593b.webp",
+  "w": 1400,
+  "h": 1982,
+  "points": [
+   {
+    "top": 26,
+    "title": "Výzkumná otázka",
+    "body": "Po krátkém úvodu dostane žák otázku, na kterou má odpovědět pokusem: „Které oko a které ucho je v mém případě dominantní?“"
+   },
+   {
+    "top": 39,
+    "title": "Vlastní data",
+    "body": "Žák čte písmena z tabule každým okem zvlášť, počítá správně přečtená a výsledky si zapisuje do vlastního záznamu."
+   },
+   {
+    "top": 58,
+    "title": "Opakování pokusu",
+    "body": "Sluch zkouší se spolužákem, který šeptá pět náhodných slov. Když výsledek není jasný, zvětší vzdálenost a pokus opakuje."
+   },
+   {
+    "top": 77,
+    "title": "Závěr z vlastních dat",
+    "body": "Odpověď na výzkumnou otázku píše žák sám. Pak ji porovná s tím, kterou má dominantní ruku."
+   }
+  ]
+ },
+ "prirodopis-9": {
+  "title": "Rybník jako ekosystém",
+  "lead": "Ekologie se tu neučí přes definice, ale na jednom rybníku: žák obsazuje role konkrétními druhy, hledá příčiny přemnožení sinic a navrhuje, co s tím.",
+  "image": "https://qypiuvqglsmxdsnyazih.supabase.co/storage/v1/object/public/platform-admin/ukazky/prirodopis-9/3-1-fceec621d0cf6440.webp",
+  "w": 1400,
+  "h": 1982,
+  "points": [
+   {
+    "top": 15,
+    "title": "Konkrétní druhy",
+    "body": "Do schématu rybníka žák doplňuje konkrétní druhy organismů jako producenty, býložravce a masožravce. Druhy se nesmí opakovat."
+   },
+   {
+    "top": 21,
+    "title": "Skutečný problém",
+    "body": "V rybníku se přemnožily sinice a řasy, voda se zakalila, ryby hynou a ptáci se přesídlili. Žák v krátkém příběhu vysvětluje možné příčiny.",
+    "right": true
+   },
+   {
+    "top": 60,
+    "title": "Vlastní návrh řešení",
+    "body": "Žák navrhuje dvě opatření, která by mohla popsaný stav rybníka zlepšit."
+   },
+   {
+    "top": 85,
+    "title": "Různé pohledy",
+    "body": "Rybníky slouží chovu ryb, zadržování vody, ochraně před povodněmi, biodiverzitě i rekreaci. Žák jmenuje čtyři skupiny lidí, jejichž názory na jejich využívání se mohou lišit."
+   }
+  ]
+ },
+ "matematika-6-1-krok-za-krokem": {
+  "title": "Zaokrouhlování desetinných čísel",
+  "lead": "Zaokrouhlování tu začíná cenou telefonu a teplotou venku. Žák si ho nejdřív zkusí po svém a pravidla přesnosti přicházejí až potom.",
+  "image": "https://qypiuvqglsmxdsnyazih.supabase.co/storage/v1/object/public/platform-admin/ukazky/matematika-6-1-krok-za-krokem/2-1-e9cc2c266e523ca0.webp",
+  "w": 1400,
+  "h": 1982,
+  "points": [
+   {
+    "top": 16,
+    "title": "Začíná se běžným životem",
+    "body": "Úvod vychází z toho, že telefon za 14 999 Kč stojí „15 tisíc“ a 25,1 °C je „25 stupňů“. Až z toho vyplyne, o čem stránka bude."
+   },
+   {
+    "top": 43,
+    "title": "Nejdřív vlastní pokus",
+    "body": "V úloze 1 žák „nějakým způsobem“ zjednoduší cenu eura, délku chodby nebo hmotnost kuřete. Řešení pak porovná se spolužáky."
+   },
+   {
+    "top": 57,
+    "title": "Víc správných řešení",
+    "body": "Stránka sama říká, že 24 Kč i 24,50 Kč je správně, protože nikdo neřekl, jak moc se má zaokrouhlit. Z toho vznikne potřeba přesnosti."
+   },
+   {
+    "top": 69,
+    "title": "Přesnost až potom",
+    "body": "Teprve v úlohách 2 až 5 žák stejné hodnoty zaokrouhluje na celé koruny, desetiny koruny, celé metry a desetiny metru."
+   }
+  ]
+ },
+ "matematika-6-2-krok-za-krokem": {
+  "title": "Nejmenší společný násobek",
+  "lead": "Nejmenší společný násobek žák nedostane jako definici. Najde ho sám na dvou zvonkohrách a větu s názvem doplní až na konci.",
+  "image": "https://qypiuvqglsmxdsnyazih.supabase.co/storage/v1/object/public/platform-admin/ukazky/matematika-6-2-krok-za-krokem/2-4-07549f68d50d20b1.webp",
+  "w": 1400,
+  "h": 1982,
+  "points": [
+   {
+    "top": 50,
+    "title": "Situace místo definice",
+    "body": "Malá zvonkohra cinkne každé 3 sekundy, velká každých 5 sekund. Žák hledá, po kolika sekundách cinknou společně."
+   },
+   {
+    "top": 64,
+    "title": "Kdy poprvé",
+    "body": "Úloha 2 se ptá, kdy cinknou společně poprvé. Tím se z více nalezených řešení vybírá to nejmenší."
+   },
+   {
+    "top": 76,
+    "title": "Od zvonkoher k číslům",
+    "body": "V úlohách 3 až 5 žák vypíše násobky čísel 3 a 5, najde společné a určí nejmenší z nich."
+   },
+   {
+    "top": 91,
+    "title": "Pojem až na konci",
+    "body": "Do věty „Číslo … nazýváme nejmenší společný násobek čísel 3 a 5“ žák doplní výsledek, ke kterému sám došel."
+   }
+  ]
+ },
+ "matematika-7-1-krok-za-krokem": {
+  "title": "Násobení zlomků",
+  "lead": "Zlomky se tu počítají na nádržích s vodou, pizze a tabulce čokolády. K zápisu výpočtu žák přechází až od těchto situací.",
+  "image": "https://qypiuvqglsmxdsnyazih.supabase.co/storage/v1/object/public/platform-admin/ukazky/matematika-7-1-krok-za-krokem/3-4-8a24a0d9bda20b11.webp",
+  "w": 1400,
+  "h": 1982,
+  "points": [
+   {
+    "top": 8,
+    "title": "Odpověď se zdůvodňuje",
+    "body": "Šest nádrží je z jedné pětiny plných. Žák rozhoduje, jestli by voda po slití do jedné nádrže přetekla, a odpověď zdůvodní."
+   },
+   {
+    "top": 40,
+    "title": "Čokoláda místo pravidla",
+    "body": "Viktor snědl polovinu poloviny čokolády s 12 čtverečky. Žák zjišťuje počet čtverečků, pod zadáním má mřížku čokolády."
+   },
+   {
+    "top": 70,
+    "title": "Od obrázku k zápisu",
+    "body": "U čtverce s obsahem 16 m² žák určí obsah žluté části a výpočet zapíše pomocí násobení."
+   },
+   {
+    "top": 85,
+    "title": "Zlomek krát zlomek",
+    "body": "V úloze 6 mají barevné čtverce strany 1/2 m a 1/4 m. Žák jejich obsah zapíše jako násobení dvou zlomků."
+   }
+  ]
+ },
+ "matematika-7-2-krok-za-krokem": {
+  "title": "Poměr v základním tvaru",
+  "lead": "Poměr v základním tvaru žák nejdřív sám vytvoří na rozměrech fotografie. Jak se mu říká, se dozví až potom.",
+  "image": "https://qypiuvqglsmxdsnyazih.supabase.co/storage/v1/object/public/platform-admin/ukazky/matematika-7-2-krok-za-krokem/4-1-4be37cc40ea9ebdf.webp",
+  "w": 1400,
+  "h": 1982,
+  "points": [
+   {
+    "top": 20,
+    "title": "Začíná se fotografií",
+    "body": "Fotografie má strany 12 cm a 15 cm. Žák zapíše jejich poměr a navrhne rozměry zmenšených a zvětšených fotografií."
+   },
+   {
+    "top": 42,
+    "title": "Více řešení",
+    "body": "Poměr 4 : 6 má žák vyjádřit jinak a najít více řešení. Sám tak zjišťuje, že stejný poměr jde zapsat různě."
+   },
+   {
+    "top": 66,
+    "title": "Název až po úloze",
+    "body": "V úloze 3-B žák zapíše poměr co nejmenšími přirozenými čísly. Teprve pak stránka řekne, že je to poměr v základním tvaru."
+   },
+   {
+    "top": 84,
+    "title": "Pravidlo vlastními slovy",
+    "body": "Úloha 5 se ptá: „Jak poznáme, že je nějaký poměr zapsaný v základním tvaru?“ Odpověď formuluje žák."
+   }
+  ]
+ },
+ "matematika-8-1-krok-za-krokem": {
+  "title": "Náročnější úlohy s procenty",
+  "lead": "Procenta se tu počítají na cenách, zdražení a slevách. Žák si u každé úlohy sám ujasňuje, z čeho se procenta počítají.",
+  "image": "https://qypiuvqglsmxdsnyazih.supabase.co/storage/v1/object/public/platform-admin/ukazky/matematika-8-1-krok-za-krokem/3-1-297e8bcdb279dfc9.webp",
+  "w": 1400,
+  "h": 1982,
+  "points": [
+   {
+    "top": 19,
+    "title": "Začíná se jednoduše",
+    "body": "Knížka stála 500 Kč a zdražili ji o 10 % původní ceny. Na této úloze se zavede pojem základ."
+   },
+   {
+    "top": 38,
+    "title": "Větu dokončí žák",
+    "body": "Do věty „Základ se vždy rovná … % nějakého celku“ doplňuje správné číslo žák."
+   },
+   {
+    "top": 62,
+    "title": "Sleva krok za krokem",
+    "body": "U letu balonem za 2 000 Kč se slevou 20 % žák postupně určí základ, slevu v korunách, novou cenu a kolik procent původní ceny zaplatí."
+   },
+   {
+    "top": 86,
+    "title": "Úloha pozpátku",
+    "body": "Noc v hotelu stojí po slevě 1 800 Kč, což je 60 % původní ceny. Žák hledá původní cenu."
+   }
+  ]
+ },
+ "matematika-8-2-krok-za-krokem": {
+  "title": "Obsah kruhu",
+  "lead": "Vzorec pro obsah kruhu na stránce napsaný není. Žák ho sestaví sám z kruhu rozděleného na dílky a poskládaného do obdélníku.",
+  "image": "https://qypiuvqglsmxdsnyazih.supabase.co/storage/v1/object/public/platform-admin/ukazky/matematika-8-2-krok-za-krokem/2-3-1c2f768dabceb80a.webp",
+  "w": 1400,
+  "h": 1982,
+  "points": [
+   {
+    "top": 17,
+    "title": "Kruh jako obdélník",
+    "body": "Kruh s poloměrem r je rozdělený na spoustu malých dílků a z nich je poskládaný obdélník. Od tohoto obrázku se odvíjí celé odvození."
+   },
+   {
+    "top": 38,
+    "title": "Odvození po krocích",
+    "body": "Žák pomocí r a π zapíše obvod kruhu, rozměry obdélníku, obsah obdélníku a nakonec obsah kruhu."
+   },
+   {
+    "top": 52,
+    "title": "Vzorec doplní sám",
+    "body": "Větu „Když známe poloměr kruhu r, můžeme jeho obsah zapsat jako …“ dokončuje žák."
+   },
+   {
+    "top": 63,
+    "title": "Hned ho použije",
+    "body": "U kruhu s poloměrem 2 cm zapíše přesný obsah pomocí π a vypočítá přibližnou hodnotu. U dalšího kruhu je zadaný průměr 6 cm."
+   }
+  ]
+ },
+ "matematika-9-1-krok-za-krokem": {
+  "title": "Lineární rovnice se zlomky",
+  "lead": "Úpravu rovnice žák nedostane jako pravidlo. Nejdřív si na vahách ověří, proč smí obě strany vynásobit stejným číslem.",
+  "image": "https://qypiuvqglsmxdsnyazih.supabase.co/storage/v1/object/public/platform-admin/ukazky/matematika-9-1-krok-za-krokem/3-1-9bb902166236fe32.webp",
+  "w": 1400,
+  "h": 1982,
+  "points": [
+   {
+    "top": 27,
+    "title": "Rovnice jako váhy",
+    "body": "Na váze A je závaží 15 proti závažím a a 10. Žák namaluje do misek váhy B trojnásobný počet závaží."
+   },
+   {
+    "top": 45,
+    "title": "Zdůvodni odpověď",
+    "body": "Váha A je v rovnováze. Žák má rozhodnout a zdůvodnit, jestli je v rovnováze i váha B."
+   },
+   {
+    "top": 54,
+    "title": "Od vah k rovnicím",
+    "body": "Totéž pak udělá s rovnicemi: levou i pravou stranu každé z nich vynásobí číslem 4."
+   },
+   {
+    "top": 66,
+    "title": "Rada místo návodu",
+    "body": "U rovnic se zlomky stojí jen rada, že je lze upravit tak, aby zlomky neobsahovaly. Jak na to, plyne z úloh 1 až 3."
+   }
+  ]
+ },
+ "matematika-9-2-krok-za-krokem": {
+  "title": "Práce s daty a diagramy",
+  "lead": "Stránka je celá o práci s daty. Žák nečte z diagramu hotová čísla, ale dopočítává chybějící údaje a posuzuje, co se z dat dá zjistit.",
+  "image": "https://qypiuvqglsmxdsnyazih.supabase.co/storage/v1/object/public/platform-admin/ukazky/matematika-9-2-krok-za-krokem/4-1-9be418992e47c55d.webp",
+  "w": 1400,
+  "h": 1982,
+  "points": [
+   {
+    "top": 17,
+    "title": "Neúplná data",
+    "body": "V diagramu malotřídní školy je zapsáno jen 15 dívek z Kostelce a 8 chlapců z Polomu. Ostatní údaje chybí."
+   },
+   {
+    "top": 26,
+    "title": "Dopočítat z poměrů",
+    "body": "K dispozici jsou tři informace, například že poměr dívek ku chlapcům z Kostelce je 5 : 3. Z nich žák chybějící počty odvodí."
+   },
+   {
+    "top": 36,
+    "title": "Nedokážeme rozhodnout",
+    "body": "U každého tvrzení žák volí mezi „pravda“, „lež“ a „nedokážeme rozhodnout“. Posuzuje tedy i to, na co data nestačí."
+   },
+   {
+    "top": 73,
+    "title": "Diagram dokreslí sám",
+    "body": "U hodu do dálky chybí sloupce Báry a Diany. Žák je doplní podle toho, že hodily stejně daleko a průměr všech dívek je 16,5 m."
+   }
+  ]
+ },
+ "matematika-6-1-pro-vsechny": {
+  "title": "Praktické úlohy s obvodem a obsahem",
+  "lead": "Na této stránce žák počítá obvod a obsah na plotu, zahradě a fotbalovém hřišti a dole je část Ověřuj s body zvlášť pro každou obtížnost.",
+  "image": "https://qypiuvqglsmxdsnyazih.supabase.co/storage/v1/object/public/platform-admin/ukazky/matematika-6-1-pro-vsechny/2-3-77b3cfcd2dfff8d4.webp",
+  "w": 1400,
+  "h": 1982,
+  "points": [
+   {
+    "top": 6,
+    "title": "Hledá nejlepší řešení",
+    "body": "Žák má 100 m plotu a zjišťuje, jaký největší obsah může mít pravoúhelníkový pozemek. Nestačí dosadit do vzorce, musí porovnat víc možností."
+   },
+   {
+    "top": 22,
+    "title": "Zahrada a hřiště",
+    "body": "U zahrady s obsahem 64 m² hledá rozměry, při kterých vyjde oplocení nejlevněji. Vedle počítá, kolik fotbalových hřišť se vejde do 1 km²."
+   },
+   {
+    "top": 42,
+    "title": "Ověřuj po úrovních",
+    "body": "U nadpisu Ověřuj jsou políčka na body zvlášť pro zelené, oranžové a červené úlohy."
+   },
+   {
+    "top": 68,
+    "title": "Tři obtížnosti",
+    "body": "Zelená úloha počítá, jak dlouho potrvá práce správce hřiště, oranžová cenu oplocení zahrady. Červená chce neznámý obsah obdélníku ve složeném obrazci."
+   }
+  ]
+ },
+ "matematika-6-2-pro-vsechny": {
+  "title": "Přímka",
+  "lead": "Na této stránce žák přímku a polopřímku nejen rýsuje, ale také hledá víc řešení a své odpovědi zdůvodňuje.",
+  "image": "https://qypiuvqglsmxdsnyazih.supabase.co/storage/v1/object/public/platform-admin/ukazky/matematika-6-2-pro-vsechny/1-2-269a9e04d33ba25e.webp",
+  "w": 1400,
+  "h": 1982,
+  "points": [
+   {
+    "top": 15,
+    "title": "Víc řešení",
+    "body": "Žák rýsuje přímku, která prochází bodem A, pak body A a B. U každého zadání má zkusit najít co nejvíce řešení."
+   },
+   {
+    "top": 30,
+    "title": "Otázka místo poučky",
+    "body": "Oranžová úloha se ptá, kolik bodů musíš nejméně vyznačit, aby bylo někomu jinému jasné, kudy přímka povede."
+   },
+   {
+    "top": 92,
+    "title": "Zdůvodni odpověď",
+    "body": "Červená úloha: „Co myslíš, je delší přímka, nebo polopřímka?“ Žák má svou odpověď i zdůvodnit."
+   }
+  ]
+ },
+ "matematika-7-1-pro-vsechny": {
+  "title": "Odčítání zlomků",
+  "lead": "Na této stránce začíná odčítání zlomků u pizzy na stole, žák si výpočet znázorní na číselné ose a teprve potom procvičuje.",
+  "image": "https://qypiuvqglsmxdsnyazih.supabase.co/storage/v1/object/public/platform-admin/ukazky/matematika-7-1-pro-vsechny/1-2-0c1ed70772de7e40.webp",
+  "w": 1400,
+  "h": 1982,
+  "points": [
+   {
+    "top": 9,
+    "title": "Nejdřív situace",
+    "body": "Na stole leží polovina pizzy a žák z ní šestinu snědl. Zapíše zlomkem, kolik zbývá, a pak totéž jako odčítání zlomků."
+   },
+   {
+    "top": 43,
+    "title": "Výpočet na ose",
+    "body": "Jeden z předchozích výpočtů žák znázorní na číselné ose od 0 do 1."
+   },
+   {
+    "top": 77,
+    "title": "Dvě obtížnosti",
+    "body": "Příklady A až F jsou zelené, G až L oranžové, s většími jmenovateli jako 14 a 21 nebo 16 a 48."
+   }
+  ]
+ },
+ "matematika-7-2-pro-vsechny": {
+  "title": "Necelá čísla a procenta",
+  "lead": "Na této stránce žák pracuje s procenty na letácích z obchodu, na výrobě elektřiny v ČR a na nakažených stromech v sadech.",
+  "image": "https://qypiuvqglsmxdsnyazih.supabase.co/storage/v1/object/public/platform-admin/ukazky/matematika-7-2-pro-vsechny/3-5-0e8c7a735eaf6fc2.webp",
+  "w": 1400,
+  "h": 1982,
+  "points": [
+   {
+    "top": 9,
+    "title": "Dva letáky",
+    "body": "Žák porovnává leták „40 % na všechno zboží“ s letákem „2/5 na všechno zboží“. Má říct, který by v obchodě asi použili a proč."
+   },
+   {
+    "top": 26,
+    "title": "Ověřuj po úrovních",
+    "body": "U nadpisu Ověřuj jsou políčka na body zvlášť pro zelené úlohy (z 10) a pro oranžové (ze 2)."
+   },
+   {
+    "top": 47,
+    "title": "Data o elektrárnách",
+    "body": "Tabulka udává, kolik procent elektřiny v ČR vyrobí který typ elektrárny. Žák podíly vybarví do čtvercové sítě."
+   },
+   {
+    "top": 86,
+    "title": "Který sad je nejhorší",
+    "body": "Tři sady mají různý počet stromů i nakažených. Žák rozhoduje, který je nákazou postižený nejvíce."
+   }
+  ]
+ },
+ "matematika-8-1-pro-vsechny": {
+  "title": "Pokročilé úlohy z pravděpodobnosti",
+  "lead": "Na této stránce je pravděpodobnost, kterou nové RVP do matematiky 2. stupně přidává: žák ji určuje z tabulky, u kostky, mincí a karet.",
+  "image": "https://qypiuvqglsmxdsnyazih.supabase.co/storage/v1/object/public/platform-admin/ukazky/matematika-8-1-pro-vsechny/5-5-4efe5cd47c5a7f24.webp",
+  "w": 1400,
+  "h": 1982,
+  "points": [
+   {
+    "top": 27,
+    "title": "Pravděpodobnost z tabulky",
+    "body": "Tabulka rozděluje 100 lidí na muže a ženy, leváky a praváky. Žák z ní určuje, s jakou pravděpodobností vybere třeba muže, který je levák."
+   },
+   {
+    "top": 44,
+    "title": "Ověřuj po úrovních",
+    "body": "U nadpisu Ověřuj jsou políčka na body zvlášť pro zelené, oranžové a červené úlohy."
+   },
+   {
+    "top": 62,
+    "title": "Karty, mince, čísla",
+    "body": "Žák počítá, s jakou pravděpodobností vytáhne z balíčku 52 karet srdcové eso nebo že si dva lidé myslí stejné číslo od 1 do 10."
+   },
+   {
+    "top": 84,
+    "title": "Červené na konci",
+    "body": "Nejtěžší úlohy se ptají na dva hody kostkou po sobě (nejprve 6, potom 1) a na tři mince se stejným symbolem."
+   }
+  ]
+ },
+ "matematika-8-2-pro-vsechny": {
+  "title": "Thaletova věta",
+  "lead": "Na této stránce žák Thaletovu větu nedosazuje do příkladů, ale zkoumá ji: rýsuje, dokazuje a rozhoduje, která tvrzení platí.",
+  "image": "https://qypiuvqglsmxdsnyazih.supabase.co/storage/v1/object/public/platform-admin/ukazky/matematika-8-2-pro-vsechny/4-3-387a1a091992a1b1.webp",
+  "w": 1400,
+  "h": 1982,
+  "points": [
+   {
+    "top": 6,
+    "title": "Hledá rýsováním",
+    "body": "Žák má narýsovat pravoúhlý trojúhelník, u kterého střed kružnice opsané neleží ve středu přepony."
+   },
+   {
+    "top": 31,
+    "title": "Dokaž",
+    "body": "Červená úloha chce důkaz, že osa odvěsny pravoúhlého trojúhelníku prochází vždy středem přepony."
+   },
+   {
+    "top": 58,
+    "title": "Pravda, nebo lež",
+    "body": "U dvou tvrzení o pravoúhlém trojúhelníku a kružnici žák rozhoduje, jestli platí, a rozhodnutí zdůvodňuje. První je zelené, druhé oranžové."
+   }
+  ]
+ },
+ "matematika-9-1-pro-vsechny": {
+  "title": "Řešení pokročilých slovních úloh",
+  "lead": "Na této stránce žák sestavuje rovnice ze situací: výdělky tří lidí, objem tří nádrží, útrata v kavárně.",
+  "image": "https://qypiuvqglsmxdsnyazih.supabase.co/storage/v1/object/public/platform-admin/ukazky/matematika-9-1-pro-vsechny/1-4-523ad3491baa44f4.webp",
+  "w": 1400,
+  "h": 1982,
+  "points": [
+   {
+    "top": 7,
+    "title": "Od čísla k proměnné",
+    "body": "Vlevo si Šimon vydělal 600 Kč a žák počítá s čísly. Vpravo je stejná úloha s výdělkem x Kč a žák ji zapisuje výrazem."
+   },
+   {
+    "top": 31,
+    "title": "Tři nádrže",
+    "body": "Do střední nádrže se vejdou tři pětiny toho, co do velké, do malé čtvrtina toho, co do střední. Dohromady mají 350 litrů a žák hledá objem každé."
+   },
+   {
+    "top": 55,
+    "title": "Procenta z výdělku",
+    "body": "Stejná dvojice úloh s procenty: Damián si vydělal 2 000 Kč, Hugo x Kč. Ostatní mají 25 % a 20 % z předchozího."
+   },
+   {
+    "top": 77,
+    "title": "Útrata v kavárně",
+    "body": "Káva stála 60 % ceny dortu, limonáda 80 % ceny kávy, celkem 208 Kč. Žák počítá cenu každé položky."
+   }
+  ]
+ },
+ "matematika-9-2-pro-vsechny": {
+  "title": "Základní pojmy statistiky",
+  "lead": "Na této stránce žák pracuje s daty: sbírá je ve třídě, posuzuje tvrzení o mzdách a rozhoduje, jestli průměrný plat na plakátu firmy neklame.",
+  "image": "https://qypiuvqglsmxdsnyazih.supabase.co/storage/v1/object/public/platform-admin/ukazky/matematika-9-2-pro-vsechny/3-3-774af419ee082d1b.webp",
+  "w": 1400,
+  "h": 1982,
+  "points": [
+   {
+    "top": 6,
+    "title": "Vlastní šetření",
+    "body": "Žáci zapíšou výšky všech ve třídě a určí aritmetický průměr, modus a medián."
+   },
+   {
+    "top": 20,
+    "title": "Průměr a medián mezd",
+    "body": "Průměrná mzda v ČR byla v roce 2024 přibližně 45 000 Kč, medián 40 000 Kč. Žák u tří tvrzení volí pravda, lež, nebo nedokážeme rozhodnout."
+   },
+   {
+    "top": 40,
+    "title": "Co se stane, když",
+    "body": "Z tabulky devíti pokusů ve střelbě žák odhaduje, jak by se změnil průměr, modus a medián bodů, kdyby se některý pokus nepočítal."
+   },
+   {
+    "top": 70,
+    "title": "Klame plakát?",
+    "body": "Firma se sedmi platy uvádí na plakátu průměr 40 000 Kč. Žák posuzuje, jestli reklama klame, a zdůvodňuje, co vypovídá lépe: průměr, nebo medián."
+   }
+  ]
+ }
+}

@@ -108,7 +108,7 @@ export function DvppStaffroomPage() {
                   <h1 className="text-[24px] font-extrabold leading-tight text-[#001161]">{data.school?.name}</h1>
                   <p className="text-[13px] text-[#6b7398]">{data.school?.city}{data.school?.teachersCount ? ` · cca ${data.school.teachersCount} pedagogů${data.school.teachersEstimated ? ' (odhad)' : ''}` : ''}</p>
                 </div>
-                <span className={`rounded-full px-3 py-1 text-[12px] font-bold ${statusLabel(data.staffroom?.status).tone}`}>{statusLabel(data.staffroom?.status).text}</span>
+                <span className={`rounded-[8px] px-3 py-1 text-[12px] font-bold ${statusLabel(data.staffroom?.status).tone}`}>{statusLabel(data.staffroom?.status).text}</span>
               </div>
               {data.staffroom ? (
                 <>
@@ -172,7 +172,7 @@ export function DvppStaffroomPage() {
                   {data.members.map((m, i) => (
                     <li key={i} className="flex items-center justify-between text-[14px]">
                       <span className="text-[#0d1440]">{m.firstName} {m.lastInitial ? `${m.lastInitial}.` : ''}{m.isMe ? ' (vy)' : ''}</span>
-                      <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${m.activated ? 'bg-[#e8f5ee] text-[#1f5a3d]' : 'bg-[#f0f2f8] text-[#6b7398]'}`}>{m.activated ? 'počítá se' : 'ještě nepustil záznam'}</span>
+                      <span className={`rounded-[8px] px-2 py-0.5 text-[11px] font-bold ${m.activated ? 'bg-[#e8f5ee] text-[#1f5a3d]' : 'bg-[#f0f2f8] text-[#6b7398]'}`}>{m.activated ? 'počítá se' : 'ještě nepustil záznam'}</span>
                     </li>
                   ))}
                 </ul>

@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { ContentChecklist } from './ContentChecklist';
+import { checkArticle } from '../../utils/contentChecks';
 import { useEditor, EditorContent, NodeViewWrapper, ReactNodeViewRenderer } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import TiptapImage from '@tiptap/extension-image';
@@ -509,6 +511,7 @@ export default function NovinkyEditor() {
                 <Toolbar editor={editor} onImage={() => setImgDialog(true)} onVideo={() => setVidDialog(true)} />
                 <div className="flex-1 overflow-y-auto">
                   <div className="max-w-[820px] mx-auto px-8 pt-8">
+                    <div className="mb-4"><ContentChecklist checks={checkArticle(selected as Record<string, any>)} /></div>
                     <input
                       type="text"
                       value={selected.title || ''}

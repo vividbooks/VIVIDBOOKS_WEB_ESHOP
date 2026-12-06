@@ -270,6 +270,9 @@ function assignProductSlugs(products) {
 }
 
 function parseProductPriceKc(product) {
+  // Školní licence („cena podle počtu žáků“) nemají jednu cenu — Product schema s cenou 0 Kč
+  // by Google ukázal jako „zdarma“.
+  if (/podle|na dotaz|na míru|individu/i.test(String(product?.price ?? ''))) return null;
   if (typeof product?.priceAmount === 'number' && Number.isFinite(product.priceAmount)) {
     return Math.max(0, product.priceAmount);
   }
@@ -293,32 +296,88 @@ function formatOfferPrice(priceKc) {
   return Number.isInteger(priceKc) ? String(priceKc) : priceKc.toFixed(2);
 }
 
+/** fetch JSON s opakováním (Vercel build občas dostane timeout / 5xx z Edge). */
+async function fetchJsonRetry(url, label, attempts = 4) {
+  let lastErr = null;
+  for (let i = 1; i <= attempts; i += 1) {
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 30000);
+      const res = await fetch(url, { headers: authHeaders(), signal: ctrl.signal });
+      clearTimeout(timer);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return await res.json();
+    } catch (err) {
+      lastErr = err;
+      console.warn(`[prerender-seo] ${label} pokus ${i}/${attempts}: ${err?.message || err}`);
+      if (i < attempts) await new Promise((r) => setTimeout(r, 1500 * i));
+    }
+  }
+  throw lastErr || new Error(`${label} failed`);
+}
+
+/** Skutečné titulky a perexy blogu, novinek a webinářů (místo titulku ze slugu). */
+const CONTENT_BY_SLUG = { blog: new Map(), novinky: new Map(), webinar: new Map() };
+
+async function fetchContentCollections() {
+  const sources = [
+    ['blog', `${EDGE_BASE}/admin/blog`],
+    ['novinky', `${EDGE_BASE}/admin/novinky`],
+    ['webinar', `${EDGE_BASE}/webinare`],
+  ];
+  for (const [key, url] of sources) {
+    try {
+      const data = await fetchJsonRetry(url, key, 3);
+      const items = Array.isArray(data?.items) ? data.items : [];
+      for (const item of items) {
+        const slug = String(item?.slug || '').trim();
+        if (slug) CONTENT_BY_SLUG[key].set(slug, item);
+        // webináře mají v URL i id
+        if (key === 'webinar' && item?.id) CONTENT_BY_SLUG[key].set(String(item.id), item);
+      }
+      console.log(`[prerender-seo] ${key}: ${items.length} položek pro titulky`);
+    } catch (err) {
+      console.warn(`[prerender-seo] ${key}: titulky nedostupné (${err?.message || err}) — použije se slug`);
+    }
+  }
+}
+
+function contentText(item) {
+  const fromExcerpt = plainText(item?.excerpt || item?.subtitle || item?.perex || item?.description || '', 300);
+  if (fromExcerpt) return fromExcerpt;
+  const blocks = Array.isArray(item?.content) ? item.content : [];
+  const firstPara = blocks.find((b) => b && typeof b.text === 'string' && b.text.trim());
+  return firstPara ? plainText(firstPara.text, 300) : '';
+}
+
+function absoluteImageUrl(image) {
+  const v = String(image || '').trim();
+  if (!v) return undefined;
+  if (/^https?:\/\//i.test(v)) return v;
+  if (v.startsWith('/')) return `${SITE_URL}${v}`;
+  return undefined;
+}
+
 async function fetchProductsCatalog() {
+  let data;
   try {
-    const res = await fetch(PRODUCTS_URL, {
-      headers: authHeaders(),
-    });
-    if (!res.ok) {
-      console.warn(`[prerender-seo] products fetch failed: HTTP ${res.status}`);
-      return { bySlug: new Map(), unpublishedSlugs: new Set(), count: 0 };
-    }
-    const data = await res.json();
-    const products = Array.isArray(data?.products) ? data.products : [];
-    const slugById = assignProductSlugs(products);
-    const bySlug = new Map();
-    const unpublishedSlugs = new Set();
-    for (const product of products) {
-      const slug = slugById.get(productIdentity(product));
-      if (!slug) continue;
-      // Neveřejné produkty neprerenderujeme (slugy ostatních se počítají z celého katalogu, takže se nezmění).
-      if (product?.unpublished === true) unpublishedSlugs.add(slug);
-      else bySlug.set(slug, product);
-    }
-    return { bySlug, unpublishedSlugs, count: products.length };
+    data = await fetchJsonRetry(PRODUCTS_URL, 'products', 4);
   } catch (err) {
     console.warn(`[prerender-seo] products fetch error: ${err?.message || err}`);
     return { bySlug: new Map(), unpublishedSlugs: new Set(), count: 0 };
   }
+  const products = Array.isArray(data?.products) ? data.products : [];
+  const slugById = assignProductSlugs(products);
+  const bySlug = new Map();
+  const unpublishedSlugs = new Set();
+  for (const product of products) {
+    const slug = slugById.get(productIdentity(product));
+    if (!slug) continue;
+    // Neveřejné produkty neprerenderujeme (slugy ostatních se počítají z celého katalogu, takže se nezmění).
+    if (product?.unpublished === true) unpublishedSlugs.add(slug);
+    else bySlug.set(slug, product);
+  }
+  return { bySlug, unpublishedSlugs, count: products.length };
 }
 
 /** První aktivní hero slide (CMS) — OG náhled homepage. */
@@ -413,11 +472,16 @@ function breadcrumbJsonLd(items) {
 function pageFromSitemapPath(pathname, productsBySlug = new Map()) {
   if (pathname.startsWith('/blog/')) {
     const slug = pathname.slice('/blog/'.length);
-    const title = slugToTitle(slug);
+    const post = CONTENT_BY_SLUG.blog.get(decodeURIComponent(slug)) || null;
+    const title = plainText(post?.title || '', 110) || slugToTitle(slug);
+    const postText = contentText(post);
+    const postImage = absoluteImageUrl(post?.coverImage || post?.image);
     return {
       path: pathname,
       title,
-      description: `${title} — článek na blogu Vividbooks o moderním vzdělávání a digitálních učebnicích.`,
+      description:
+        postText || `${title} — článek na blogu Vividbooks o moderním vzdělávání a digitálních učebnicích.`,
+      ...(postImage ? { image: postImage, imageAlt: title } : {}),
       h1: title,
       h2: 'Blog Vividbooks',
       answer: `${title}. Článek Vividbooks o vzdělávání, výuce a digitálních učebnicích pro české základní školy.`,
@@ -430,7 +494,7 @@ function pageFromSitemapPath(pathname, productsBySlug = new Map()) {
           '@context': 'https://schema.org',
           '@type': 'Article',
           headline: title,
-          description: `${title} — blog Vividbooks`,
+          description: postText || `${title} — blog Vividbooks`,
           author: { '@type': 'Organization', name: SITE_NAME },
           publisher: {
             '@type': 'Organization',
@@ -445,11 +509,15 @@ function pageFromSitemapPath(pathname, productsBySlug = new Map()) {
 
   if (pathname.startsWith('/novinky/')) {
     const slug = pathname.slice('/novinky/'.length);
-    const title = slugToTitle(slug);
+    const item = CONTENT_BY_SLUG.novinky.get(decodeURIComponent(slug)) || null;
+    const title = plainText(item?.title || '', 110) || slugToTitle(slug);
+    const itemText = contentText(item);
+    const itemImage = absoluteImageUrl(item?.coverImage || item?.image);
     return {
       path: pathname,
       title,
-      description: `${title} — novinka z Vividbooks o produktech a digitálních učebnicích.`,
+      description: itemText || `${title} — novinka z Vividbooks o produktech a digitálních učebnicích.`,
+      ...(itemImage ? { image: itemImage, imageAlt: title } : {}),
       h1: title,
       h2: 'Novinky Vividbooks',
       answer: `${title}. Aktuální novinka z Vividbooks — informace o produktech, aktualizacích a dění ve firmě.`,
@@ -537,14 +605,22 @@ function pageFromSitemapPath(pathname, productsBySlug = new Map()) {
       const parts = rest.split('/').filter(Boolean);
       if (parts.length !== 1) return null;
     }
-    const title = `Webinář ${slugToTitle(id)}`;
+    const webinar = CONTENT_BY_SLUG.webinar.get(decodeURIComponent(id)) || null;
+    const title = webinar?.title ? `Webinář: ${plainText(webinar.title, 100)}` : `Webinář ${slugToTitle(id)}`;
+    const webinarText = contentText(webinar);
+    const webinarImage = absoluteImageUrl(webinar?.coverImage || webinar?.image);
     return {
       path: pathname,
       title,
-      description: `${title} — DVPP webinář Vividbooks pro učitele. Interaktivní výuka a digitální učebnice.`,
+      description:
+        webinarText ||
+        (webinar?.lecturer
+          ? `${title}. Webinář Vividbooks pro učitele, vede ${plainText(webinar.lecturer, 60)}. Záznam a materiály k výuce.`
+          : `${title} — webinář Vividbooks pro učitele. Interaktivní výuka a digitální učebnice.`),
+      ...(webinarImage ? { image: webinarImage, imageAlt: title } : {}),
       h1: title,
-      h2: 'DVPP webinář Vividbooks',
-      answer: `${title}. Webinář Vividbooks pro učitele — tipy k interaktivní výuce a digitálním učebnicím, často akreditované DVPP.`,
+      h2: 'Webinář Vividbooks',
+      answer: `${title}. Webinář Vividbooks pro učitele — tipy k interaktivní výuce a digitálním učebnicím.`,
       jsonLd: [
         breadcrumbJsonLd([
           { name: 'Webináře', url: '/webinare' },
@@ -612,6 +688,13 @@ function careerPositionPages() {
         h1: position.title,
         h2: position.place,
         answer: `Vividbooks hledá do týmu: ${position.title} (${position.place}).`,
+        // Vlastní náhled pro sdílení (1200×630, public/og/kariera/<id>.png); bez něj obecný.
+        ...(existsSync(path.join(root, 'public/og/kariera', `${position.id}.png`))
+          ? {
+              image: `${SITE_URL}/og/kariera/${position.id}.png`,
+              imageAlt: `Kariéra ve Vividbooks: ${position.title} (${position.place})`,
+            }
+          : {}),
       };
       if (previewPath) pages.push({ ...base, path: `${previewPath}/${position.id}`, noIndex: true });
       if (isPublic && publicPath) pages.push({ ...base, path: `${publicPath}/${position.id}` });
@@ -689,6 +772,12 @@ async function main() {
 
   const { bySlug: productsBySlug, unpublishedSlugs, count: productCount } = await fetchProductsCatalog();
   console.log(`[prerender-seo] Loaded ${productCount} products for Product OG + JSON-LD`);
+  if (productCount === 0 && process.env.PRERENDER_ALLOW_EMPTY_CATALOG !== '1') {
+    // Bez katalogu by produktové stránky dostaly titulky ze slugu a obecné popisy (stalo se na Vercelu).
+    console.error('[prerender-seo] Katalog produktů se nenačetl — build zastaven, aby se nenasadily špatné titulky.');
+    process.exit(1);
+  }
+  await fetchContentCollections();
 
   const homepageHeroOg = await fetchHomepageHeroOg();
   if (homepageHeroOg?.image) {

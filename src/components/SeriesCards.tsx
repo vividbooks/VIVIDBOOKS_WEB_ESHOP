@@ -1,9 +1,11 @@
 import React from 'react';
 import { useLocation } from 'react-router';
 import { productDetailPath, subjectToSlug } from '../utils/slugify';
-import { TEST_HOMEPAGE_PATH } from '../config/testHomepage';
+import { newSubjectPath } from '../config/testHomepage';
 import { useProducts } from '../contexts/ProductsContext';
 import { CLOVEK_A_JEHO_SVET, catalogGroupMembers } from '../utils/catalogGroups';
+import { subjectAnimationFor } from './SubjectAnimations';
+import { TabletMockup } from './DeviceMockups';
 
 /**
  * Homepage (zatím jen testovací kopie, TEST_HOMEPAGE_PATH): místo pásu sešitů předmětu tři velké karty řad.
@@ -40,8 +42,12 @@ type SeriesDef = {
   digital?: boolean;
   /** Z katalogu: obálky kterých ročníků dát přes sebe (pořadí v seznamu ročníků řady; první je vpředu), aby karty nebyly stejné. */
   coverGrades?: number[];
+  /** Celý název řady, když karta ukazuje jen ročník (nadpis bloku na stránce předmětu, „Více o řadě …“). */
+  fullTitle?: string;
   /** Text rozklikávacího „Více o řadě …“ na stránce předmětu; bez něj zástupný [TEXT] (texty nevymýšlet). */
   about?: string;
+  /** Není to jiný formát téhož sešitu (atlasy): nenabízet ve formátech na detailu sešitu. */
+  notFormat?: boolean;
 };
 
 const MATH_SERIES: SeriesDef[] = [
@@ -70,23 +76,25 @@ const MATH_SERIES: SeriesDef[] = [
   },
   {
     key: 'moje-matematika',
-    title: 'Moje Matematika',
+    title: 'Učebnice matematiky',
     label: 'Učebnice / portfolio',
     description: 'Učební text s vlastním prostorem',
     typ: 'moje-matematika',
     bg: '#f8f9fc',
     placeholder: true,
     match: (n) => n.includes('moje matematik'),
+    // Podle skillu matematika-ucebnice-s-ukoly (učební text spojený s úkoly listu Krok za krokem).
+    about: 'Učebnice a pracovní sešit v jednom: výklad učiva propojený s úkoly a s místem na vlastní řešení, které si žák nechá jako portfolio.',
   },
   {
     key: 'digital',
     title: 'Digitální učebnice',
     label: 'Digitální přístup',
-    description: 'Celá učebnice online, na tabuli i u žáků',
+    description: 'Listy, testy a příklady na tabuli i u žáků',
     typ: 'digital',
     bg: '#f8f9fc',
     digital: true,
-    about: 'Tisíce příkladů v různých obtížnostech, soutěže a interaktivní pracovní listy. Zdarma od 15 ks sešitů. Lze zakoupit i samostatně bez sešitů.',
+    about: 'Jednotlivé listy na tabuli i u žáků, testy a tisíce příkladů v různých obtížnostech. Zdarma ke škole od 15 ks sešitů.',
   },
 ];
 
@@ -94,11 +102,13 @@ const PHYSICS_SERIES: SeriesDef[] = [
   {
     key: 'krok',
     title: 'Krok za krokem',
-    label: 'Pracovní sešity',
+    label: 'Pracovní učebnice',
     description: 'Žáci objevují fyzikální jevy',
     typ: 'krok',
     bg: '#f8f9fc',
     match: (n) => n.includes('krok za krokem'),
+    // Texty řad Fyziky podle autora (František Cáb, 29. 11. 2026), Krok za krokem zkrácený.
+    about: 'Pracovní učebnice, ve které žák fyziku sám objevuje: přes obrázky, pokusy a simulace dojde k jevům a hned je procvičí.',
   },
   {
     key: 'pro-vsechny',
@@ -109,15 +119,18 @@ const PHYSICS_SERIES: SeriesDef[] = [
     bg: '#f8f9fc',
     coverGrades: [0, 1, 2],
     match: (n) => n.includes('pracovní sešit') && !n.includes('krok za krokem'),
+    // Nový popis od Vítka 29. 11. 2026 (stejný pro fyziku i chemii, jen předmět)
+    about: 'Pracovní sešit Pro všechny slouží k upevnění probraného učiva. Obsahuje pracovní listy, díky kterým si žáci ověří, že látce rozumějí, a volné listy pro zápis a výpočty. Tento pracovní sešit se tak může stát ideálním souhrnem potřebných vědomostí z fyziky na základní škole.',
   },
   {
     key: 'moje-fyzika',
-    title: 'Moje Fyzika',
+    title: 'Učebnice fyziky',
     label: 'Učebnice / portfolio',
     description: 'Učební text s vlastním prostorem',
     typ: 'moje-fyzika',
     bg: '#f8f9fc',
     match: (n) => n.includes('moje fyzika'),
+    about: 'Učební text podaný tak, aby mu žák porozuměl: látku vykládá na příkladech a obrázcích, vysvětluje jevy, zavádí pojmy a vztahy a ukazuje, jak se s nimi pracuje. Portfolio lze kombinovat s libovolnými materiály Vividbooks Fyzika.',
   },
   {
     key: 'digital',
@@ -127,6 +140,7 @@ const PHYSICS_SERIES: SeriesDef[] = [
     typ: 'digital',
     bg: '#f8f9fc',
     digital: true,
+    about: 'Celá učebnice online: výklad, interaktivní pracovní listy, testy a řešení – na tabuli i u žáků.',
   },
 ];
 
@@ -140,15 +154,17 @@ const BIOLOGY_SERIES: SeriesDef[] = [
     bg: '#f8f9fc',
     coverGrades: [0, 1, 2],
     match: (n) => n.includes('pracovní sešit'),
+    about: 'Pracovní sešit ke každému ročníku 6.–9. s úlohami k procvičení učiva.',
   },
   {
     key: 'muj-prirodopis',
-    title: 'Můj Přírodopis',
+    title: 'Učebnice přírodopisu',
     label: 'Učebnice / portfolio',
     description: 'Učební text s vlastním prostorem',
     typ: 'muj-prirodopis',
     bg: '#f8f9fc',
     match: (n) => n.includes('můj přírodopis'),
+    about: 'Učebnice a pracovní sešit v jednom: výklad učiva propojený s úkoly a s místem na vlastní řešení, které si žák nechá jako portfolio.',
   },
   {
     key: 'digital',
@@ -158,6 +174,7 @@ const BIOLOGY_SERIES: SeriesDef[] = [
     typ: 'digital',
     bg: '#f8f9fc',
     digital: true,
+    about: 'Celá učebnice online: výklad, interaktivní pracovní listy, testy a řešení – na tabuli i u žáků.',
   },
 ];
 
@@ -173,26 +190,29 @@ const CHEMISTRY_SERIES: SeriesDef[] = [
     coverParts: true,
     // Dosavadní pracovní sešity chemie; „pracovní sešit“ je i v názvu řady Krok za krokem.
     match: (n) => n.includes('pracovní sešit') && !n.includes('krok za krokem'),
+    about: 'Pracovní sešit Pro všechny slouží k upevnění probraného učiva. Obsahuje pracovní listy, díky kterým si žáci ověří, že látce rozumějí, a volné listy pro zápis a výpočty. Tento pracovní sešit se tak může stát ideálním souhrnem potřebných vědomostí z chemie na základní škole.',
   },
   {
     key: 'krok',
     title: 'Krok za krokem',
-    label: 'Pracovní sešity',
+    label: 'Pracovní učebnice',
     description: 'Sešit pro 8. a 9. ročník',
     typ: 'krok',
     bg: '#f8f9fc',
     coverParts: true,
     match: (n) => n.includes('krok za krokem'),
+    about: 'Pro učitele, kteří nechají žáky samostatně objevovat: žáci krok za krokem docházejí k chemickým jevům a hned je procvičí.',
   },
   {
     key: 'moje-chemie',
-    title: 'Moje Chemie',
+    title: 'Učebnice chemie',
     label: 'Učebnice / portfolio',
     description: 'Učební text s vlastním prostorem',
     typ: 'moje-chemie',
     bg: '#f8f9fc',
     coverParts: true,
     match: (n) => n.includes('moje chemie'),
+    about: 'Učebnice a pracovní sešit v jednom: výklad učiva propojený s úkoly a s místem na vlastní řešení, které si žák nechá jako portfolio.',
   },
   {
     key: 'badatelsky-denik',
@@ -203,6 +223,7 @@ const CHEMISTRY_SERIES: SeriesDef[] = [
     bg: '#f8f9fc',
     coverParts: true,
     match: (n) => n.includes('badatelský deník'),
+    about: 'Deník k pokusům: žáci do něj zapisují vlastní pozorování, měření a závěry.',
   },
   {
     key: 'digital',
@@ -212,10 +233,44 @@ const CHEMISTRY_SERIES: SeriesDef[] = [
     typ: 'digital',
     bg: '#f8f9fc',
     digital: true,
+    about: 'Celá učebnice online: výklad, interaktivní pracovní listy, testy a řešení – na tabuli i u žáků.',
   },
 ];
 
 /** Dějepis a zeměpis: na webu zatím jen neveřejné sešity; testovací stránky předmětů je ukazují. */
+// Mimo fyziku, chemii a přírodopis není digitální přístup celá učebnice, ale listy, testy a aplikace (Vítek 28. 11. 2026).
+const DIGITAL_CARD: SeriesDef = {
+  key: 'digital',
+  title: 'Digitální učebnice',
+  label: 'Digitální přístup',
+  description: 'Listy a testy na tabuli i u žáků',
+  typ: 'digital',
+  bg: '#f8f9fc',
+  digital: true,
+  about: 'Jednotlivé listy na tabuli i u žáků, testy a interaktivní cvičení.',
+};
+/** Dějepis a zeměpis: digitální přístup zdarma od 15 ks sešitů, s aplikacemi atlas a časová osa. */
+const DIGITAL_CARD_DZ: SeriesDef = {
+  ...DIGITAL_CARD,
+  description: 'Listy, testy, atlas a časová osa',
+  about: 'Jednotlivé listy na tabuli i u žáků, testy a interaktivní aplikace jako atlas nebo časová osa. Zdarma ke škole od 15 ks sešitů.',
+};
+
+/** Kategorie Atlasy na stránce předmětu i na homepage (Vítek 3. 12. 2026): atlasy dřív padaly do „Další tituly“. */
+/** `prefix`: začátek názvu atlasu daného předmětu (v řádku Dějepis a zeměpis jsou atlasy obou předmětů pohromadě). */
+const atlasCard = (description: string, prefix: string): SeriesDef => ({
+  key: 'atlasy',
+  typ: 'atlasy',
+  title: 'Atlasy',
+  label: 'Atlasy',
+  description,
+  bg: '#f8f9fc',
+  coverParts: true,
+  notFormat: true,
+  // „Velký školní atlas světa“ nezačíná na „školní“ — stačí „<prefix> atlas“ kdekoli v názvu (Vítek 4. 12. 2026).
+  match: (n) => n.includes(`${prefix} atlas`),
+});
+
 const HISTORY_SERIES: SeriesDef[] = [
   {
     key: 'dejepis-krok',
@@ -225,10 +280,11 @@ const HISTORY_SERIES: SeriesDef[] = [
     typ: 'krok',
     bg: '#f8f9fc',
     match: (n) => n.includes('dějepis') && n.includes('krok za krokem'),
+    about: 'Pracovní sešit pro 6.–9. ročník: žáci pracují s prameny, dobovými fotkami a otázkami.',
   },
   {
     key: 'muj-dejepis',
-    title: 'Můj Dějepis',
+    title: 'Učebnice dějepisu',
     label: 'Učebnice / portfolio',
     description: 'Učební text s vlastním prostorem',
     typ: 'muj-dejepis',
@@ -237,7 +293,10 @@ const HISTORY_SERIES: SeriesDef[] = [
     coverGrades: [1, 2, 3],
     placeholder: true,
     match: (n) => n.includes('můj dějepis'),
+    about: 'Učebnice a pracovní sešit v jednom: výklad učiva propojený s úkoly a s místem na vlastní řešení, které si žák nechá jako portfolio.',
   },
+  atlasCard('Dějepisný atlas světa', 'dějepisný'),
+  DIGITAL_CARD_DZ,
 ];
 
 const GEO_SERIES: SeriesDef[] = [
@@ -248,7 +307,8 @@ const GEO_SERIES: SeriesDef[] = [
     description: 'Sešit pro 6. a 7. ročník',
     typ: 'obecny',
     bg: '#f8f9fc',
-    match: (n) => n.includes('zeměpis obecný'),
+    match: (n) => n.includes('zeměpis obecný') && !n.includes('můj'),
+    about: 'Pracovní sešit obecného zeměpisu pro 6. a 7. ročník.',
   },
   {
     key: 'zemepis-regionalni',
@@ -259,129 +319,121 @@ const GEO_SERIES: SeriesDef[] = [
     bg: '#f8f9fc',
     // Vpředu 6. a 7. ročník (skutečné obálky), pak 8.
     coverGrades: [0, 1, 2],
-    match: (n) => n.includes('zeměpis regionální'),
+    match: (n) => n.includes('zeměpis regionální') && !n.includes('můj'),
+    about: 'Pracovní sešit regionálního zeměpisu pro 6.–9. ročník.',
   },
+  // Učebnice zeměpisu ve dvou řadách jako sešity: regionální 6.–9. a obecná 6.–7. (Vítek 5. 12. 2026).
   {
-    key: 'muj-zemepis',
-    title: 'Můj Zeměpis',
+    key: 'muj-zemepis-regionalni',
+    title: 'Učebnice zeměpisu regionální',
     label: 'Učebnice / portfolio',
-    description: 'Učební text s vlastním prostorem',
+    description: 'Učební text s vlastním prostorem, 6.–9. ročník',
     typ: 'muj-zemepis',
     bg: '#f8f9fc',
     placeholder: true,
-    match: (n) => n.includes('můj zeměpis'),
+    match: (n) => n.includes('můj zeměpis') && !n.includes('obecný'),
+    about: 'Učebnice a pracovní sešit v jednom: výklad učiva propojený s úkoly a s místem na vlastní řešení, které si žák nechá jako portfolio.',
   },
+  {
+    key: 'muj-zemepis-obecny',
+    title: 'Učebnice zeměpisu obecná',
+    label: 'Učebnice / portfolio',
+    description: 'Učební text s vlastním prostorem, 6. a 7. ročník',
+    typ: 'muj-zemepis-obecny',
+    bg: '#f8f9fc',
+    placeholder: true,
+    match: (n) => n.includes('můj zeměpis obecný'),
+    about: 'Učebnice a pracovní sešit v jednom: výklad učiva propojený s úkoly a s místem na vlastní řešení, které si žák nechá jako portfolio.',
+  },
+  atlasCard('Školní atlas Česka a Školní atlas světa', 'školní'),
+  DIGITAL_CARD_DZ,
 ];
 
 /** Homepage: dějepis a zeměpis v jednom řádku, karty vedou na testovací stránku svého předmětu. */
 const HISTORY_GEO_SERIES: SeriesDef[] = [
-  ...HISTORY_SERIES.map((x) => ({ ...x, subject: 'Dějepis' })),
-  ...GEO_SERIES.map((x) => ({ ...x, subject: 'Zeměpis' })),
+  ...HISTORY_SERIES.filter((x) => !x.digital).map((x) => ({ ...x, subject: 'Dějepis' })),
+  ...GEO_SERIES.filter((x) => !x.digital).map((x) => ({ ...x, subject: 'Zeměpis' })),
 ];
 
 /** Karta po ročnících (1. stupeň): obálky dílů daného ročníku, proklik s filtrem ročníku. */
-const gradeCard = (rocnik: number, description: string): SeriesDef => ({
-  key: `rocnik-${rocnik}`,
-  title: `${rocnik}. ročník`,
-  label: 'Pracovní sešity',
-  description,
-  rocnik: String(rocnik),
-  bg: '#f8f9fc',
-  coverParts: true,
-  match: (n) => n.includes(`${rocnik}. ročník`) && n.includes('díl'),
-});
 
-const DIGITAL_CARD: SeriesDef = {
-  key: 'digital',
-  title: 'Digitální učebnice',
-  label: 'Digitální přístup',
-  description: 'Celá učebnice online, na tabuli i u žáků',
-  typ: 'digital',
-  bg: '#f8f9fc',
-  digital: true,
-};
 
 const APP_LIBRARY = 'https://nove.vividbooks.com/knihovna';
 
-/** Sešit předmětu bez stránky na webu: obálka a proklik ze sešitu, bez něj zástupná obálka a knihovna aplikace. */
-const appOnlyCard = (key: string, title: string, label: string, description: string, href: string, placeholderText: string, match: (n: string) => boolean): SeriesDef => ({
+
+/** Typová karta 1. stupně (filtr podle typu): ročník se vybírá zvlášť tlačítky „N. ročník“. */
+const typeCard = (key: string, typ: string, title: string, label: string, description: string, match: (n: string) => boolean, extra: Partial<SeriesDef> = {}): SeriesDef => ({
   key,
+  typ,
   title,
   label,
   description,
   bg: '#f8f9fc',
-  placeholder: true,
-  placeholderText,
-  href,
   match,
+  ...extra,
 });
 
 const MATH1_SERIES: SeriesDef[] = [
-  gradeCard(1, 'Tři díly a Početníček'),
-  gradeCard(2, 'Tři díly a Početníček'),
-  gradeCard(3, 'Tři díly'),
+  // Po ročnících jako čeština (Vítek 28. 11. 2026): 1., 2. a 3. ročník zvlášť, každý ve třech dílech.
+  ...[1, 2, 3].map((g) => typeCard(`m1-${g}`, `m1-${g}`, `Matematika ${g}`, 'Pracovní učebnice', `${g}. ročník ve třech dílech a Početníček`,
+    // Početníček ročníku patří do jeho dlaždice, ne zvlášť (Vítek 28. 11. 2026); na obálkách jen díly 1–3.
+    (n) => new RegExp(`\\b${g}\\. ročník \\/ (\\d\\. díl|početníček)`).test(n), { coverParts: true, fullTitle: `Matematika ${g}. ročník` })),
   DIGITAL_CARD,
 ];
 
-const CJS_HREF = `${APP_LIBRARY}/stupen-1/clovek-a-jeho-svet`;
-/** 4. ročník Člověka a jeho světa (vlastivěda, přírodověda) a informatika; zatím jen 4. ročník (5. je v aplikaci taky). */
-const VLASTIVEDA_4_CARD: SeriesDef = { ...appOnlyCard('vlastiveda-4', '4. ročník', 'Vlastivěda', 'Vlastivěda pro 4. ročník', CJS_HREF, 'Vlastivěda 4', (n) => n.startsWith('vlastivěda')), href: undefined, rocnik: '4' };
-const PRIRODOVEDA_4_CARD: SeriesDef = { ...appOnlyCard('prirodoveda-4', '4. ročník', 'Přírodověda', 'Přírodověda pro 4. ročník', CJS_HREF, 'Přírodověda 4', (n) => n.startsWith('přírodověda')), href: undefined, rocnik: '4' };
+/** Člověk a jeho svět 4. ročník (vlastivěda, přírodověda) jako typ. */
+const CLOVEK_4_CARD: SeriesDef = typeCard('clovek-4', 'clovek-4', 'Člověk a jeho svět', 'Pracovní učebnice', 'Vlastivěda a přírodověda pro 4. ročník',
+  (n) => n.startsWith('vlastivěda') || n.startsWith('přírodověda'), { placeholder: true, placeholderText: 'Člověk a jeho svět 4', coverParts: true });
 const INFORMATIKA_SERIES: SeriesDef[] = [
-  { ...appOnlyCard('informatika-4', '4. ročník', 'Pracovní sešit', 'Informatika pro 4. ročník', `${APP_LIBRARY}/stupen-1/informatika`, 'Informatika 4', (n) => n.startsWith('informatika')), href: undefined, rocnik: '4' },
+  typeCard('informatika-sesit', 'sesit', 'Informatika', 'Pracovní učebnice', 'Informatika pro 4. ročník',
+    (n) => n.startsWith('informatika'), { placeholder: true, placeholderText: 'Informatika 4', href: undefined }),
 ];
 
-const PRVOUKA_SERIES: SeriesDef[] = [
-  gradeCard(1, 'Pracovní sešit ve dvou dílech'),
-  gradeCard(2, 'Pracovní sešit ve dvou dílech'),
-  gradeCard(3, 'Pracovní sešit, 1. díl'),
-  DIGITAL_CARD,
-];
+const PRVOUKA_CARD: SeriesDef = typeCard('prvouka', 'prvouka', 'Prvouka', 'Pracovní učebnice', '1.–3. ročník, každý ve dvou dílech',
+  (n) => n.startsWith('prvouka'));
+const PRVOUKA_SERIES: SeriesDef[] = [PRVOUKA_CARD, DIGITAL_CARD];
 
-/** Člověk a jeho svět: Prvouka 1.–3. ročník, Vlastivěda a Přírodověda 4. ročník, digitální učebnice Prvouky. */
-const CLOVEK_SERIES: SeriesDef[] = [
-  { ...gradeCard(1, 'Prvouka, pracovní sešit ve dvou dílech'), label: 'Prvouka' },
-  { ...gradeCard(2, 'Prvouka, pracovní sešit ve dvou dílech'), label: 'Prvouka' },
-  { ...gradeCard(3, 'Prvouka, pracovní sešit ve dvou dílech'), label: 'Prvouka' },
-  DIGITAL_CARD,
-  // Vlastivěda a přírodověda (4. ročník) vedle sebe na samostatném řádku.
-  VLASTIVEDA_4_CARD,
-  PRIRODOVEDA_4_CARD,
-];
+/** Člověk a jeho svět: Prvouka 1.–3. ročník, Člověk a jeho svět 4. ročník (vlastivěda + přírodověda), digitální učebnice Prvouky. */
+const CLOVEK_SERIES: SeriesDef[] = [PRVOUKA_CARD, CLOVEK_4_CARD, atlasCard('Vlastivědný atlas světa', 'vlastivědný'), DIGITAL_CARD];
 
 const CZECH_SERIES: SeriesDef[] = [
   {
     key: 'pisanky',
     title: 'Písanky',
     label: 'Vázané i nevázané písmo',
-    description: 'Písanky ve třech dílech a čáranky',
+    description: 'Písanky, čáranky a Čárymáry pro předškoláky',
     typ: 'pisanky',
     bg: '#f8f9fc',
     coverParts: true,
-    match: (n) => n.includes('pro vázané písmo') || n.includes('pro nevázané písmo'),
+    // i Písanka velkých písmen a Čárymáry pro předškoláky (jinak padaly do „Další tituly“)
+    match: (n) => n.includes('pro vázané písmo') || n.includes('pro nevázané písmo') || n.includes('písanka velkých písmen') || n.includes('čárymáry'),
   },
+  // Pracovní sešity češtiny: 1. ročník ve třech dílech a 4. ročník A/B jako dvě dlaždice
+  // (Vítek 28. 11. 2026: 4. ročník jako vlastní dlaždice, „i když je to proti systému“).
   {
-    key: 'slabikare',
-    title: 'Český jazyk',
-    label: '1. ročník',
-    description: 'Pracovní sešit pro 1. ročník ve třech dílech',
-    typ: 'slabikare',
+    key: 'cj-sesity',
+    title: 'Český jazyk 1',
+    fullTitle: 'Český jazyk 1. ročník',
+    label: 'Pracovní učebnice',
+    description: '1. ročník ve třech dílech',
+    typ: 'cj',
     bg: '#f8f9fc',
     coverParts: true,
-    // Dřív „Slabikář 1.–3. díl“; od 13. 11. 2026 „Český jazyk 1. ročník / N. díl“.
-    match: (n) => n.includes('slabikář') || n.includes('český jazyk 1. ročník'),
+    match: (n) => n.includes('slabikář') || (n.includes('český jazyk') && n.includes('1. ročník') && !n.includes('čteme o')),
   },
   {
-    key: 'ctenarska-gramotnost',
-    title: 'Čtenářská gramotnost',
-    label: 'Sešity',
-    description: 'První čtení, Čteme o vlastivědě, o přírodovědě a o informatice',
-    typ: 'ctenarska-gramotnost',
+    key: 'cj-4',
+    title: 'Český jazyk 4',
+    fullTitle: 'Český jazyk 4. ročník',
+    label: 'Pracovní učebnice',
+    description: '4. ročník, díl A a B',
+    typ: 'cj-4',
     bg: '#f8f9fc',
-    placeholder: true,
-    placeholderText: 'První čtení',
-    match: (n) => n.includes('první čtení') || n.includes('čteme o'),
+    coverParts: true,
+    match: (n) => n.includes('český jazyk') && n.includes('4. ročník') && !n.includes('čteme o'),
   },
+  // Čtenářská gramotnost (První čtení, Čteme o…) zatím pryč (Vítek 5. 12. 2026) — vrátit jako dlaždici
+  // { key: 'ctenarska-gramotnost', label: 'Sešity', placeholder: true, match: první čtení | čteme o }.
   DIGITAL_CARD,
 ];
 
@@ -396,13 +448,26 @@ export const APP_ONLY_GROUPS: { group: string; after: string; stupen: 1 | 2; cat
 
 /** Produkt v testovací variantě: ukázat i neveřejné (připravené) sešity; levácké a jinak skryté ne. */
 export const isTestCatalogVisible = (p: any) =>
-  (!p.hideFromCatalog || p.unpublished === true) && p.handedness !== 'left';
+  (!p.hideFromCatalog || p.unpublished === true) && p.handedness !== 'left' && !p.hiddenForNow && !isReadingLiteracyBook(p);
 
-const seriesOfBook = (group: string, p: any): SeriesDef | undefined => {
+/** Čtenářská gramotnost (První čtení, Čteme o…) zatím na webu vůbec (Vítek 5. 12. 2026). */
+const isReadingLiteracyBook = (p: any) => {
+  const n = String(p?.name || '').toLowerCase();
+  return n.includes('první čtení') || n.includes('čteme o');
+};
+
+export const seriesOfBook = (group: string, p: any): SeriesDef | undefined => {
   const name = String(p.name || '').toLowerCase();
   return (SERIES_BY_GROUP[group] ?? []).find((s) =>
     s.typ && (s.digital ? p.type === 'online' : p.type !== 'online' && !!s.match?.(name)));
 };
+
+/** Nadpis řady na stránce předmětu: celý název (karty po ročnících), jinak název; dvě řady stejného názvu rozliší štítek. */
+export function seriesTitle(group: string, s: { title: string; label: string; key: string; fullTitle?: string }): string {
+  if (s.fullTitle) return s.fullTitle;
+  const twin = (SERIES_BY_GROUP[group] ?? []).some((o) => o.key !== s.key && o.title === s.title);
+  return twin ? `${s.title} · ${s.label}` : s.title;
+}
 
 /** Filtr `?typ=` testovací stránky předmětu podle karty řady; bez platné řady `null`. */
 export function seriesBookFilter(group: string, typ: string | null): ((p: any) => boolean) | null {
@@ -416,26 +481,38 @@ export function seriesBookBlocks(group: string, books: any[]): { key: string; ti
   if (series.filter((s) => !s.digital).length < 2) return null;
   const blocks = series.map((s) => ({
     key: s.key,
-    title: s.digital ? 'Digitální přístup' : s.title,
+    title: s.digital ? 'Digitální přístup' : seriesTitle(group, s),
     books: books.filter((p) => seriesOfBook(group, p) === s),
   }));
   const rest = books.filter((p) => !seriesOfBook(group, p));
-  return [...blocks, { key: 'dalsi', title: 'Další tituly', books: rest }].filter((b) => b.books.length > 0);
+  // Stránka předmětu: digitální přístup vždy dole (Vítek 28. 11. 2026); na homepage zůstává první.
+  const digitalKeys = new Set(series.filter((s) => s.digital).map((s) => s.key));
+  const ordered = [...blocks.filter((b) => !digitalKeys.has(b.key)), ...blocks.filter((b) => digitalKeys.has(b.key))];
+  return [...ordered, { key: 'dalsi', title: 'Další tituly', books: rest }].filter((b) => b.books.length > 0);
 }
 
+/** Skupiny, jejichž karty mají na homepage zůstat v jednom řádku i při pěti kartách. */
+const ONE_ROW_GROUPS = new Set(['Český jazyk', 'Chemie']);
+
 /** Skupiny homepage (podle předmětu), které místo pásu sešitů ukazují karty řad. */
+/** Digitální učebnice jako první karta řady (Vítek 28. 11. 2026: napřed digitál — 2. stupeň i čeština, matika a prvouka 1. st.). */
+const digitalFirst = (list: SeriesDef[]): SeriesDef[] => [...list.filter((x) => x.digital), ...list.filter((x) => !x.digital)];
+
+/** Řádek, kde má smysl ⓘ „čím se řady liší“: aspoň dvě řady s textem `about`. */
+export const hasSeriesAbout = (group: string) => (SERIES_BY_GROUP[group] ?? []).filter((s) => s.about).length >= 2;
+
 export const SERIES_BY_GROUP: Record<string, SeriesDef[]> = {
-  'Matematika 2. stupeň': MATH_SERIES,
-  Fyzika: PHYSICS_SERIES,
-  Přírodopis: BIOLOGY_SERIES,
-  Chemie: CHEMISTRY_SERIES,
+  'Matematika 2. stupeň': digitalFirst(MATH_SERIES),
+  Fyzika: digitalFirst(PHYSICS_SERIES),
+  Přírodopis: digitalFirst(BIOLOGY_SERIES),
+  Chemie: digitalFirst(CHEMISTRY_SERIES),
   'Dějepis a zeměpis': HISTORY_GEO_SERIES,
   Dějepis: HISTORY_SERIES,
   Zeměpis: GEO_SERIES,
-  'Matematika 1. stupeň': MATH1_SERIES,
-  Prvouka: PRVOUKA_SERIES,
-  'Český jazyk': CZECH_SERIES,
-  [CLOVEK_A_JEHO_SVET]: CLOVEK_SERIES,
+  'Matematika 1. stupeň': digitalFirst(MATH1_SERIES),
+  Prvouka: digitalFirst(PRVOUKA_SERIES),
+  'Český jazyk': digitalFirst(CZECH_SERIES),
+  [CLOVEK_A_JEHO_SVET]: digitalFirst(CLOVEK_SERIES),
   Informatika: INFORMATIKA_SERIES,
 };
 
@@ -577,7 +654,20 @@ const gradeOf = (name: string) => name.match(/(\d+)\.\s*ročník/i)?.[1] ?? name
 const byGrade = (a: any, b: any) =>
   (Number(gradeOf(String(a.name || ''))) || 99) - (Number(gradeOf(String(b.name || ''))) || 99) || byOrder(a, b);
 
-const partOf = (name: string) => Number(name.match(/(\d+)\.\s*díl/i)?.[1]) || 99;
+/** Ročník sešitu (pole `rocnik`, jinak „N. ročník“ v názvu) — pro zachování `?rocnik=` při přepnutí řady. */
+const bookGrade = (b: any): string | null => {
+  const raw = parseInt(String(b?.rocnik ?? ''), 10);
+  if (!Number.isNaN(raw)) return String(raw);
+  return String(b?.name || '').match(/(\d+)\.\s*ro[čc]n/i)?.[1] ?? null;
+};
+
+/** Číslo dílu: „2. díl“, nebo díl písmenem na konci názvu („… – A“, „… – B“). */
+const partOf = (name: string) => {
+  const n = Number(name.match(/(\d+)\.\s*díl/i)?.[1]);
+  if (n) return n;
+  const letter = name.match(/[–-]\s*([ABC])\s*$/)?.[1];
+  return letter ? 'ABC'.indexOf(letter) + 1 : 99;
+};
 
 /** Až tři díly jedné řady: podle čísla dílu (bez dílu, např. čáranka, až za nimi), pak podle `poradi`. */
 function pickParts(books: any[]): Cover[] {
@@ -600,12 +690,46 @@ function pickCovers(books: any[], order: number[] = [0, 1, 2]): Cover[] {
   return picked.map((b) => ({ name: b.name, image: b.image, product: b }));
 }
 
+/** Smyčky obrazovek aplikací (výřezy z videí) pro kartu digitální učebnice. */
+const DIGITAL_SCREEN_VIDEOS: Array<[RegExp, string]> = [
+  [/^(český jazyk|cesky jazyk|čeština)$/i, '/videa/pisanka-obrazovka.mp4'],
+  [/^přírodopis$/i, '/videa/3d-modely-obrazovka.mp4'],
+  [/^zeměpis$/i, '/videa/atlas-obrazovka.mp4'],
+  [/^matematika\s*2\.?\s*stupe/i, '/matematika-videa/pocetnik-tablet.mp4'],
+  // Prvouka 3/1 str. 41: přetahování samolepek plodů k rostlinám na nástěnce (scenare/prvouka-samolepky.json)
+  [/^(prvouka|člověk a jeho svět)$/i, '/videa/prvouka-obrazovka.mp4'],
+];
+
+/** Obsah displeje tabletu digitální učebnice: výřez obrazovky z videa, jinak animace předmětu. */
+export function digitalScreenContent(group: string): React.ReactNode | undefined {
+  const g = String(group || '').trim();
+  const screenVideo = DIGITAL_SCREEN_VIDEOS.find(([re]) => re.test(g))?.[1];
+  if (screenVideo) {
+    return (
+      <video
+        src={screenVideo}
+        poster={screenVideo.replace(/\.mp4$/, '.jpg')}
+        autoPlay
+        muted
+        loop
+        playsInline
+        preload="metadata"
+        className="h-full w-full object-cover"
+      />
+    );
+  }
+  return subjectAnimationFor(g, { secondStage: /2\.?\s*stupe/i.test(g), className: 'aspect-square h-[88%] w-auto max-w-[88%]' });
+}
+
 export function SeriesCards({
   mainGroup,
   books,
   digitalProduct,
   navigate,
   compact = false,
+  digitalLast = false,
+  onlyDigital = false,
+  digitalTitle,
 }: {
   mainGroup: string;
   books: any[];
@@ -614,9 +738,14 @@ export function SeriesCards({
   navigate: (path: string) => void;
   /** Nízké karty naležato (stránka předmětu) — víc místa pro produkty pod nimi. */
   compact?: boolean;
+  /** Stránka předmětu: karta digitální učebnice na konec (homepage ji má první). */
+  digitalLast?: boolean;
+  /** Rozcestník Digitální učebnice (/aplikace): jen karta digitální učebnice předmětu, bez obalu, s názvem předmětu. */
+  onlyDigital?: boolean;
+  digitalTitle?: string;
 }) {
   /** Karty jsou jen na testovací verzi — vedou na testovací stránku předmětu (s dlaždicemi řad nahoře). */
-  const subjectPath = `${TEST_HOMEPAGE_PATH}/predmet/${subjectToSlug(catalogGroupMembers(mainGroup)[0])}`;
+  const subjectPath = newSubjectPath(subjectToSlug(catalogGroupMembers(mainGroup)[0]));
   const location = useLocation();
   const { products } = useProducts();
   /** Návrh náhledu digitální učebnice: `?dig=1`–`5` (jen pro srovnání variant). */
@@ -631,14 +760,38 @@ export function SeriesCards({
   /** Rozbalený popis řady („Více o řadě …“) na stránce předmětu. */
   const [aboutKey, setAboutKey] = React.useState<string | null>(null);
   const toggleAbout = (key: string) => setAboutKey((k) => (k === key ? null : key));
-  const aboutLabel = (s: SeriesDef) => (s.digital ? 'Více o digitální učebnici' : `Více o řadě ${s.title}`);
+  /** Homepage: ⓘ v rohu dlaždice rozbalí celý řádek — dlaždice se protáhnou a ukážou, čím se řady liší (`about`). */
+  const [showAbout, setShowAbout] = React.useState(false);
+  const rowHasAbout = !compact && hasSeriesAbout(mainGroup);
+  const aboutLabel = (s: SeriesDef) => (s.digital ? 'Více o digitální učebnici' : `Více o řadě ${s.fullTitle ?? s.title}`);
+  /** Animace předmětu pro kartu digitální učebnice (stejná jako v katalogu). */
+  const digitalAnimation = React.useMemo(() => digitalScreenContent(mainGroup), [mainGroup]);
   const workbookCover = pickCovers(books.filter((b) => b.image), [0])[0];
-  const cards = (SERIES_BY_GROUP[mainGroup] ?? []).map((s) => ({
+  // Homepage, řádek Člověk a jeho svět: bez digitální učebnice a s Informatikou v témže řádku (Vítek 28. 11. 2026).
+  const homeClovek = !digitalLast && !onlyDigital && mainGroup === CLOVEK_A_JEHO_SVET;
+  const seriesList = onlyDigital
+    ? (SERIES_BY_GROUP[mainGroup] ?? []).filter((x) => x.digital).map((x) => {
+        // Cena z katalogu (nic se nevymýšlí): měsíční cena rozšířeného přístupu, jinak „zdarma od 15 ks“.
+        const dp = digitalProduct as any;
+        const monthly = String(dp?.priceMonthly || '').match(/\d[\d\s.]*/)?.[0]?.trim();
+        const freeFrom15 = /zdarma od 15/i.test(String(dp?.price || ''));
+        const description = monthly
+          ? `Základní přístup zdarma od 15 ks sešitů, rozšířený od ${monthly} Kč měsíčně`
+          : freeFrom15 ? 'Zdarma od 15 ks pracovních sešitů' : 'Digitální učebnice';
+        return { ...x, title: digitalTitle ?? x.title, description };
+      })
+    : homeClovek
+    ? [...(SERIES_BY_GROUP[mainGroup] ?? []).filter((x) => !x.digital), { ...INFORMATIKA_SERIES[0], key: 'informatika-v-clovek', subject: 'Informatika' }]
+    : SERIES_BY_GROUP[mainGroup] ?? [];
+  const orderedSeries = digitalLast ? [...seriesList.filter((x) => !x.digital), ...seriesList.filter((x) => x.digital)] : seriesList;
+  const cards = orderedSeries.map((s) => ({
     ...s,
     covers: s.digital
       ? (digitalProduct?.image ? [{ name: digitalProduct.name || s.title, image: digitalProduct.image }] : [])
       : (() => {
-        const own = books.filter((b) => b.image && s.match?.(String(b.name || '').toLowerCase()));
+        // karta jiného předmětu (Informatika v řádku Člověk a jeho svět) bere obálky z celého katalogu
+        const pool = s.subject && s.subject !== mainGroup ? products.filter(isTestCatalogVisible) : books;
+        const own = pool.filter((b: any) => b.image && s.match?.(String(b.name || '').toLowerCase()));
         return s.coverParts ? pickParts(own) : pickCovers(own, s.coverGrades);
       })(),
   })).filter((s) => s.covers.length > 0 || s.placeholder);
@@ -649,8 +802,21 @@ export function SeriesCards({
           const [front] = s.covers;
           // Karta ze spojeného řádku: stránka svého předmětu, pokud ji test má, jinak detail sešitu.
           const ownPage = s.subject && SERIES_BY_GROUP[s.subject];
-          const cardPath = ownPage ? `${TEST_HOMEPAGE_PATH}/predmet/${subjectToSlug(s.subject!)}` : subjectPath;
-          const filterHref = s.subject && !ownPage && front?.product
+          const cardPath = ownPage ? newSubjectPath(subjectToSlug(s.subject!)) : subjectPath;
+          // Digitální učebnice: rovnou detail produktu (stránka digitální učebnice), ne filtr seznamu.
+          const digitalTarget = s.digital
+            ? ((digitalProduct as any)?.type === 'online'
+                ? digitalProduct
+                : (() => {
+                    // řádek „Člověk a jeho svět“ = digitální produkt v kategorii Prvouka
+                    const cat = mainGroup === CLOVEK_A_JEHO_SVET ? 'Prvouka' : mainGroup;
+                    return products.find((p: any) => p.type === 'online' && !p.unpublished && (p.category === cat || String(p.category || '').startsWith(`${cat} `)));
+                  })())
+            : undefined;
+          const digitalHref = digitalTarget ? productDetailPath(digitalTarget as any, products) : null;
+          const filterHref = digitalHref
+            ? digitalHref
+            : s.subject && !ownPage && front?.product
             ? productDetailPath(front.product, products)
             : s.href
             ? s.href
@@ -659,12 +825,17 @@ export function SeriesCards({
             : s.rocnik ? `${cardPath}?rocnik=${s.rocnik}` : cardPath;
           const active = isActiveHref(filterHref);
           // Na stránce předmětu: přepnutí řady zachová vybraný ročník; druhý klik na aktivní kartu řadu zruší.
-          const keptRocnik = !s.href && !s.rocnik && location.pathname === subjectPath
+          // Jen když řada v tom ročníku nějaký sešit má — jinak by výběr skončil prázdný (ČJ 1. ročník + 4. ročník).
+          const curRocnik = !s.href && !s.rocnik && location.pathname === subjectPath
             ? new URLSearchParams(location.search).get('rocnik')
+            : null;
+          const ownBooks = s.match ? books.filter((b) => s.match!(String(b.name || '').toLowerCase())) : [];
+          const keptRocnik = curRocnik && (ownBooks.length === 0 || ownBooks.some((b) => bookGrade(b) === curRocnik))
+            ? curRocnik
             : null;
           const withRocnik = (url: string) =>
             keptRocnik ? `${url}${url.includes('?') ? '&' : '?'}rocnik=${keptRocnik}` : url;
-          const href = withRocnik(active ? subjectPath : filterHref);
+          const href = digitalHref ?? withRocnik(active ? subjectPath : filterHref);
           return (
             <a
               key={s.key}
@@ -684,7 +855,15 @@ export function SeriesCards({
               className={`group/series relative ${active ? 'ring-2 ring-inset ring-[#001161]' : ''} snap-start shrink-0 w-[82%] sm:w-[60%] md:w-auto flex items-stretch gap-4 ${stacked ? 'xl:flex-col xl:gap-0' : ''} rounded-[20px] ${compact ? 'p-3 lg:p-3.5 min-h-[120px]' : 'p-4 lg:p-5 min-h-[190px] lg:min-h-[220px]'} transition-all duration-200 hover:shadow-[0_12px_32px_-12px_rgba(0,17,97,0.25)] hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#001161]/30 focus-visible:ring-offset-2`}
             >
               <div className={`relative shrink-0 self-center aspect-square ${compact ? 'w-[40%] max-w-[124px] mr-3' : 'w-[46%] max-w-[180px]'} ${stacked ? 'xl:w-full xl:max-w-[190px] xl:self-center xl:mt-9' : ''}`}>
-                {s.digital && front && (
+                {s.digital && front && digVariant === 0 && digitalAnimation && (
+                  /* Animace předmětu (jako v katalogu) na displeji tabletu. */
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <TabletMockup className="w-full transition-transform duration-300 group-hover/series:-translate-y-1">
+                      {digitalAnimation}
+                    </TabletMockup>
+                  </div>
+                )}
+                {s.digital && front && !(digVariant === 0 && digitalAnimation) && (
                   <DigitalPreview variant={digVariant} group={mainGroup} product={front} workbook={workbookCover} eager={compact} />
                 )}
                 {!s.digital && (() => {
@@ -712,7 +891,28 @@ export function SeriesCards({
                   });
                 })()}
               </div>
-              <div className="flex min-w-0 flex-1 flex-col">
+              {rowHasAbout && s.about && (
+                <span
+                  role="button"
+                  tabIndex={0}
+                  aria-expanded={showAbout}
+                  aria-label={showAbout ? 'Skrýt, čím se řady liší' : 'Čím se řady liší'}
+                  title="Čím se řady liší"
+                  onClick={(e) => { e.preventDefault(); e.stopPropagation(); setShowAbout((v) => !v); }}
+                  onKeyDown={(e) => {
+                    if (e.key !== 'Enter' && e.key !== ' ') return;
+                    e.preventDefault(); e.stopPropagation(); setShowAbout((v) => !v);
+                  }}
+                  className={`absolute bottom-3.5 right-3.5 z-20 flex items-center justify-center size-8 rounded-full transition-colors cursor-pointer ${showAbout ? 'bg-[#001161] text-white' : 'bg-white text-[#001161]/70 hover:text-[#001161] shadow-sm'}`}
+                >
+                  <svg className="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
+                    <circle cx="12" cy="12" r="9" strokeWidth={2} />
+                    <path strokeLinecap="round" strokeWidth={2.2} d="M12 11v5" />
+                    <circle cx="12" cy="7.8" r="1.2" fill="currentColor" stroke="none" />
+                  </svg>
+                </span>
+              )}
+              <div className={`flex min-w-0 flex-1 flex-col ${rowHasAbout ? 'pb-7' : ''}`}>
                 {/* Štítek nesmí přetéct z úzké karty: max. šířka sloupce, delší text se zalomí. */}
                 <span className={`self-start max-w-full rounded-[12px] bg-white px-2.5 ${stacked ? 'xl:absolute xl:top-4 xl:left-4 xl:z-10 xl:max-w-[calc(100%-2rem)]' : ''} py-1 text-[#001161]/70 font-['Fenomen_Sans',sans-serif] text-[11px] lg:text-[12px] font-bold leading-tight`}>
                   {s.label}
@@ -720,7 +920,7 @@ export function SeriesCards({
                 <h3 className={`${compact ? 'mt-auto pt-2 pb-0.5 !text-[15px]' : 'my-auto py-3'} ${stacked ? 'xl:my-0 xl:pt-5 xl:pb-1' : ''} text-[#001161] font-['Fenomen_Sans',sans-serif] font-semibold text-[16px] lg:text-[18px] leading-[1.1]`}>
                   {s.title}
                 </h3>
-                {compact && !s.rocnik ? (
+                {compact && !s.rocnik && s.about ? (
                   // Stránka předmětu: místo popisku jen rozklikávací „Více o řadě …“ (text pod dlaždicemi).
                   <span
                     role="button"
@@ -743,6 +943,13 @@ export function SeriesCards({
                     {s.description}
                   </p>
                 )}
+                {rowHasAbout && s.about && (
+                  <div className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${showAbout ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`} aria-hidden={!showAbout}>
+                    <p className="overflow-hidden text-[#001161]/80 font-['Fenomen_Sans',sans-serif] text-[13px] lg:text-[13.5px] leading-relaxed">
+                      <span className="block pt-2.5 mt-2.5 border-t border-[#001161]/10">{s.about}</span>
+                    </p>
+                  </div>
+                )}
               </div>
             </a>
           );
@@ -750,10 +957,63 @@ export function SeriesCards({
 
   /** Testovací homepage: karty řad nejvýš ve 4 sloupcích (Vítek), na užších šířkách 2, na mobilu vodorovný pás. */
   const HOME_COLS = 'md:grid-cols-2 xl:grid-cols-4';
+  /** Český jazyk: pět karet (písanky, 1. a 4. ročník, čtenářská gramotnost, digitální) v jednom řádku. */
+  const homeCols = ONE_ROW_GROUPS.has(mainGroup) ? 'md:grid-cols-2 xl:grid-cols-5' : HOME_COLS;
   const stripClass = (cols: string) =>
     `flex gap-3 md:gap-5 overflow-x-auto snap-x snap-mandatory pb-2 md:pb-0 md:grid md:overflow-visible ${cols}`;
 
   /* Spojený řádek: nad kartami nadpisy předmětů (Dějepis | Zeměpis). */
+  if (onlyDigital) return <>{cards.map(renderCard)}</>;
+
+  /* Homepage: Člověk a jeho svět a vedle něj Informatika — dva předměty v jednom řádku, každý se svým nadpisem. */
+  if (homeClovek) {
+    const blocks = [
+      { subject: CLOVEK_A_JEHO_SVET, items: cards.filter((c) => !c.subject) },
+      { subject: 'Informatika', items: cards.filter((c) => c.subject === 'Informatika') },
+    ].filter((b) => b.items.length > 0);
+    const total = blocks.reduce((n, b) => n + b.items.length, 0);
+    return (
+      <div className="mb-5 grid gap-y-6 md:gap-x-5 md:grid-cols-2 xl:[grid-template-columns:repeat(var(--n),minmax(0,1fr))]" style={{ ['--n' as any]: total }}>
+        {blocks.map((b) => (
+          <div
+            key={b.subject}
+            className="min-w-0 flex flex-col md:col-span-2 xl:col-[span_var(--span)/span_var(--span)]"
+            style={{ ['--span' as any]: b.items.length }}
+          >
+            <div className="mb-3 flex flex-nowrap items-center justify-between gap-3 min-h-[52px] xl:min-h-[62px]">
+              <h2
+                className="text-[#001161] font-['Cooper_Light',serif] text-[24px] md:text-[34px] xl:text-[41px] leading-tight whitespace-nowrap cursor-pointer hover:opacity-75 transition-opacity"
+                onClick={() => navigate(newSubjectPath(subjectToSlug(b.subject === CLOVEK_A_JEHO_SVET ? catalogGroupMembers(mainGroup)[0] : b.subject)))}
+              >
+                {b.subject}
+              </h2>
+              <button
+                type="button"
+                onClick={() => navigate(newSubjectPath(subjectToSlug(b.subject === CLOVEK_A_JEHO_SVET ? catalogGroupMembers(mainGroup)[0] : b.subject)))}
+                aria-label={`Otevřít celý předmět ${b.subject}`}
+                className={`shrink-0 flex items-center gap-2 rounded-xl border border-[#001161] text-[#001161] hover:bg-[#001161] hover:text-white font-['Fenomen_Sans',sans-serif] text-[13px] font-bold whitespace-nowrap transition-all cursor-pointer ${b.items.length > 1 ? 'px-4 py-2' : 'p-2.5'}`}
+              >
+                {/* jednosloupcový blok (Informatika): jen šipka, ať nadpis s tlačítkem drží jeden řádek */}
+                {b.items.length > 1 ? 'Otevřít celý předmět' : null}
+                <svg className="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                </svg>
+              </button>
+            </div>
+            <div className="flex-1 -mx-4 md:mx-0 px-4 md:px-0">
+              <div
+                className="flex gap-3 md:gap-5 overflow-x-auto snap-x snap-mandatory pb-2 md:pb-0 md:grid md:overflow-visible"
+                style={{ scrollbarWidth: 'none', gridTemplateColumns: `repeat(${b.items.length}, minmax(0, 1fr))` }}
+              >
+                {b.items.map(renderCard)}
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
+
   if (cards.some((c) => c.subject)) {
     const blocks: { subject: string; items: typeof cards }[] = [];
     cards.forEach((c) => {
@@ -783,7 +1043,7 @@ export function SeriesCards({
   return (
     <div className={`${compact ? 'mb-2' : 'mt-3 mb-5'} -mx-4 md:mx-0 px-4 md:px-0`}>
       <div
-        className={stripClass(!compact ? HOME_COLS : cards.length >= 5 ? 'md:grid-cols-2 lg:grid-cols-3' : 'md:grid-cols-2 xl:grid-cols-4')}
+        className={stripClass(!compact ? homeCols : cards.length >= 5 ? 'md:grid-cols-2 lg:grid-cols-3' : 'md:grid-cols-2 xl:grid-cols-4')}
         style={{ scrollbarWidth: 'none' }}
       >
         {cards.map(renderCard)}

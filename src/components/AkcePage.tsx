@@ -86,7 +86,7 @@ export function AkcePage() {
       />
 
       <div className="mb-10 text-center md:text-left">
-        <div className="inline-flex items-center gap-2 rounded-full border border-amber-200/90 bg-gradient-to-r from-amber-50 to-orange-50 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-amber-900/90 mb-3">
+        <div className="inline-flex items-center gap-2 rounded-[8px] border border-amber-200/90 bg-gradient-to-r from-amber-50 to-orange-50 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-amber-900/90 mb-3">
           <Sparkles className="w-3.5 h-3.5" />
           {'E-shop'}
         </div>

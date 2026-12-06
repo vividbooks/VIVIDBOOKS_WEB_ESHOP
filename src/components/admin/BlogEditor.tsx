@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { ContentChecklist } from './ContentChecklist';
+import { checkArticle } from '../../utils/contentChecks';
 import { useEditor, EditorContent, NodeViewWrapper, ReactNodeViewRenderer } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import TiptapImage from '@tiptap/extension-image';
@@ -581,6 +583,7 @@ export default function BlogEditor() {
                 <div className="flex-1 overflow-y-auto">
                   {/* Title field above editor */}
                   <div className="max-w-[820px] mx-auto px-8 pt-8">
+                    <div className="mb-4"><ContentChecklist checks={checkArticle(selected as Record<string, any>)} /></div>
                     <input
                       type="text"
                       value={selected.title || ''}

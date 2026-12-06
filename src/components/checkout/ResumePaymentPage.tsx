@@ -147,14 +147,14 @@ export function ResumePaymentPage() {
           )}
 
           {stripePkLoading && (
-            <div className="inline-flex items-center gap-2 rounded-full bg-[#f8f9fc] px-4 py-2 font-['Fenomen_Sans',sans-serif] text-[13px] text-[#001161]/65 mb-4">
+            <div className="inline-flex items-center gap-2 rounded-[8px] bg-[#f8f9fc] px-4 py-2 font-['Fenomen_Sans',sans-serif] text-[13px] text-[#001161]/65 mb-4">
               <Loader2 className="w-4 h-4 animate-spin" />
               {'Načítám platební klíč…'}
             </div>
           )}
 
           {resumeLoading && (
-            <div className="inline-flex items-center gap-2 rounded-full bg-[#f8f9fc] px-4 py-2 font-['Fenomen_Sans',sans-serif] text-[13px] text-[#001161]/65 mb-4">
+            <div className="inline-flex items-center gap-2 rounded-[8px] bg-[#f8f9fc] px-4 py-2 font-['Fenomen_Sans',sans-serif] text-[13px] text-[#001161]/65 mb-4">
               <Loader2 className="w-4 h-4 animate-spin" />
               {'Načítám platbu…'}
             </div>

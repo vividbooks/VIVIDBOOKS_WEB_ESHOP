@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
-import { CheckCircle2, Maximize, Pause, Play } from 'lucide-react';
+import { ArrowRight, Check, ChevronDown, Maximize, MonitorSmartphone, Pause, Play } from 'lucide-react';
+import { Link } from 'react-router';
 import { publicAssetUrl } from '../utils/publicAssetUrl';
 
 /** Minimální počet sešitů, od kterého škola dostane interaktivní matematiku zdarma. */
@@ -23,45 +24,153 @@ const FEATURES_2ND = [
   'Aplikace Rýsování',
 ];
 
+/** Rolování na ukázku aplikace (matematika) nebo na srovnání digitálního přístupu (ostatní předměty). */
+function scrollToAppInfo(e: React.MouseEvent) {
+  const el = document.getElementById('co-v-aplikaci') || document.getElementById('digitalni-pristup');
+  if (el) {
+    e.preventDefault();
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+
 /**
- * Rámeček pod cenou sešitu matematiky: interaktivní verze je v ceně sešitů
- * (pro školy od 15 ks), aby nepůsobila jako placený doplněk.
+ * Karta pod tlačítkem košíku: digitální verze je k sešitům zdarma (pro školy od 15 ks),
+ * aby nepůsobila jako placený doplněk.
  */
-export function MathInteractiveIncluded({ secondStage }: { secondStage: boolean; subjectSlug?: string }) {
-  const features = secondStage ? FEATURES_2ND : FEATURES_1ST;
+function AppInfoLink() {
+  return (
+    <a
+      href="#co-v-aplikaci"
+      onClick={scrollToAppInfo}
+      className="inline-flex items-center gap-0.5 whitespace-nowrap font-bold text-[#5b4fd8] hover:underline"
+    >
+      {'Co v aplikaci najdete'}
+      <ArrowRight className="h-3.5 w-3.5" />
+    </a>
+  );
+}
+
+/**
+ * Karta pod tlačítkem košíku: digitální verze je k sešitům zdarma (pro školy od 15 ks).
+ * Vlevo malá „rovnice“ 15 sešitů = aplikace, vpravo jedna věta a výčet.
+ */
+export function FreeDigitalIncluded({
+  title,
+  features,
+  coverSrc,
+  illustration,
+  digitalHref,
+  onShowApp,
+}: {
+  title: string;
+  features: string[];
+  /** Obálka sešitu do stohu vlevo. */
+  coverSrc?: string;
+  /** Místo ikony aplikace (např. animace kladky u fyziky). */
+  illustration?: React.ReactNode;
+  /** Stránka digitální učebnice předmětu — rozbalený box na ni odkazuje. */
+  digitalHref?: string;
+  /** Stránka se záložkami: „Co v aplikaci najdete“ otevře záložku místo rozbalení boxu. */
+  onShowApp?: () => void;
+}) {
+  // Rozbalení jako u Metodiky: co v aplikaci najdete + odkaz na digitální učebnici (Vítek 29. 11. 2026).
+  const [open, setOpen] = useState(false);
   return (
     <div
-      className="rounded-[16px] border-2 border-[#f5b97a] bg-[#fff4e8] px-4 py-4 md:px-5"
+      className="@container rounded-[20px] bg-[#f5f3ff] p-4"
       style={{ fontFamily: "'Fenomen Sans', sans-serif", color: '#001161' }}
     >
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 mb-3">
-        <p className="text-[15px] font-bold leading-snug">{'K sešitům dostanete interaktivní matematiku'}</p>
-        <span className="inline-flex items-center rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-[#c2620f]">
-          {`zdarma při objednávce od ${MATH_INTERACTIVE_FREE_FROM_QTY} ks`}
+      <div className="flex items-center gap-4">
+      <div className="flex shrink-0 items-center gap-2" aria-hidden>
+        <div className={`relative h-[62px] w-[52px] ${illustration ? 'hidden' : ''}`}>
+          {[1, 0].map((i) => (
+            <div
+              key={i}
+              className="absolute bottom-0 h-[56px] w-[40px] overflow-hidden rounded-[3px] bg-white shadow-[0_4px_10px_rgba(0,17,97,0.18)]"
+              style={{ left: i * 7, transform: `rotate(${i * -6}deg)`, zIndex: 2 - i }}
+            >
+              {coverSrc ? <img src={coverSrc} alt="" className="h-full w-full object-cover" /> : null}
+            </div>
+          ))}
+          <span className="absolute -right-2 -top-1.5 z-10 rounded-full bg-[#5b4fd8] px-1.5 py-px text-[10.5px] font-bold text-white">
+            {`${MATH_INTERACTIVE_FREE_FROM_QTY}\u00d7`}
+          </span>
+        </div>
+        {illustration ? null : <span className="hidden text-[20px] font-bold text-[#5b4fd8]/60 @[400px]:inline">{'='}</span>}
+        {illustration ? (
+          <span className="grid size-[120px] place-items-center rounded-[20px] bg-white shadow-[0_4px_12px_rgba(91,79,216,0.15)]">
+            {illustration}
+          </span>
+        ) : (
+        <span className="hidden size-[52px] place-items-center @[400px]:grid rounded-[14px] bg-white text-[#5b4fd8] shadow-[0_4px_12px_rgba(91,79,216,0.15)]">
+          <MonitorSmartphone className="h-6 w-6" />
         </span>
+        )}
       </div>
-      <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 mb-3">
-        {features.map(f => (
-          <li key={f} className="flex items-start gap-2 text-[13px] leading-snug">
-            <CheckCircle2 className="w-4 h-4 mt-px shrink-0 text-[#e8832a]" />
-            {f}
-          </li>
-        ))}
-      </ul>
-      <p className="text-[12px] leading-snug text-[#001161]/70">
-        {`Stačí objednat pro třídu aspoň ${MATH_INTERACTIVE_FREE_FROM_QTY} sešitů a celá škola dostane přístup do aplikace Vividbooks, bez dalších poplatků. `}
-        <a
-          href="#co-v-aplikaci"
-          onClick={e => {
-            const el = document.getElementById('co-v-aplikaci');
-            if (el) { e.preventDefault(); el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
-          }}
-          className="font-bold text-[#5b4fd8] hover:underline"
+      <div className="min-w-0">
+        <p className="text-[15px] font-bold leading-snug">{title}</p>
+        {!open && <p className="mt-0.5 text-[12.5px] leading-snug text-[#001161]/65">{features.join(' \u00b7 ')}</p>}
+        <button
+          type="button"
+          onClick={() => (onShowApp ? onShowApp() : setOpen((o) => !o))}
+          aria-expanded={onShowApp ? undefined : open}
+          className="mt-1 inline-flex cursor-pointer items-center gap-1 text-[12.5px] font-bold text-[#5b4fd8] hover:underline"
         >
-          {'Podívejte se, co v aplikaci najdete'}
-        </a>
-      </p>
+          {'Co v aplikaci najdete'}
+          {onShowApp ? <ArrowRight className="h-3.5 w-3.5" /> : <ChevronDown className={`h-3.5 w-3.5 transition-transform ${open ? 'rotate-180' : ''}`} />}
+        </button>
+      </div>
+      </div>
+      {open && (
+        <div className="mt-4 border-t border-[#001161]/8 pt-1">
+          <p className="mb-1 mt-2 text-[11px] font-bold uppercase tracking-[0.15em] text-[#001161]/35">{'Co v aplikaci najdete'}</p>
+          {features.map((f) => (
+            <div key={f} className="flex items-center gap-3 border-b border-[#001161]/6 py-2.5">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] bg-white text-[#5b4fd8]">
+                <Check className="h-3.5 w-3.5" />
+              </span>
+              <span className="text-[14px] font-semibold leading-snug">{f}</span>
+            </div>
+          ))}
+          {digitalHref ? (
+            <Link to={digitalHref} className="mt-3 inline-flex items-center gap-1 text-[13px] font-bold text-[#5b4fd8] no-underline hover:underline">
+              {'Více o digitální učebnici'}
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          ) : (
+            <span className="mt-3 inline-block text-[13px]"><AppInfoLink /></span>
+          )}
+        </div>
+      )}
     </div>
+  );
+}
+
+/** Matematika: interaktivní verze k sešitům (seznam podle stupně). */
+export function MathInteractiveIncluded({
+  secondStage,
+  coverSrc,
+  illustration,
+  digitalHref,
+  onShowApp,
+}: {
+  secondStage: boolean;
+  subjectSlug?: string;
+  coverSrc?: string;
+  /** Animace místo stohu sešitů a ikony (počítadlo / kružítko). */
+  illustration?: React.ReactNode;
+  digitalHref?: string;
+  onShowApp?: () => void;
+}) {
+  return (
+    <FreeDigitalIncluded
+      onShowApp={onShowApp}
+      coverSrc={coverSrc}
+      illustration={illustration}
+      digitalHref={digitalHref}
+      title={`Od ${MATH_INTERACTIVE_FREE_FROM_QTY}\u00a0ks sešitů máte interaktivní matematiku zdarma`}
+      features={secondStage ? FEATURES_2ND : FEATURES_1ST}
+    />
   );
 }
 
@@ -134,7 +243,8 @@ const VOICED_2ND: VoicedVideo[] = [
   { file: 'pocetnik', title: 'Početník', note: 'Procvičování, které přitvrdí, když se daří.', len: '0:39' },
   { file: 'slovni-ulohy', title: 'Slovní úlohy', note: 'Pokaždé nová čísla, nápověda i výsledek.', len: '0:33' },
   { file: 'prijimaci-zkousky', title: 'Přijímací zkoušky', note: 'Testy Cermat s nápovědou a podobnými úlohami.', len: '0:44' },
-  { file: 'rysovani', title: 'Rýsování', note: 'Pravítko, kružítko a zápis konstrukce přesně na tabuli.', len: '0:49' },
+  { file: 'rysovani2', title: 'Rýsování', note: 'Pravítko, kružítko a zápis konstrukce přesně na tabuli.', len: '0:48' },
+  { file: 'souteze', title: 'Soutěže', note: 'Třída soutěží v týmech nebo každý sám, výsledky hned na tabuli.', len: '0:46' },
 ];
 
 const voicedUrl = (v: VoicedVideo, ext: 'mp4' | 'jpg') =>
@@ -207,8 +317,11 @@ export function MathVoicedVideos({
   className = 'mt-16',
   sansTitle = false,
   controls = false,
+  skipFiles = [],
 }: {
   secondStage: boolean;
+  /** Videa, jejichž téma už stránka ukazuje jinde (např. jako funkci nahoře) — neopakovat. */
+  skipFiles?: string[];
   /** Vlastní seznam videí (např. fyzika); bez něj videa matematiky podle stupně. */
   videos?: VoicedVideo[];
   title?: string;
@@ -219,7 +332,7 @@ export function MathVoicedVideos({
   /** Ovládací lišta pod videem: přehrát/pauza, časová osa, celá obrazovka. */
   controls?: boolean;
 }) {
-  const videos = videosProp ?? (secondStage ? VOICED_2ND : VOICED_1ST);
+  const videos = (videosProp ?? (secondStage ? VOICED_2ND : VOICED_1ST)).filter((v) => !skipFiles.includes(v.file));
   const [idx, setIdx] = useState(0);
   const [playing, setPlaying] = useState(false);
   const ref = useRef<HTMLVideoElement>(null);
@@ -243,6 +356,9 @@ export function MathVoicedVideos({
     // nový zdroj se načte po renderu; pustit hned, jak je video připravené
     requestAnimationFrame(() => { const el = ref.current; if (el) void el.play().catch(() => {}); });
   };
+
+  // všechna videa už stránka ukazuje u funkcí — sekce by byla prázdná
+  if (!current) return null;
 
   return (
     <section className={`max-w-[1200px] mx-auto px-4 sm:px-6 ${className}`} aria-label="Videa z aplikace">

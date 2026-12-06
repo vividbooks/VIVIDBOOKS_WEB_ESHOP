@@ -18,6 +18,11 @@
   export default defineConfig({
     base: useGhPagesProjectBase ? GH_PAGES_BASE : '/',
     plugins: [react(), tailwindcss()],
+    /**
+     * Náhled nové verze webu na Vercelu (větev, ne produkce): build s VERCEL_ENV=preview se chová jako localhost —
+     * nová homepage na `/` a stránky sešitů se záložkami (viz src/config/testHomepage.ts). Produkce (main) zůstává stará.
+     */
+    define: { __VB_NEW_WEB_PREVIEW__: JSON.stringify(process.env.VERCEL_ENV === 'preview') },
     resolve: {
       extensions: ['.js', '.jsx', '.ts', '.tsx', '.json'],
       alias: {
@@ -89,6 +94,20 @@
     server: {
       port: Number(process.env.PORT) || 3000,
       open: true,
+      /** Lokální proxy — obchází CORS u Supabase Edge Functions (port 3002+ není v allowlistu). */
+      proxy: {
+        '/api/edge': {
+          target: 'https://iekkundgizzdbmkzatdl.supabase.co',
+          changeOrigin: true,
+          rewrite: (path) => path.replace(/^\/api\/edge/, '/functions/v1'),
+        },
+        /** Katalog aplikace (CORS pouští jen produkční web) — na localhostu přes proxy. */
+        '/api/app': {
+          target: 'https://qypiuvqglsmxdsnyazih.supabase.co',
+          changeOrigin: true,
+          rewrite: (path) => path.replace(/^\/api\/app/, '/functions/v1/api'),
+        },
+      },
       /** Sníží „Failed to fetch dynamically imported module“ při prvním lazy načtení (předtransformace). */
       warmup: {
         clientFiles: [

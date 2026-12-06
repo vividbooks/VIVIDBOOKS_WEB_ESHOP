@@ -1,6 +1,8 @@
+import { trackWebEvent } from './webAnalytics';
 import { apiUrl } from './publicSiteUrl';
 import { projectId, publicAnonKey } from './supabase/info';
 import { readCookieConsent } from '../lib/cookieConsentStorage';
+import { teacherSubjectsForLegacyTrialApi } from './trialSubjectOptions';
 
 /** AJAX varianta `/web/free-trial` — JsonResponse místo redirect (handleWebhookAjax). */
 export const FREE_TRIAL_AJAX_URL = apiUrl('/web/free-trial-ajax');
@@ -69,7 +71,8 @@ export function buildFreeTrialFormBody(fields: FreeTrialFields): URLSearchParams
   p.append('Dealer', '');
   p.append('Vat', fields.vat);
 
-  fields.teacherSubjects.forEach((v) => p.append('TeacherSubjects', v));
+  // Starý systém dějepis a zeměpis nezná — posílají se mu jako „Jiné (2. stupeň)".
+  teacherSubjectsForLegacyTrialApi(fields.teacherSubjects).forEach((v) => p.append('TeacherSubjects', v));
   fields.schoolStages.forEach((v) => p.append('SchoolStages', v));
 
   return p;
@@ -255,6 +258,14 @@ export function notifyTrialCreatedPersonFieldsToPipedrive(fields: FreeTrialField
 }
 
 export async function submitFreeTrialAjax(fields: FreeTrialFields): Promise<FreeTrialSubmitResult> {
+  const result = await submitFreeTrialAjaxInner(fields);
+  try {
+    trackWebEvent({ event: result.status === 'error' ? 'trial_error' : 'trial_submit', path: window.location.pathname, props: { status: result.status } });
+  } catch { /* měření nesmí rozbít registraci */ }
+  return result;
+}
+
+async function submitFreeTrialAjaxInner(fields: FreeTrialFields): Promise<FreeTrialSubmitResult> {
   const body = buildFreeTrialFormBody(fields);
   const res = await fetch(FREE_TRIAL_AJAX_URL, {
     method: 'POST',

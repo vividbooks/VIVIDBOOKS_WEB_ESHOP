@@ -14,7 +14,36 @@ import {
 } from '../utils/trialSubmit';
 import { TrialTrainingVideosList } from './TrialTrainingVideosList';
 import { isValidEmailFormat, EMAIL_FORMAT_HINT_CS } from '../utils/emailValidation';
-import { APP_ENTRY_PATH } from '../config/publicUrls';
+import { APP_ENTRY_PATH, APP_SITE_ORIGIN } from '../config/publicUrls';
+
+/**
+ * `/vyzkousejte?to=/knihovna/...` — po registraci vede „Otevřít aplikaci“ rovnou na dané místo
+ * v nové aplikaci (např. tématický plán a ŠVP z detailu sešitu). Jen cesty v knihovně aplikace.
+ */
+/** Z čeho učitel přišel (`?to=…/moje-svp?tab=…&grade=…`) — nadpis registrace místo obecného „14 dní zdarma“. */
+function trialSvpContext(): { title: string; text: string } | null {
+  if (typeof window === 'undefined') return null;
+  const to = new URLSearchParams(window.location.search).get('to') || '';
+  const m = to.match(/^\/knihovna\/stupen-2\/([a-z-]+)\/moje-svp\?(.*)$/);
+  if (!m) return null;
+  const q = new URLSearchParams(m[2]);
+  const subject: Record<string, string> = { fyzika: 'fyziky', chemie: 'chemie', prirodopis: 'přírodopisu', matematika: 'matematiky' };
+  const name = subject[m[1]];
+  if (!name) return null;
+  const grade = q.get('grade');
+  const what = q.get('tab') === 'svp' ? 'Vzorové ŠVP' : 'Tematický plán';
+  return {
+    title: `${what} ${name}${grade ? ` pro\u00a0${grade}.\u00a0ročník` : ''}`,
+    text: 'K sešitu máme hotový tematický plán i vzorové ŠVP. Zaregistrujte se zdarma a po registraci je hned otevřete v aplikaci. Získáte tím i 14denní zkušební přístup ke všem materiálům Vividbooks.',
+  };
+}
+
+function trialReturnHref(): string {
+  if (typeof window === 'undefined') return APP_ENTRY_PATH;
+  const to = new URLSearchParams(window.location.search).get('to') || '';
+  return /^\/knihovna\/[^\s]*$/.test(to) && !to.startsWith('//') ? `${APP_SITE_ORIGIN}${to}` : APP_ENTRY_PATH;
+}
+
 import {
   DEPUTY_SCHOOL_STAGES,
   TEACHER_SUBJECTS_1ST,
@@ -967,15 +996,15 @@ export function TrialRegistrationForm({
                 {'Ozveme se v\u00e1m co nejd\u0159\u00edve s p\u0159\u00edstupov\u00fdmi \u00fadaji.'}
               </p>
             )}
-            <Link
-              to={APP_ENTRY_PATH}
+            <a
+              href={trialReturnHref()}
               target="_blank"
               rel="noopener noreferrer"
               className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#7C3AED] px-6 py-4 font-bold text-[16px] text-white shadow-lg shadow-[#7C3AED]/25 transition-all hover:scale-[1.02] hover:bg-[#6D28D9]"
               style={FF}>
               <ExternalLink className="h-4 w-4 shrink-0" aria-hidden />
               {'Otev\u0159\u00edt aplikaci'}
-            </Link>
+            </a>
             <TrialTrainingVideosList />
           </motion.div>
         ) : (
@@ -1175,6 +1204,7 @@ export function TrialRegistrationForm({
 ══════════════════════════════════════════ */
 export function TrialPage() {
   const [searchParams] = useSearchParams();
+  const svpContext = trialSvpContext();
   const tokenParam = searchParams.get('token');
 
   const [identity, setIdentity] = useState<VvbIdentity | null>(null);
@@ -1289,15 +1319,15 @@ export function TrialPage() {
               </div>
             </div>
             <p style={FF} className="text-[#001161]/60 text-[14px] mb-6">{'T\u00fdm Vividbooks v\u00e1m brzy po\u0161le p\u0159\u00edstupov\u00e9 \u00fadaje.'}</p>
-            <Link
-              to={APP_ENTRY_PATH}
+            <a
+              href={trialReturnHref()}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 bg-[#7C3AED] hover:bg-[#6D28D9] text-white font-bold text-[15px] px-8 py-3.5 rounded-full transition-all hover:scale-105 no-underline"
               style={FF}>
               <ExternalLink className="h-4 w-4 shrink-0" aria-hidden />
               {'Otev\u0159\u00edt aplikaci'}
-            </Link>
+            </a>
             <a href="/" className="block mx-auto mt-3 text-[13px] text-[#001161]/45 hover:text-[#001161]/70 transition-colors no-underline" style={FF}>
               {'Prohl\u00e9dnout u\u010debnice'}
             </a>
@@ -1338,8 +1368,13 @@ export function TrialPage() {
             <BookOpen className="w-8 h-8 text-[#E8942A]" />
           </div>
           <h1 className="font-['Cooper_Light',serif] text-[#001161] text-[28px] md:text-[36px] leading-[1.2] mb-4">
-            {'Vyzkou\u0161ejte u\u010debn\u00ed materi\u00e1ly Vividbooks zdarma na 14 dn\u00ed.'}
+            {svpContext ? svpContext.title : 'Vyzkou\u0161ejte u\u010debn\u00ed materi\u00e1ly Vividbooks zdarma na 14 dn\u00ed'}
           </h1>
+          {svpContext && (
+            <p style={FF} className="text-[#001161]/75 text-[15px] md:text-[16px] leading-relaxed mb-3">
+              {svpContext.text}
+            </p>
+          )}
           <p style={FF} className="text-[#001161]/60 text-[15px] md:text-[16px] leading-relaxed">
             {'Vypl\u0148te formul\u00e1\u0159 nebo n\u00e1m zavolejte na'}
             <Link to="/kontakt" className="inline-flex items-center gap-1.5 text-[#E8942A] font-bold hover:underline ml-1" style={FF}>

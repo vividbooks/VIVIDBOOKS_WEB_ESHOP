@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { ContentChecklist } from './ContentChecklist';
+import { checkWebinar } from '../../utils/contentChecks';
 import { useEditor, EditorContent, NodeViewWrapper, ReactNodeViewRenderer } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import TiptapImage from '@tiptap/extension-image';
@@ -732,6 +734,7 @@ export default function WebinareEditor({ onMarkedPast }: WebinareEditorProps = {
             {/* Scrollable form + editors */}
             <div className="flex-1 overflow-y-auto">
               <div className="max-w-[860px] mx-auto p-6 space-y-6">
+                <ContentChecklist checks={checkWebinar(selected as Record<string, any>)} />
 
                 {/* ── Základní pole ──────────────────────────────── */}
                 <div className="bg-white rounded-2xl border border-gray-200 p-5 space-y-4">

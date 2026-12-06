@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { SeriesCards, SERIES_BY_GROUP, isTestCatalogVisible, seriesBookBlocks, seriesBookFilter } from './SeriesCards';
+import { whatsInsideHeading } from '../utils/subjectPossessive';
+import { SeriesCards, SERIES_BY_GROUP, isTestCatalogVisible, seriesBookBlocks, seriesBookFilter, seriesTitle } from './SeriesCards';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate, useSearchParams } from 'react-router';
@@ -7,6 +8,8 @@ import { TopNav } from './TopNav';
 import { UnifiedBookCard } from './UnifiedBookCard';
 import { ImageWithFallback } from './figma/ImageWithFallback';
 import digitalSeriesImg from 'figma:asset/cf223de1d9c5d972540d939e1fb808679daac389.png';
+import { SubjectAuthorCards } from './SubjectAuthorCards';
+import { authorsForSubjectPage, coauthorsFor } from '../data/subjectAuthors';
 import { SUBJECT_CONFIGS, type SubjectConfig } from './subjectConfigs';
 import { SEOHead, breadcrumbJsonLd, faqJsonLd } from './SEOHead';
 import { buildOgImageAlt, resolveShareImageUrl } from '../utils/ogImage';
@@ -14,7 +17,7 @@ import { marketingUrl } from '../config/marketingSite';
 import { projectId, publicAnonKey } from '../utils/supabase/info';
 import { subjectToSlug } from '../utils/slugify';
 import { CLOVEK_A_JEHO_SVET, catalogGroupMembers, catalogGroupOf, catalogSubjectRank } from '../utils/catalogGroups';
-import { TEST_HOMEPAGE_PATH } from '../config/testHomepage';
+import { newSubjectPath } from '../config/testHomepage';
 import { DigitalAccessComparison, COMPARISON_SUBJECTS } from './DigitalAccessComparison';
 import {
   FyzikaAccessJourney,
@@ -25,11 +28,14 @@ import {
 } from './FyzikaAccessJourney';
 import { SubjectTabsSection } from './SubjectTabsSection';
 import { SubjectAppShowcase } from './SubjectAppShowcase';
+import { SubjectMiniApps } from './SubjectMiniApps';
+import { digitalOverviewTabs, digitalTabText, isBasicAccessTab } from './DigitalLicensePresentation';
 import { getMatematika2TabOverrides } from '../data/matematika2SubjectTabOverrides';
 import { ProductComplianceBadge, subjectShowsMsmtDolozkaBadge } from './ProductComplianceBadge';
 import { SubjectWebinarsSlider } from './SubjectWebinarsSlider';
 import { SubjectMethodPrinciplesSection } from './SubjectMethodPrinciplesSection';
 import type { SubjectMethodPrinciple } from '../data/subjectMethodPrinciples';
+import { cleanWebflowText } from '../utils/cleanWebflowText';
 
 const SERVER = `https://${projectId}.supabase.co/functions/v1/make-server-93a20b6f`;
 const AUTH = { 'Authorization': `Bearer ${publicAnonKey}`, 'Content-Type': 'application/json' };
@@ -39,6 +45,13 @@ const MATH_SERIES_DIFF_YOUTUBE_ID = '3QfBy-xJ4Os';
 /** Hodnoty `typ` v URL — odpovídají filtru řad (Matematika 2. stupeň). */
 type SeriesFilterId = 'all' | 'krok' | 'pro-vsechny' | 'digital';
 const SERIES_TYP_PARAMS = new Set(['krok', 'pro-vsechny', 'digital']);
+
+/** Český jazyk → Písanky: filtr podle písma (`?pismo=`), jen když je zvolená karta Písanky. */
+const PISMO_FILTERS: { id: string; label: string; match: (lowerName: string) => boolean }[] = [
+  { id: 'vazane', label: 'Vázané písmo', match: (n) => n.includes('pro vázané písmo') },
+  { id: 'nevazane', label: 'Nevázané písmo', match: (n) => n.includes('pro nevázané písmo') },
+  { id: 'velka', label: 'Velká písmena', match: (n) => n.includes('velkých písmen') },
+];
 
 /* ─────────────────────────────────────────────
    Helpers
@@ -218,7 +231,7 @@ function TabsSection({ subject, displayName, bg }: { subject: string; displayNam
           className="text-[#001161] leading-tight mb-6 text-[24px]"
           style={{ fontFamily: "'Cooper Light', serif" }}
         >
-          Co vše obsahuje naše {displayName}?
+          {whatsInsideHeading(displayName)}
         </h2>
 
         {/* Horizontální slider chipů */}
@@ -290,7 +303,7 @@ function TabsSection({ subject, displayName, bg }: { subject: string; displayNam
                       className="text-[#001161]/70 text-[14px] leading-relaxed whitespace-pre-line pb-3"
                       style={{ fontFamily: "'Fenomen Sans', sans-serif" }}
                     >
-                      {activeTab.contentRichText}
+                      {cleanWebflowText(activeTab.contentRichText)}
                     </div>
                   </motion.div>
 
@@ -328,7 +341,7 @@ function TabsSection({ subject, displayName, bg }: { subject: string; displayNam
             className="text-[#001161] leading-tight mb-8"
             style={{ fontFamily: "'Cooper Light', serif", fontSize: wide ? '30px' : '26px' }}
           >
-            Co vše obsahuje naše {displayName}?
+            {whatsInsideHeading(displayName)}
           </h2>
           <nav style={{ display: 'flex', flexDirection: wide ? 'column' : 'row', flexWrap: 'wrap', gap: wide ? '2px' : '6px' }}>
             {tabs.map((tab) => (
@@ -379,7 +392,7 @@ function TabsSection({ subject, displayName, bg }: { subject: string; displayNam
                   className="text-[#001161]/70 text-[15px] leading-relaxed whitespace-pre-line"
                   style={{ fontFamily: "'Fenomen Sans', sans-serif" }}
                 >
-                  {activeTab.contentRichText}
+                  {cleanWebflowText(activeTab.contentRichText)}
                 </div>
               )}
             </div>
@@ -431,6 +444,108 @@ interface SubjectPageProps {
   variant?: 'live' | 'test';
 }
 
+/** Videa a miniaplikace, jejichž téma už je funkcí v přehledu — pod přehledem se neopakují. */
+function coveredFromTabs(tabs: { tabText?: string; contentHeadline?: string }[]): string[] {
+  const text = tabs.map((t) => `${t.tabText || ''} ${t.contentHeadline || ''}`).join(' | ').toLowerCase();
+  const out: string[] = [];
+  if (/řešení|řešením/.test(text)) out.push('reseni-nastenka');
+  if (/procvičování/.test(text)) out.push('pocetnik');
+  if (/přijímac/.test(text)) out.push('prijimaci-zkousky');
+  if (/slovní úloh/.test(text)) out.push('slovni-ulohy');
+  if (/soutěž/.test(text)) out.push('souteze');
+  if (/rýsován/.test(text)) out.push('rysovani2', 'rysovani');
+  if (/3d model/.test(text)) out.push('3d-modely');
+  if (/názvoslov/.test(text)) out.push('nazvoslovnik');
+  if (/periodick/.test(text)) out.push('periodicka-tabulka');
+  if (/pokus/.test(text)) out.push('chemicke-pokusy');
+  if (/obtahov|písank/.test(text)) out.push('pisanka');
+  if (/minihr/.test(text)) out.push('prvouka');
+  return out;
+}
+
+/**
+ * Stejný blok jako v záložce „Co najdete v digitální učebnici“ na stránce sešitu (Vítek 29. 11. 2026):
+ * ekosystém, u fyziky / chemie / přírodopisu přepínač základní / rozšířený přístup, jinak „zdarma od 15 ks“,
+ * a funkce přesně jako v přehledu digitální učebnice. Pod tím jen to, co v přehledu není.
+ */
+function SubjectOverview({
+  subject,
+  tabsSubject,
+  displayName,
+  math = false,
+  accessToggle = false,
+  sectionHeading,
+  after,
+}: {
+  subject: string;
+  /** Název předmětu pro /public/tabs (Matematika 1 / Matematika 2 / Fyzika…). */
+  tabsSubject: string;
+  displayName: string;
+  math?: boolean;
+  accessToggle?: boolean;
+  sectionHeading?: string;
+  after?: (covered: string[], basicOnly: boolean) => React.ReactNode;
+}) {
+  const [raw, setRaw] = useState<any[] | null>(null);
+  const [level, setLevel] = useState<'zakladni' | 'rozsireny'>('rozsireny');
+  useEffect(() => {
+    let off = false;
+    setRaw(null);
+    fetch(`https://${projectId}.supabase.co/functions/v1/make-server-93a20b6f/public/tabs?subject=${encodeURIComponent(tabsSubject)}`, {
+      headers: { Authorization: `Bearer ${publicAnonKey}` },
+    })
+      .then((r) => r.json())
+      .then((d) => { if (!off) setRaw(Array.isArray(d.items) ? d.items : []); })
+      .catch(() => { if (!off) setRaw([]); });
+    return () => { off = true; };
+  }, [tabsSubject]);
+  const all = useMemo(() => digitalOverviewTabs((raw ?? []).map(digitalTabText), math, subject), [raw, math, subject]);
+  const basicOnly = accessToggle && level === 'zakladni';
+  const shown = basicOnly ? all.filter(isBasicAccessTab) : all;
+  const covered = useMemo(() => coveredFromTabs(all), [all]);
+  const btn = (id: 'zakladni' | 'rozsireny', title: string, note: string) => {
+    const on = level === id;
+    return (
+      <button
+        key={id}
+        type="button"
+        aria-pressed={on}
+        onClick={() => setLevel(id)}
+        className={`flex-1 cursor-pointer rounded-[10px] px-5 py-[18px] text-left text-[14px] leading-tight transition-colors sm:flex-none ${
+          on ? (id === 'zakladni' ? 'bg-[#05ba84] text-white' : 'bg-[#001161] text-white') : 'text-[#001161]/70 hover:text-[#001161]'
+        }`}
+      >
+        <span className="font-bold">{title}</span>
+        <span className={`ml-1.5 font-normal ${on ? 'text-white/80' : 'text-[#001161]/45'}`}>{note}</span>
+      </button>
+    );
+  };
+  // Předmět bez karet funkcí (dějepis, zeměpis…) — žádný blok o digitální učebnici.
+  if (raw === null || all.length === 0) return null;
+  return (
+    <div className="bg-[#f5f7fd]">
+      <div className="px-6 md:px-12 max-w-[1200px] mx-auto pt-14" style={{ fontFamily: "'Fenomen Sans', sans-serif" }}>
+        <h2 className="leading-tight max-w-[760px]" style={{ fontFamily: "'Cooper Light', serif", fontSize: 'clamp(28px, 4vw, 38px)', color: '#001161' }}>
+          {'Učebnice jako ekosystém: '}
+          <span style={{ color: 'rgba(0,17,97,0.45)' }}>{'Nabízíme komplexní digitální přístup pro celou školu, vše, co učitelé a žáci potřebují v jedné aplikaci.'}</span>
+        </h2>
+        {accessToggle ? (
+          <div className="mt-6 flex w-full rounded-[14px] bg-white p-1 ring-1 ring-[#001161]/8 sm:inline-flex sm:w-auto" role="group" aria-label="Typ přístupu">
+            {btn('zakladni', 'Základní', 'zdarma od 15 ks sešitů')}
+            {btn('rozsireny', 'Rozšířený', 'od 290 Kč měsíčně')}
+          </div>
+        ) : (
+          <span className="mt-6 inline-flex items-center rounded-[12px] bg-[#05ba84] px-4 py-2.5 text-[16px] font-bold text-white">
+            {'Zdarma ke třídní objednávce od 15 ks sešitů'}
+          </span>
+        )}
+      </div>
+      <SubjectTabsSection key={level} subject={subject} displayName={displayName} light sectionHeading={sectionHeading} staticTabs={shown.length > 0 ? shown : undefined} />
+      {after ? after(covered, basicOnly) : null}
+    </div>
+  );
+}
+
 export function SubjectPage({
   subject,
   products,
@@ -459,11 +574,6 @@ export function SubjectPage({
   /** Klíč karet řad (SERIES_BY_GROUP) a filtru `?typ=`. */
   const seriesKey = cjsGroup ? CLOVEK_A_JEHO_SVET : subject;
   /** Karty řad jsou samy po ročnících (Člověk a jeho svět, Informatika) — řádek ročníků by je zdvojoval. */
-  const seriesCardsAreGrades = (() => {
-    const cards = (SERIES_BY_GROUP[seriesKey] ?? []).filter((c) => !c.digital);
-    // Matematika 1. st. karty neukazuje (viz níže), ročníky tam vybírají tlačítka.
-    return subject !== 'Matematika 1. stupe\u0148' && cards.length > 0 && cards.every((c) => !!c.rocnik);
-  })();
   const cfg: SubjectConfig = bareSubject
     ? {
         ...SUBJECT_CONFIGS['Matematika'],
@@ -690,13 +800,23 @@ export function SubjectPage({
 
   const afterRocnikPool = subjectProducts.filter(matchesSubjectRocnik);
 
+  const showPismoFilter = isTestVariant && seriesKey === 'Český jazyk' && typParam === 'pisanky';
+  const pismoFilter = showPismoFilter ? PISMO_FILTERS.find((f) => f.id === searchParams.get('pismo')) ?? null : null;
+  const setPismo = (id: string | null) => {
+    const next = new URLSearchParams(searchParams);
+    if (id) next.set('pismo', id); else next.delete('pismo');
+    setSearchParams(next, { replace: true });
+  };
   const filteredBooks = afterRocnikPool
     .filter(p => testSeriesFilter ? testSeriesFilter(p) : showSeriesPanels ? matchesSeries(p) : true)
-    .sort(subjectPageSortByRocnik);
+    .filter(p => !pismoFilter || pismoFilter.match(String(p.name || '').toLowerCase()))
+    .sort(subjectPageSortByRocnik)
+    // nová verze: digitální přístup vždy na konci (Vítek 28. 11. 2026)
+    .sort((a: any, b: any) => (isTestVariant ? Number(a.type === 'online') - Number(b.type === 'online') : 0));
 
   /** Matematika 2. st.: při „Vše“ zobrazit řady jako samostatné bloky (nadpis + mřížka), ne jednu smíšenou mřížku. */
   const mathSeriesBlocks = isTestVariant
-    ? (testSeriesFilter ? null : seriesBookBlocks(seriesKey, afterRocnikPool)?.map((b) => ({ ...b, books: b.books.sort(subjectPageSortByRocnik) })) ?? null)
+    ? (testSeriesFilter || subjectRocnikFilter != null ? null : seriesBookBlocks(seriesKey, afterRocnikPool)?.map((b) => ({ ...b, books: b.books.sort(subjectPageSortByRocnik) })) ?? null)
     : showSeriesPanels && activeSeries === 'all'
       ? (() => {
           const pool = afterRocnikPool;
@@ -865,7 +985,12 @@ export function SubjectPage({
                 {!bareSubject && <div className="flex flex-wrap items-center gap-2">
                   <ProductComplianceBadge>{'Podle RVP'}</ProductComplianceBadge>
                   {showMsmtSubjectBadge ? (
-                    <ProductComplianceBadge>{'Dolo\u017eka M\u0160MT'}</ProductComplianceBadge>
+                    <ProductComplianceBadge>
+                      {/* Doložku má u 1. stupně jen 1. ročník (ověřeno v katalogu 28. 11. 2026). */}
+                      {(baseSubject === 'Prvouka' || (baseSubject === 'Matematika' && subjectGradeNum === '1'))
+                        ? 'Dolo\u017eka M\u0160MT u 1. ro\u010dn\u00edku'
+                        : 'Dolo\u017eka M\u0160MT'}
+                    </ProductComplianceBadge>
                   ) : null}
                   {heroRocnikLabel ? (
                     <span
@@ -930,6 +1055,7 @@ export function SubjectPage({
                   </AnimatePresence>
                 </div>
               ) : null}
+              <SubjectAuthorCards authors={authorsForSubjectPage(subject, !!cjsGroup, typParam)} coauthors={cjsGroup ? [] : coauthorsFor(subject)} size="sm" className={isTestVariant ? 'mt-4' : 'mt-6'} />
             </div>
           </div>
         </div>
@@ -938,27 +1064,36 @@ export function SubjectPage({
       {/* Testovací verze: dlaždice řad jako v e-shopu hned pod hlavičkou (klik = filtr řady). */}
       {isTestVariant && SERIES_BY_GROUP[seriesKey] ? (
         <div className="max-w-[1200px] mx-auto px-6 md:px-12 pt-4">
-          {/* Matematika 1. st.: dlaždice ročníků by opakovaly řádek ročníků pod nimi. */}
-          {subject !== 'Matematika 1. stupe\u0148' && <SeriesCards
+          {/* Jednotně na všech předmětech: 1) filtr podle typu (karty řad), 2) filtr podle ročníku (tlačítka). */}
+          <p className="mb-2 font-['Fenomen_Sans',sans-serif] text-[12px] font-bold uppercase tracking-[0.14em] text-[#001161]/45">
+            {'Filtr podle typu'}
+          </p>
+          {<SeriesCards
             mainGroup={seriesKey}
+            digitalLast
             books={subjectProducts.filter((p) => p.type !== 'online')}
             digitalProduct={subjectProducts.find((p) => p.type === 'online' && (!cjsMembers || p.category === cjsMembers[0])) ?? subjectProducts.find((p) => p.type === 'online')}
             navigate={navigate}
             compact
           />}
           {/* Druhá úroveň výběru: ročníky ve stejném jazyce jako dlaždice řad. */}
-          {subjectRocnikOptions.length > 1 && !seriesCardsAreGrades && (
-            <div className="mt-1 flex flex-wrap items-center gap-2.5" role="group" aria-label="Ročník">
-              {[null, ...[...subjectRocnikOptions, ...otherStageRocnikOptions].sort((a, b) => Number(a) - Number(b))].map((r) => {
+          {subjectRocnikOptions.length > 1 && (
+            <>
+            <p className="mt-5 mb-2 font-['Fenomen_Sans',sans-serif] text-[12px] font-bold uppercase tracking-[0.14em] text-[#001161]/45">
+              {'Filtr podle ročníku'}
+            </p>
+            <div className="flex flex-wrap items-center gap-2.5" role="group" aria-label="Filtr podle ročníku">
+              {/* Jen ročníky tohoto předmětu a stupně (dřív se u matematiky míchaly i ročníky druhého stupně). */}
+              {[null, ...subjectRocnikOptions].map((r) => {
                 const on = r === null ? subjectRocnikFilter == null : subjectRocnikFilter === r;
-                const otherStage = r !== null && otherMathStage && !subjectRocnikOptions.includes(r) ? otherMathStage : null;
+                const otherStage: string | null = null;
                 return (
                   <button
                     key={r ?? 'vse'}
                     type="button"
                     aria-pressed={on}
                     onClick={() => (otherStage
-                      ? navigate(`${TEST_HOMEPAGE_PATH}/predmet/${subjectToSlug(otherStage)}?rocnik=${r}`)
+                      ? navigate(`${newSubjectPath(subjectToSlug(otherStage))}?rocnik=${r}`)
                       : r === null ? clearRocnikFilter() : toggleRocnik(r!))}
                     className={`rounded-[14px] bg-[#f8f9fc] px-4 py-2.5 text-[#001161] font-['Fenomen_Sans',sans-serif] font-semibold text-[15px] leading-tight transition-all duration-200 cursor-pointer hover:shadow-[0_12px_32px_-12px_rgba(0,17,97,0.25)] hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#001161]/30 focus-visible:ring-offset-2 ${
                       on ? 'ring-2 ring-[#001161]' : ''
@@ -969,6 +1104,32 @@ export function SubjectPage({
                 );
               })}
             </div>
+            {showPismoFilter && (
+              <>
+                <p className="mt-5 mb-2 font-['Fenomen_Sans',sans-serif] text-[12px] font-bold uppercase tracking-[0.14em] text-[#001161]/45">
+                  {'Filtr podle písma'}
+                </p>
+                <div className="flex flex-wrap items-center gap-2.5" role="group" aria-label="Filtr podle písma">
+                  {[null, ...PISMO_FILTERS].map((f) => {
+                    const on = f === null ? pismoFilter == null : pismoFilter?.id === f.id;
+                    return (
+                      <button
+                        key={f?.id ?? 'vse'}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() => setPismo(f && !on ? f.id : null)}
+                        className={`rounded-[14px] bg-[#f8f9fc] px-4 py-2.5 text-[#001161] font-['Fenomen_Sans',sans-serif] font-semibold text-[15px] leading-tight transition-all duration-200 cursor-pointer hover:shadow-[0_12px_32px_-12px_rgba(0,17,97,0.25)] hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#001161]/30 focus-visible:ring-offset-2 ${
+                          on ? 'ring-2 ring-[#001161]' : ''
+                        }`}
+                      >
+                        {f === null ? 'Všechna písma' : f.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+            </>
           )}
         </div>
       ) : null}
@@ -979,8 +1140,8 @@ export function SubjectPage({
         {/* Testovací verze: předěl mezi dlaždicemi (výběr) a tiskovinami — nadpis podle výběru, počet, linka. */}
         {isTestVariant && (() => {
           const activeCard = testSeriesFilter ? (SERIES_BY_GROUP[seriesKey] ?? []).find((c) => c.typ === typParam) : null;
-          const base = activeCard ? activeCard.title : 'V\u0161echny tituly';
-          const label = subjectRocnikFilter ? `${base} \u00b7 ${subjectRocnikFilter}. ro\u010dn\u00edk` : base;
+          const base = activeCard ? (activeCard.digital ? activeCard.title : seriesTitle(seriesKey, activeCard)) : 'V\u0161echny tituly';
+          const label = subjectRocnikFilter && !(activeCard && base.endsWith(`${subjectRocnikFilter}. ro\u010dn\u00edk`)) ? `${base} \u00b7 ${subjectRocnikFilter}. ro\u010dn\u00edk` : base;
           const n = mathSeriesBlocks ? mathSeriesBlocks.reduce((a, b) => a + b.books.length, 0) : filteredBooks.length;
           const unit = n === 1 ? 'titul' : n >= 2 && n <= 4 ? 'tituly' : 'titul\u016f';
           return (
@@ -1022,7 +1183,7 @@ export function SubjectPage({
                       key={r}
                       type="button"
                       onClick={() => toggleRocnik(r)}
-                      className={`px-[14px] py-[7px] rounded-full font-['Fenomen_Sans',sans-serif] text-[15.6px] font-normal leading-tight transition-colors cursor-pointer border-0 ${
+                      className={`px-[14px] py-[7px] rounded-[8px] font-['Fenomen_Sans',sans-serif] text-[15.6px] font-normal leading-tight transition-colors cursor-pointer border-0 ${
                         on
                           ? 'bg-[#001161] text-white'
                           : 'bg-[#eef2fb] text-[#001161]/75 hover:bg-[#e2e8f4] hover:text-[#001161]'
@@ -1082,7 +1243,7 @@ export function SubjectPage({
                         key={s.id}
                         type="button"
                         onClick={() => toggleSeries(s.id)}
-                        className={`px-[14px] py-[7px] rounded-full font-['Fenomen_Sans',sans-serif] text-[15.6px] font-normal leading-tight transition-colors cursor-pointer border-0 whitespace-nowrap ${
+                        className={`px-[14px] py-[7px] rounded-[8px] font-['Fenomen_Sans',sans-serif] text-[15.6px] font-normal leading-tight transition-colors cursor-pointer border-0 whitespace-nowrap ${
                           active
                             ? 'bg-[#001161] text-white'
                             : 'bg-[#eef2fb] text-[#001161]/75 hover:bg-[#e2e8f4] hover:text-[#001161]'
@@ -1096,7 +1257,7 @@ export function SubjectPage({
                     <button
                       type="button"
                       onClick={clearSeriesFilter}
-                      className="px-[14px] py-[7px] rounded-full font-['Fenomen_Sans',sans-serif] text-[14px] leading-tight text-[#001161]/55 hover:text-[#001161] bg-[#eef2fb] hover:bg-[#e2e8f4] border-0 transition-colors cursor-pointer self-center"
+                      className="px-[14px] py-[7px] rounded-[8px] font-['Fenomen_Sans',sans-serif] text-[14px] leading-tight text-[#001161]/55 hover:text-[#001161] bg-[#eef2fb] hover:bg-[#e2e8f4] border-0 transition-colors cursor-pointer self-center"
                     >
                       × Vše
                     </button>
@@ -1164,16 +1325,11 @@ export function SubjectPage({
           <div className="space-y-12 mt-2">
             {mathSeriesBlocks.map(({ key, title, books }) => (
               <div key={key}>
-                <div className="relative z-10 flex items-center gap-3 mb-2">
-                  <span
-                    className="text-[#001161] text-[18px] font-bold shrink-0"
-                    style={{ fontFamily: "'Fenomen Sans', sans-serif" }}
-                  >
-                    {title}
-                  </span>
+                <div className="relative z-10 flex items-center gap-3 mb-5">
+                  <span className="text-[#001161] text-[18px] font-bold shrink-0" style={{ fontFamily: "'Fenomen Sans', sans-serif" }}>{title}</span>
                   <div className="h-px flex-1 bg-[#001161]/8" />
                 </div>
-                <div className={`grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-1 sm:gap-x-5 gap-y-0 items-stretch`}>
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-1 sm:gap-x-5 gap-y-0 items-stretch">
                   {books.map((book: any) => (
                     <BookCard key={book.id} book={book} onClick={() => onProductClick?.(book)} compactCover={isTestVariant} />
                   ))}
@@ -1203,62 +1359,35 @@ export function SubjectPage({
       </div>
 
       {!bareSubject && (<>
-      {/* ── Matematika: záložky, videa a další aplikace jako na detailu sešitu (dřív pilotáž) ── */}
-      {showMathShowcase && (
-        <SubjectAppShowcase
-          subject={subjectGradeNum === '2' ? 'matematika-2' : 'matematika-1'}
-          intro="Učebnice, pracovní listy, procvičování a aplikace v jednom prostředí. Pro všechny učitele i žáky školy."
-          videosBody="Krátká videa se zvukem: co v aplikaci najdete a jak s tím pracujete v hodině."
-        />
-      )}
-
-      {/* ── TABS (Co vše obsahuje) — only for non-comparison subjects ── */}
-      {!showComparison && !showMathShowcase && (
-        <SubjectTabsSection
+      {/* ── Přehled funkcí digitální učebnice — všude stejně jako v záložce sešitu (Vítek 29. 11. 2026) ── */}
+      {showMathShowcase ? (
+        <SubjectOverview
           subject={subject}
+          tabsSubject={subjectGradeNum === '2' ? 'Matematika 2' : 'Matematika 1'}
           displayName={cfg.displayName}
-          light={true}
-          ecosystemHeading={true}
-          tabOverrides={getMatematika2TabOverrides(subject)}
-          sectionHeading={cjsGroup ? `Co v\u0161e obsahuje n\u00e1\u0161 ${cfg.displayName}?` : undefined}
-        />
-      )}
-
-      {/* ── COMPARISON (for science subjects) ── */}
-      {showComparison && (
-        <>
-          {showFyzikaShowcase ? (
-            <SubjectAppShowcase
-              subject="fyzika"
-              intro="Interaktivní lekce, učební text, pracovní listy, testy a aplikace v jednom prostředí. Pro všechny učitele i žáky školy."
-              videosBody="Krátká videa: interaktivní lekce, simulace a řešení v hodině. A vzorová hodina fyziky ze ZŠ Kosmonosy."
-            />
-          ) : (
-            /* Slider — full width, light bg */
-            <SubjectTabsSection
-              subject={subject}
-              displayName={cfg.displayName}
-              light={true}
-              ecosystemHeading={true}
-              tabOverrides={getMatematika2TabOverrides(subject)}
-            />
+          math={subjectGradeNum === '2'}
+          after={(covered) => (
+            <div className="px-6 md:px-12 max-w-[1200px] mx-auto pb-14">
+              <SubjectAppShowcase subject={subjectGradeNum === '2' ? 'matematika-2' : 'matematika-1'} embedded skipVideoFiles={covered} hideVideos={subjectGradeNum !== '2'} />
+            </div>
           )}
-
-          {/* Základní vs. rozšířený — stejný úvodní text jako u bloku na PDP (FyzikaAccessJourney) */}
-          <div className="px-6 md:px-12 max-w-[1200px] mx-auto py-14">
-            {['Fyzika', 'Chemie', 'Přírodopis'].includes(subject) ? (
-              <FyzikaAccessJourney onOrder={onOrder} subject={subject} showIntro={true} />
-            ) : (
-              <>
-                <h2 className="leading-tight max-w-[820px] mb-8" style={COOPER_ACCESS_INTRO_HEADING_STYLE}>
-                  {DIGITAL_ACCESS_TYPES_INTRO_TITLE}
-                  <span style={COOPER_ACCESS_INTRO_MUTED_STYLE}>{DIGITAL_ACCESS_TYPES_INTRO_BODY}</span>
-                </h2>
-                <DigitalAccessComparison subject={subject} workbooks={workbooks} onOrder={onOrder} />
-              </>
-            )}
-          </div>
-        </>
+        />
+      ) : showComparison ? (
+        <SubjectOverview
+          subject={subject}
+          tabsSubject={subject}
+          displayName={cfg.displayName}
+          accessToggle
+          after={(covered, basicOnly) => (basicOnly ? null : <SubjectMiniApps category={subject} skipVideoFiles={covered} />)}
+        />
+      ) : /^(Dějepis|Zeměpis)$/.test(baseSubject) ? null : (
+        <SubjectOverview
+          subject={subject}
+          tabsSubject={subject.replace(/[\s-]+\d+\.?\s*stupe.*$/i, '').trim()}
+          displayName={cfg.displayName}
+          sectionHeading={cjsGroup ? `Co v\u0161e obsahuje n\u00e1\u0161 ${cfg.displayName}?` : undefined}
+          after={(covered) => <SubjectMiniApps category={subject} skipVideoFiles={covered} />}
+        />
       )}
 
       {showMethodPrinciples && (

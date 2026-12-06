@@ -1,5 +1,7 @@
 // CollectionBrowser v6 — 3-sloupcový layout pro Předměty
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { ContentChecklist } from './ContentChecklist';
+import { checkProduct } from '../../utils/contentChecks';
 import { useParams, useNavigate, Link } from 'react-router';
 import {
   Plus, Search, Trash2, Save, X, ChevronRight, Loader2,
@@ -3012,6 +3014,11 @@ function GenericBrowser({ collection, config }: { collection: string; config: ty
               />
             ) : (
               <>
+                {config.apiName === 'produkty' && (
+                  <div className="mb-4">
+                    <ContentChecklist checks={checkProduct(editData, items)} />
+                  </div>
+                )}
                 <div className="grid grid-cols-2 gap-4">
                   {config.fields.filter(f => !f.showIf || f.showIf(editData)).map(field => (
                     <FieldRenderer key={field.key} field={field} editData={editData} updateField={updateField} />

@@ -174,7 +174,7 @@ function BlogSlider({ images, caption }: { images: { src: string; alt?: string; 
               ))}
             </div>
             {/* Counter */}
-            <span className="absolute top-3 right-3 font-['Fenomen_Sans',sans-serif] text-[11px] text-white bg-black/40 px-2 py-0.5 rounded-full">
+            <span className="absolute top-3 right-3 font-['Fenomen_Sans',sans-serif] text-[11px] text-white bg-black/40 px-2 py-0.5 rounded-[8px]">
               {idx + 1} / {images.length}
             </span>
           </>

@@ -13,6 +13,10 @@
       "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
     },
     {
+      "source": "/pilotujte-s-nami-r8w2qd",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
+    },
+    {
       "source": "/kontakt-kariera-k7p3wd",
       "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
     },
@@ -29,6 +33,10 @@
     {
       "source": "/feed-meta.csv",
       "destination": "https://iekkundgizzdbmkzatdl.supabase.co/functions/v1/make-server-93a20b6f/marketing-feed/meta.csv"
+    },
+    {
+      "source": "/api/app/:path*",
+      "destination": "https://qypiuvqglsmxdsnyazih.supabase.co/functions/v1/api/:path*"
     },
     {
       "source": "/api/edge/:path*",

@@ -49,7 +49,7 @@ export function RouteErrorBoundary() {
       <button
         type="button"
         onClick={() => window.location.reload()}
-        className="rounded-full bg-[#001161] px-6 py-2.5 text-[14px] font-bold text-white shadow-md transition hover:bg-[#001a8c]"
+        className="rounded-[8px] bg-[#001161] px-6 py-2.5 text-[14px] font-bold text-white shadow-md transition hover:bg-[#001a8c]"
       >
         Obnovit stránku
       </button>

@@ -37,6 +37,7 @@ export const NAV_LINKS = [
   { href: '/predmet/prirodopis', label: 'Přírodopis' },
   { href: '/predmet/chemie', label: 'Chemie' },
   { href: '/predmet/matematika-1-stupen', label: 'Matematika 1. stupeň' },
+  { href: '/nove-rvp', label: 'Nové RVP' },
   { href: '/webinare', label: 'Webináře' },
   { href: '/blog', label: 'Blog' },
   { href: '/novinky', label: 'Novinky' },
@@ -230,6 +231,22 @@ export const SEO_PAGES = [
       breadcrumb([
         { name: 'Katalog', url: '/' },
         { name: 'Matematika 2. stupeň', url: '/kampane/matematika-2-stupen' },
+      ]),
+    ],
+  },
+  {
+    path: '/nove-rvp',
+    title: 'Nové RVP: jak ho naše materiály naplňují',
+    description:
+      'Revize RVP mění hlavně to, jak se učí. Materiály Vividbooks stojí na otázkách a objevování. Co platí k 1. 9. 2028, přehled po předmětech a Moje ŠVP.',
+    h1: 'Nové RVP: co se mění a jak vám s tím pomůžeme',
+    h2: 'Co chce revize RVP a jak to vypadá u nás',
+    answer:
+      'Revidovaný RVP ZV je povinný od 1. 9. 2028 v 1. a 6. ročníku a od 1. 9. 2032 ve všech ročnících. Posiluje aktivní učení, bádání a formativní přístup. Materiály Vividbooks na otázkách a objevování stojí od začátku a v Moje ŠVP je k nim hotový plán podle RVP ZV 2025.',
+    jsonLd: [
+      breadcrumb([
+        { name: 'Katalog', url: '/' },
+        { name: 'Nové RVP', url: '/nove-rvp' },
       ]),
     ],
   },

@@ -83,7 +83,7 @@ export function VividbooksFeatures({ className = '', grade }: VividbooksFeatures
   const subtitle = grade === 2
     ? 'Digitální učebnice, interaktivní lekce, badatelské listy a minihry pro 6.–9. ročník.'
     : grade === 1
-    ? 'Pracovní sešity, interaktivní aktivity a metodika pro 1.–5. ročník.'
+    ? 'Pracovní sešity, interaktivní aktivity a metodika pro 1. stupeň.'
     : 'Vše, co potřebujete pro moderní výuku.';
 
   useEffect(() => {

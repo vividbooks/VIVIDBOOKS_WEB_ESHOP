@@ -108,7 +108,7 @@ function PopupContent({ popup, onClose, onConvert }: { popup: PopupData; onClose
       <div className="px-7 pt-6 pb-7">
         {/* Badge */}
         {content.badge && (
-          <span className="inline-block text-[11px] font-bold px-2.5 py-1 rounded-full mb-3"
+          <span className="inline-block text-[11px] font-bold px-2.5 py-1 rounded-[8px] mb-3"
             style={{ background: `${accent}18`, color: accent, fontFamily: ff }}>
             {content.badge}
           </span>
@@ -124,7 +124,7 @@ function PopupContent({ popup, onClose, onConvert }: { popup: PopupData; onClose
 
         {/* Webinar date ribbon */}
         {type === 'webinar' && content.webinarDate && (
-          <div className="inline-flex items-center gap-1.5 text-[#10B981] text-[12px] font-bold mb-2 bg-[#ECFDF5] px-3 py-1.5 rounded-full"
+          <div className="inline-flex items-center gap-1.5 text-[#10B981] text-[12px] font-bold mb-2 bg-[#ECFDF5] px-3 py-1.5 rounded-[8px]"
             style={{ fontFamily: ff }}>
             📅 {content.webinarDate}
           </div>

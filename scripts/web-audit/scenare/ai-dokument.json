@@ -1,0 +1,23 @@
+{
+  "popis": "AI asistent u dokumentu knihovny (Učební text — Jednoduchý elektrický obvod)",
+  "url": "https://nove.vividbooks.com/knihovna/zobrazit/dokument/b687bb85-f203-4386-b542-ee47fd3569b4",
+  "out": "/private/tmp/claude-501/-Users-vitekskop-Dev-vividbooks-ultra/b04ce5ba-89b4-4a79-9863-5e4ba050053d/scratchpad/ai/raw/ai-dokument",
+  "mode": "snimek",
+  "login": true,
+  "scale": 2,
+  "viewport": [
+    1440,
+    900
+  ],
+  "steps": [
+    {
+      "wait": 5000
+    },
+    {
+      "click": "[aria-label=\"AI asistent\"]"
+    },
+    {
+      "wait": 4000
+    }
+  ]
+}

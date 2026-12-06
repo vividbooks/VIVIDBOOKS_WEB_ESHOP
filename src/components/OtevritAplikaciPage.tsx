@@ -299,7 +299,7 @@ export function OtevritAplikaciPage() {
                 >
                   <Sparkles className="w-5 h-5 text-[#5139ed]" />
                 </motion.div>
-                <span className="inline-block rounded-full bg-[#FF8C00] px-4 py-1.5 text-[11px] font-bold uppercase tracking-wide text-white">
+                <span className="inline-block rounded-[8px] bg-[#FF8C00] px-4 py-1.5 text-[11px] font-bold uppercase tracking-wide text-white">
                   {'DOPORUČUJEME'}
                 </span>
               </div>
@@ -369,7 +369,7 @@ export function OtevritAplikaciPage() {
             <div className="p-8 flex flex-col h-full">
               <div className="flex items-center gap-2 mb-4">
                 <Clock className="w-5 h-5 text-[#64748b]" />
-                <span className="inline-block rounded-full bg-[#e2e8f0] px-4 py-1.5 text-[11px] font-bold uppercase tracking-wide text-[#64748b]">
+                <span className="inline-block rounded-[8px] bg-[#e2e8f0] px-4 py-1.5 text-[11px] font-bold uppercase tracking-wide text-[#64748b]">
                   {'BEZE ZMĚNY'}
                 </span>
               </div>
