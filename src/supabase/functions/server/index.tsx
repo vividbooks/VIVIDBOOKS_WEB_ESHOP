@@ -34,6 +34,7 @@ import { buildPipedriveContactPatch } from './pipedrivePersonContacts.ts';
 import { registerGoogleAdsGrowthRoutes } from './googleAdsGrowth.ts';
 import { registerMarketingSnapshotRoutes } from './marketingSnapshot.ts';
 import { registerGrowthMetricsRoutes } from './growthMetrics.ts';
+import { registerAsistentMarketingRoutes } from './asistentMarketing.ts';
 import { registerGrowthProposalsRoutes } from './growthProposals.ts';
 import { registerMarketingConversionsRoutes } from './marketingConversions.ts';
 import { registerMarketingOfflineConversionsRoutes } from './marketingOfflineConversions.ts';
@@ -28403,6 +28404,9 @@ registerGrowthProposalsRoutes({
     return secrets.some((sec) => auth === sec || hdr === sec);
   },
 });
+
+/* ── Marketingová čísla pro boty asistenta (jen čtení, X-Asistent-Token nebo admin) — T-339 ─────── */
+registerAsistentMarketingRoutes(app);
 
 /* ── Marketing conversions: denní sync zaplacených objednávek → GA4 MP ─────── */
 registerMarketingConversionsRoutes({
