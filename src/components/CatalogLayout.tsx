@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { catalogGroupOf } from '../utils/catalogGroups';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router';
 import { motion, AnimatePresence } from 'motion/react';
-import { Download, ChevronRight, ChevronDown, Menu, X, Phone, ShoppingCart } from 'lucide-react';
+import { Download, ChevronRight, ChevronDown, Menu, X, Phone, ShoppingCart, Award } from 'lucide-react';
 import svgPaths from '../imports/svg-3hoiegevxq';
 import logoPaths from '../imports/svg-fupfguvmdt';
 import { TopNav } from './TopNav';
@@ -67,10 +67,20 @@ interface SidebarAccordionSection {
   items: SidebarAccordionItem[];
   /** Červená blikající tečka před názvem (např. novinka / upozornění) */
   attentionDot?: boolean;
+  /** Červená ikona jako štítek RVP u sešitů a červený text (Vítek 6. 12. 2026, varianta C). */
+  rvpHighlight?: boolean;
   /** Trvalé šedé podbarvení položky v menu */
   menuBgClass?: string;
   /** Když je sekce rozbalovací, klik na nadpis navíc otevře tuhle stránku. */
   headerInternal?: string;
+}
+
+function MenuRvpIcon() {
+  return (
+    <span className="flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full bg-[#ff3b30] text-white" aria-hidden>
+      <Award className="h-[14px] w-[14px]" strokeWidth={2.25} />
+    </span>
+  );
 }
 
 function MenuAttentionDot() {
@@ -96,6 +106,7 @@ const SIDEBAR_SECTIONS: SidebarAccordionSection[] = [
   },
   {
     title: 'Nové RVP',
+    rvpHighlight: true,
     items: [
       { label: 'Nové RVP', internal: '/nove-rvp' },
     ],
@@ -169,8 +180,9 @@ function SidebarAccordion({ only, exclude, bare = false }: { only?: string[]; ex
                   : isActive
                     ? 'bg-[#c8d7f7] text-[#001161] border-[#001161]/10'
                     : 'text-[#001161] hover:bg-white border-transparent hover:border-gray-200'
-              }`}
+              }${section.rvpHighlight ? ' !text-[#ff3b30] font-bold' : ''}`}
             >
+              {section.rvpHighlight ? <MenuRvpIcon /> : null}
               {section.attentionDot ? <MenuAttentionDot /> : null}
               {section.title}
             </button>
@@ -655,8 +667,10 @@ export default function CatalogLayout() {
                   <button
                     type="button"
                     onClick={() => { navigate('/nove-rvp'); setMobileSidebarOpen(false); }}
-                    className="w-full text-left px-3 py-[calc(0.5rem*0.85)] rounded-lg font-['Fenomen_Sans',sans-serif] text-[16px] text-[#001161] hover:bg-white border border-transparent hover:border-gray-200 transition-all mt-[calc(0.25rem*0.85)]"
+                    // Zvýrazněné červenou ikonou jako štítek RVP u sešitů (Vítek 6. 12. 2026, varianta C).
+                    className="w-full text-left px-3 py-[calc(0.5rem*0.85)] rounded-lg font-['Fenomen_Sans',sans-serif] text-[16px] font-bold text-[#ff3b30] hover:bg-white border border-transparent hover:border-gray-200 transition-all mt-[calc(0.25rem*0.85)] flex items-center gap-2"
                   >
+                    <MenuRvpIcon />
                     {'Nové RVP'}
                   </button>
                   <button
