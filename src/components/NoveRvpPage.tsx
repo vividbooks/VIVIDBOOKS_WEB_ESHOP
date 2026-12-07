@@ -7,6 +7,7 @@ import { useDvppVideos } from '../contexts/DvppVideosContext';
 import { useProducts } from '../contexts/ProductsContext';
 import { RVP_CHANGE, RVP_METHOD } from '../data/noveRvp';
 import { RVP_SAMPLE_PAGES, sampleSlugFromUrl } from '../data/rvpSamplePages';
+import { OtevreneOtazkyScene } from './OtevreneOtazkyScene';
 import imgVitekSkop from '../assets/team/vitek-skop.png';
 import {
   FYZIKA_CHEMIE_PRINCIPLES,
@@ -284,38 +285,6 @@ const FAN_TEXTBOOKS_MATH: FanCover[] = [
   { name: 'Moje Matematika – Učebnice / portfolio pro 8. ročník – 1. díl', image: 'https://iekkundgizzdbmkzatdl.supabase.co/storage/v1/object/public/make-93a20b6f-images/1794832905830-n345y6xgyea.jpg' },
 ];
 
-/* Široký vějíř v úvodu stránky: zleva doprava, prostřední obálka je vpředu. */
-const FAN_HERO: FanCover[] = [
-  { name: 'Prvouka 1. ročník / 1. díl', image: 'https://iekkundgizzdbmkzatdl.supabase.co/storage/v1/object/public/make-93a20b6f-images/1773603917284-gkt509tga48.png' },
-  { name: 'Přírodopis – Pracovní sešit pro 6. ročník', image: 'https://iekkundgizzdbmkzatdl.supabase.co/storage/v1/object/public/make-93a20b6f-images/1773603212736-omtxsa1ce8c.webp' },
-  { name: 'Dějepis – Pracovní sešit krok za krokem pro 6. ročník', image: 'https://iekkundgizzdbmkzatdl.supabase.co/storage/v1/object/public/make-93a20b6f-images/1795419967476-znzuc1c8cfm.png' },
-  { name: 'Fyzika – Pracovní sešit krok za krokem pro 6. ročník', image: 'https://qypiuvqglsmxdsnyazih.supabase.co/storage/v1/object/public/platform-admin/covers/tiskoviny-20261111/fyzika-6-kzk.jpg' },
-  { name: 'Zeměpis regionální – Pracovní sešit pro 6. ročník', image: 'https://iekkundgizzdbmkzatdl.supabase.co/storage/v1/object/public/make-93a20b6f-images/1796061398572-khedo4o6ugk.jpg' },
-  { name: 'Matematika – Pracovní sešit krok za krokem pro 6. ročník – 2. díl', image: 'https://iekkundgizzdbmkzatdl.supabase.co/storage/v1/object/public/make-93a20b6f-images/1773602692548-4x43oehi9im.webp' },
-  { name: 'Chemie – Pracovní sešit krok za krokem – 1. díl (8. ročník)', image: 'https://qypiuvqglsmxdsnyazih.supabase.co/storage/v1/object/public/platform-admin/covers/tiskoviny-20261111/chemie-kzk-1.jpg' },
-];
-
-/** Vějíř libovolného počtu obálek otočených kolem společného bodu dole. */
-function WideCoverFan({ covers, className = '' }: { covers: FanCover[]; className?: string }) {
-  const mid = (covers.length - 1) / 2;
-  return (
-    <div className={`relative aspect-[16/11] shrink-0 ${className}`} aria-hidden>
-      {covers.map((c, i) => {
-        const d = i - mid;
-        return (
-          <img
-            key={c.name}
-            src={c.image}
-            alt=""
-            className="absolute bottom-[8%] left-[36%] w-[28%] origin-bottom rounded-[6px] shadow-md"
-            style={{ transform: `translateX(${d * 34}%) rotate(${d * 9}deg) translateY(${Math.abs(d) * 4}%)`, zIndex: 10 - Math.round(Math.abs(d)) }}
-          />
-        );
-      })}
-    </div>
-  );
-}
-
 /** Vějíř tří obálek: stejné rozložení jako v kartách řad (první vpředu, další dvě pootočené). */
 function CoverFan({ covers, className = 'w-[190px] md:w-[220px]' }: { covers: FanCover[]; className?: string }) {
   if (covers.length === 0) return null;
@@ -408,26 +377,24 @@ export function NoveRvpPage() {
         ]}
       />
 
-      {/* 1 Úvod */}
-      <section className="px-4 pb-12 pt-10 md:px-8 md:pb-16 md:pt-14">
-        <div className="mx-auto grid max-w-6xl items-center gap-8 lg:grid-cols-[1fr_auto] lg:gap-14">
-          <div className="flex flex-col gap-6">
-          <Eyebrow>Nové RVP</Eyebrow>
-          <h1 className="max-w-3xl text-[32px] leading-[1.1] md:text-[44px] text-balance" style={{ fontFamily: COOPER }}>
-            Nové RVP: co se mění a jak vám s tím pomůžeme
-          </h1>
-          <p className="max-w-2xl text-[19px] leading-relaxed text-[#001161]/75">
-            Revize chce méně výkladu a víc vlastní práce žáků. Tak jsou naše sešity i aplikace postavené, takže kvůli ní
-            nemusíte měnit, jak učíte.
-          </p>
-          <div className="flex flex-wrap gap-3">
-            <CtaButton onClick={goTrial}>Chci ukázku pro svůj ročník</CtaButton>
-            <CtaButton ghost onClick={() => scrollToId('svp')}>Pomoc se ŠVP</CtaButton>
+      {/* 1 Úvod: žlutá karta s otevřenými otázkami ve třídě (stejná jako na revizervp.cz) */}
+      <section className="mx-3 mt-3 overflow-hidden rounded-[36px] bg-[#FFF3B8] md:mx-6 md:mt-6">
+        <div className="mx-auto grid max-w-6xl items-end gap-8 px-5 pt-10 md:px-10 md:pt-12 lg:grid-cols-[1fr_minmax(0,500px)] lg:gap-14">
+          <div className="flex flex-col gap-6 lg:self-center lg:pb-12">
+            <Eyebrow>Nové RVP</Eyebrow>
+            <h1 className="max-w-3xl text-[32px] leading-[1.1] md:text-[44px] text-balance" style={{ fontFamily: COOPER }}>
+              Nové RVP: co se mění a jak vám s tím pomůžeme
+            </h1>
+            <p className="max-w-2xl text-[19px] leading-relaxed text-[#001161]">
+              Revize chce méně výkladu a víc vlastní práce žáků. Tak je náš učební systém postavený, takže kvůli ní
+              nemusíte měnit, jak učíte.
+            </p>
+            <div className="flex flex-wrap gap-3">
+              <CtaButton onClick={goTrial}>Chci ukázku pro svůj ročník</CtaButton>
+              <CtaButton ghost onClick={() => scrollToId('svp')}>Pomoc se ŠVP</CtaButton>
+            </div>
           </div>
-          </div>
-          <div className="group/fan hidden justify-center lg:flex">
-            <WideCoverFan covers={fanCovers(FAN_HERO)} className="w-[360px] xl:w-[460px]" />
-          </div>
+          <OtevreneOtazkyScene className="mx-auto max-w-[500px] lg:mx-0" />
         </div>
       </section>
 
@@ -591,7 +558,7 @@ export function NoveRvpPage() {
             <div
               className={
                 samplePage
-                  ? 'grid gap-8 border-t border-[#001161]/10 bg-white p-6 md:p-8 lg:grid-cols-3'
+                  ? 'grid gap-8 border-t border-[#001161]/10 bg-white p-6 md:p-8 lg:grid-cols-2'
                   : 'flex flex-col gap-6 border-t border-[#001161]/10 bg-[#FAFAFD] p-6 lg:border-l lg:border-t-0 md:p-8'
               }
             >
@@ -603,6 +570,8 @@ export function NoveRvpPage() {
                 <p className="text-[15px] leading-relaxed text-[#001161]/80">{subject.principles[0].body}</p>
               </div>
 
+              {/* U ukázkové strany s body by stavba lekce opakovala totéž. */}
+              {!samplePage && (
               <div className="flex flex-col gap-2">
                 <Eyebrow>Jak je složená lekce</Eyebrow>
                 <ol className="flex flex-col gap-2">
@@ -616,6 +585,7 @@ export function NoveRvpPage() {
                   ))}
                 </ol>
               </div>
+              )}
 
               <div className="flex flex-col gap-2">
                 <Eyebrow>Příklad výstupu z RVP, ke kterému to může vést</Eyebrow>
@@ -671,8 +641,29 @@ export function NoveRvpPage() {
         </div>
       </section>
 
-      {/* 4 Harmonogram */}
-      <section id="harmonogram" className={`scroll-mt-6 bg-[#F3F4FA] ${SECTION}`}>
+      {/* 4 Webináře */}
+      <section id="webinare" className={`scroll-mt-6 bg-[#F3F4FA] ${SECTION}`}>
+        <div className={`${INNER} items-center text-center`}>
+          <Eyebrow>Naše vzdělávání</Eyebrow>
+          <H2>Webináře k novému RVP</H2>
+          <p className="max-w-2xl text-[18px] text-[#001161]/75">
+            Zdarma a s certifikátem. Mluvíme o předmětu a o dětech, ne o teorii.
+          </p>
+          {rvpVideos.length > 0 && (
+            <div className="grid w-full grid-cols-2 gap-5 text-left md:grid-cols-3 md:gap-6">
+              {rvpVideos.map((video) => (
+                <DvppVideoCard key={video.id} video={video} onClick={() => navigate(`/webinare/zaznam/${video.id}`)} />
+              ))}
+            </div>
+          )}
+          <div>
+            <CtaButton ghost onClick={() => navigate('/webinare')}>Všechny webináře</CtaButton>
+          </div>
+        </div>
+      </section>
+
+      {/* 5 Harmonogram */}
+      <section id="harmonogram" className={`scroll-mt-6 ${SECTION}`}>
         <div className={`${INNER} items-center text-center`}>
           <Eyebrow>Harmonogram</Eyebrow>
           <H2>Do kdy co musíte stihnout</H2>
@@ -709,27 +700,6 @@ export function NoveRvpPage() {
             </a>
             .
           </p>
-        </div>
-      </section>
-
-      {/* 5 Webináře */}
-      <section id="webinare" className={`scroll-mt-6 ${SECTION}`}>
-        <div className={`${INNER} items-center text-center`}>
-          <Eyebrow>Naše vzdělávání</Eyebrow>
-          <H2>Webináře k novému RVP</H2>
-          <p className="max-w-2xl text-[18px] text-[#001161]/75">
-            Zdarma a s certifikátem. Mluvíme o předmětu a o dětech, ne o teorii.
-          </p>
-          {rvpVideos.length > 0 && (
-            <div className="grid w-full grid-cols-2 gap-5 text-left md:grid-cols-3 md:gap-6">
-              {rvpVideos.map((video) => (
-                <DvppVideoCard key={video.id} video={video} onClick={() => navigate(`/webinare/zaznam/${video.id}`)} />
-              ))}
-            </div>
-          )}
-          <div>
-            <CtaButton ghost onClick={() => navigate('/webinare')}>Všechny webináře</CtaButton>
-          </div>
         </div>
       </section>
 
