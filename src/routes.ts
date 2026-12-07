@@ -148,6 +148,11 @@ export const router = createBrowserRouter(
           path: 'katalog',
           lazy: lazyNamed(() => import('./components/CatalogCleanPage'), 'CatalogCleanPage'),
         },
+        // Katalog na školní rok 2027/2028 (včetně novinek, které jsou v e-shopu zatím skryté).
+        {
+          path: 'katalog-2027-2028',
+          lazy: lazyNamed(() => import('./components/CatalogCleanPage'), 'Catalog2027Page'),
+        },
         // Neveřejná časová osa vydání nových titulů (noindex, nikde neodkázaná).
         {
           path: RELEASE_PLAN_PATH.slice(1),

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Check, ShoppingCart, X } from 'lucide-react';
+import { ArrowUpRight, ChevronLeft, ChevronRight, Check, ShoppingCart, X } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import { useProducts } from '../contexts/ProductsContext';
 import { useCart } from '../contexts/CartContext';
@@ -9,6 +9,7 @@ import { PRINT_BOOK_COVER_DROP_SHADOW } from '../utils/printBookCoverShadow';
 import { getProductFlipbookUrl } from '../utils/flipbookPreview';
 import { FlipbookPreviewPane } from './FlipbookPreviewPane';
 import { startSchoolOrder } from '../utils/startSchoolOrder';
+import { productDetailPath } from '../utils/slugify';
 import logoPaths from '../imports/svg-fupfguvmdt';
 
 const FF = "'Fenomen Sans', sans-serif";
@@ -63,6 +64,62 @@ const GRADE_ITEMS = [
 
 const SUBJECT_ORDER = ['Matematika 1. stupeň', 'Český jazyk', 'Prvouka', 'Žákovské knížky', 'Matematika 2. stupeň', 'Fyzika', 'Přírodopis', 'Chemie'];
 
+/** Katalog 2027/2028: celá nabídka včetně novinek, které jsou v e-shopu zatím skryté. */
+const SUBJECT_ITEMS_2027: CatalogNavItem[] = [
+  { id: 'matematika-1', label: 'Matematika', subject: 'Matematika 1. stupeň', gradeBand: '1' },
+  { id: 'cesky-jazyk', label: 'Český jazyk', subject: 'Český jazyk', gradeBand: '1' },
+  { id: 'prvouka', label: 'Prvouka', subject: 'Prvouka', gradeBand: '1' },
+  { id: 'vlastiveda', label: 'Vlastivěda a přírodověda', subject: 'Vlastivěda a přírodověda', gradeBand: '1' },
+  { id: 'informatika', label: 'Informatika', subject: 'Informatika', gradeBand: '1' },
+  { id: 'zakovske-knizky', label: 'Žákovské knížky', subject: 'Žákovské knížky', gradeBand: '1' },
+  { id: 'matematika-2', label: 'Matematika', subject: 'Matematika 2. stupeň', gradeBand: '2' },
+  { id: 'fyzika', label: 'Fyzika', subject: 'Fyzika', gradeBand: '2' },
+  { id: 'chemie', label: 'Chemie', subject: 'Chemie', gradeBand: '2' },
+  { id: 'prirodopis', label: 'Přírodopis', subject: 'Přírodopis', gradeBand: '2' },
+  { id: 'dejepis', label: 'Dějepis', subject: 'Dějepis', gradeBand: '2' },
+  { id: 'zemepis', label: 'Zeměpis', subject: 'Zeměpis', gradeBand: '2' },
+];
+
+const GRADE_ITEMS_2027 = [1, 2, 3, 4, 6, 7, 8, 9].map((grade) => ({ id: `grade-${grade}`, label: `${grade}. ročník`, grade }));
+
+/** Tituly, které web zatím záměrně neukazuje (leváci mají vlastní přepínač na stránce písanky). */
+const HIDDEN_FROM_2027 = /pro lev[aá]ky|prvn[ií] [cč]ten[ií]|[cč]teme o informatice|^[cč]esk[yý] jazyk – pracovn[ií] u[cč]ebnice pro 4\./i;
+
+type CatalogEdition = {
+  year: '2026' | '2027';
+  path: string;
+  subtitle: string;
+  subjectItems: CatalogNavItem[];
+  subjectOrder: string[];
+  gradeItems: Array<{ id: string; label: string; grade: number }>;
+};
+
+const EDITION_2026: CatalogEdition = {
+  year: '2026',
+  path: '/katalog',
+  subtitle: 'Pracovních sešitů a učebnic pro školní rok 2026/2027',
+  subjectItems: SUBJECT_ITEMS,
+  subjectOrder: SUBJECT_ORDER,
+  gradeItems: GRADE_ITEMS,
+};
+
+const EDITION_2027: CatalogEdition = {
+  year: '2027',
+  path: '/katalog-2027-2028',
+  subtitle: 'Pracovních sešitů a učebnic pro školní rok 2027/2028',
+  subjectItems: SUBJECT_ITEMS_2027,
+  subjectOrder: SUBJECT_ITEMS_2027.map((item) => item.subject),
+  gradeItems: GRADE_ITEMS_2027,
+};
+
+const CatalogEditionContext = React.createContext<CatalogEdition>(EDITION_2026);
+const useEdition = () => React.useContext(CatalogEditionContext);
+
+/** Novinka = titul, který je v e-shopu zatím skrytý nebo nevydaný. */
+function isNewTitle(product: any): boolean {
+  return product?.hideFromCatalog === true || product?.unpublished === true || /p[rř]ipravujeme/i.test(productNote(product));
+}
+
 function stripDiacritics(value: string): string {
   return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 }
@@ -84,6 +141,8 @@ function productText(product: any): string {
 
 function subjectForProduct(product: any): string {
   const category = String(product?.category || '').trim();
+  if (category === 'Vlastivěda' || category === 'Přírodověda') return 'Vlastivěda a přírodověda';
+  if (['Dějepis', 'Zeměpis', 'Informatika'].includes(category)) return category;
   if (SUBJECT_ORDER.includes(category)) return category;
 
   const text = normalizeText(productText(product));
@@ -178,6 +237,21 @@ function productSort(a: any, b: any): number {
   return String(a.name || '').localeCompare(String(b.name || ''), 'cs');
 }
 
+/** Katalog 2027/2028: v rámci ročníku drží díly jedné řady pohromadě (písanky, Krok za krokem, Moje…). */
+function seriesKey(product: any): string {
+  return normalizeText(displayTitle(product)).replace(/[\/–-]?\s*[1-9]\.\s*dil\b.*$/, '').trim();
+}
+
+function productSort2027(a: any, b: any): number {
+  const ga = gradeForProduct(a) ?? 99;
+  const gb = gradeForProduct(b) ?? 99;
+  if (ga !== gb) return ga - gb;
+  const sa = seriesKey(a);
+  const sb = seriesKey(b);
+  if (sa !== sb) return sa.localeCompare(sb, 'cs');
+  return partForProduct(a) - partForProduct(b);
+}
+
 function displaySubject(subject: string): string {
   return subject;
 }
@@ -235,38 +309,43 @@ function productMeta(product: any): Array<{ label: string; value: string }> {
     .filter((row) => row.value);
 }
 
-function isCatalogProduct(product: any): boolean {
-  if (product?.hideFromCatalog || product?.handedness === 'left') return false;
+function isCatalogProduct(product: any, edition: CatalogEdition = EDITION_2026): boolean {
+  if (product?.handedness === 'left') return false;
+  if (edition.year === '2027') {
+    if (HIDDEN_FROM_2027.test(String(product?.name || ''))) return false;
+  } else if (product?.hideFromCatalog) return false;
   if (product?.type === 'workbook') return true;
   const category = normalizeText(product?.category);
   return product?.type === 'merch' && category.includes('zakovske knizky');
 }
 
-function groupProducts(products: any[]) {
+function groupProducts(products: any[], edition: CatalogEdition) {
   const map = new Map<string, any[]>();
-  for (const product of products.filter(isCatalogProduct).sort(productSort)) {
+  for (const product of products.filter((p) => isCatalogProduct(p, edition)).sort(edition.year === '2027' ? productSort2027 : productSort)) {
     const subject = subjectForProduct(product);
     if (!map.has(subject)) map.set(subject, []);
     map.get(subject)!.push(product);
   }
-  return SUBJECT_ORDER
+  return edition.subjectOrder
     .filter((subject) => (map.get(subject)?.length || 0) > 0)
     .map((subject) => ({ subject, products: map.get(subject)! }));
 }
 
-function productsForGrade(products: any[], grade: number): any[] {
+function productsForGrade(products: any[], grade: number, edition: CatalogEdition): any[] {
+  const order = edition.subjectOrder;
   return products
-    .filter(isCatalogProduct)
+    .filter((p) => isCatalogProduct(p, edition))
     .filter((product) => gradeForProduct(product) === grade)
     .sort((a, b) => {
-      const sa = SUBJECT_ORDER.indexOf(subjectForProduct(a));
-      const sb = SUBJECT_ORDER.indexOf(subjectForProduct(b));
+      const sa = order.indexOf(subjectForProduct(a));
+      const sb = order.indexOf(subjectForProduct(b));
       if (sa !== sb) return (sa === -1 ? 99 : sa) - (sb === -1 ? 99 : sb);
       return productSort(a, b);
     });
 }
 
 function CatalogHero() {
+  const edition = useEdition();
   return (
     <section className="rounded-[34px] bg-[#ffae8a] px-5 py-10 text-center text-[#001161] shadow-[0_18px_48px_rgba(255,174,138,0.22)] md:px-10 md:py-12">
       <div className="mb-4 flex justify-center">
@@ -276,7 +355,7 @@ function CatalogHero() {
         {'Katalog'}
       </h1>
       <p className="mt-3 text-[15px] font-normal text-[#001161]/75 md:text-[17px]" style={{ fontFamily: FF }}>
-        {'Pracovních sešitů a učebnic pro školní rok 2026/2027'}
+        {edition.subtitle}
       </p>
       <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
         <Badge>{'Doložky MŠMT'}</Badge>
@@ -311,7 +390,8 @@ function BookTile({
 }) {
   const note = productNote(product);
   const availNote = note && isAvailabilityNote(note) ? note : null;
-  const coverNote = note && !isAvailabilityNote(note) ? note : null;
+  const edition = useEdition();
+  const coverNote = note && !isAvailabilityNote(note) ? note : (edition.year === '2027' && isNewTitle(product) ? 'Novinka' : null);
 
   return (
     <button
@@ -395,6 +475,7 @@ function CatalogSidebar({
   onSchoolOrder: () => void;
   schoolOrderCount: number;
 }) {
+  const edition = useEdition();
   return (
     <aside className="sticky top-0 hidden h-dvh w-[214px] shrink-0 flex-col overflow-y-auto bg-[#f7f7f8] px-5 py-8 lg:flex">
       <p className="mb-3 text-[10px] font-normal uppercase tracking-[0.18em] text-[#001161]/35" style={{ fontFamily: FF }}>
@@ -413,13 +494,13 @@ function CatalogSidebar({
         <div className="mt-10 space-y-8">
           <SubjectSection
             title="1. stupeň"
-            items={SUBJECT_ITEMS.filter((item) => item.gradeBand === '1')}
+            items={edition.subjectItems.filter((item) => item.gradeBand === '1')}
             selectedSubject={selectedSubject}
             onSelectSubject={onSelectSubject}
           />
           <SubjectSection
             title="2. stupeň"
-            items={SUBJECT_ITEMS.filter((item) => item.gradeBand === '2')}
+            items={edition.subjectItems.filter((item) => item.gradeBand === '2')}
             selectedSubject={selectedSubject}
             onSelectSubject={onSelectSubject}
           />
@@ -430,7 +511,7 @@ function CatalogSidebar({
             {'Ročníky'}
           </p>
           <div className="space-y-2">
-            {GRADE_ITEMS.map((item) => (
+            {edition.gradeItems.map((item) => (
               <FilterButton key={item.id} active={selectedGrade === item.grade} onClick={() => onSelectGrade(item.grade)}>
                 {item.label}
               </FilterButton>
@@ -535,6 +616,7 @@ function MobileFilters({
   selectedGrade: number;
   onSelectGrade: (grade: number) => void;
 }) {
+  const edition = useEdition();
   const pillBase = 'rounded-[8px] px-3 py-2 text-[12px] font-normal leading-tight sm:px-4 sm:text-[13px]';
 
   return (
@@ -561,7 +643,7 @@ function MobileFilters({
       {mode === 'subject' ? (
         <div className="space-y-6">
           {(['1', '2'] as const).map((band) => {
-            const items = SUBJECT_ITEMS.filter((item) => item.gradeBand === band);
+            const items = edition.subjectItems.filter((item) => item.gradeBand === band);
             if (items.length === 0) return null;
             return (
               <div key={band}>
@@ -594,7 +676,7 @@ function MobileFilters({
         </div>
       ) : (
         <div className="flex flex-wrap gap-2">
-          {GRADE_ITEMS.map((item) => (
+          {edition.gradeItems.map((item) => (
             <button
               type="button"
               key={item.id}
@@ -621,12 +703,14 @@ function ProductModal({
   onPrev,
   onNext,
   onSchoolOrder,
+  onOpenDetail,
 }: {
   product: any;
   onClose: () => void;
   onPrev: () => void;
   onNext: () => void;
   onSchoolOrder: (product: any) => void;
+  onOpenDetail?: (product: any) => void;
 }) {
   const meta = productMeta(product);
   const flipbookUrl = getProductFlipbookUrl(product);
@@ -739,6 +823,17 @@ function ProductModal({
             <ShoppingCart className="size-4 shrink-0" />
             {'Objednat pro školu'}
           </button>
+          {onOpenDetail ? (
+            <button
+              type="button"
+              onClick={() => onOpenDetail(product)}
+              className="mt-3 flex w-full items-center justify-center gap-2 rounded-[14px] border border-[#001161]/15 bg-white px-4 py-3.5 text-[15px] font-normal text-[#001161] transition-colors hover:bg-[#f3f4fb]"
+              style={{ fontFamily: FF }}
+            >
+              {'Otevřít'}
+              <ArrowUpRight className="size-4 shrink-0" />
+            </button>
+          ) : null}
         </article>
       </div>
     </div>
@@ -768,7 +863,11 @@ function ProductGrid({
   );
 }
 
-export function CatalogCleanPage() {
+export function Catalog2027Page() {
+  return <CatalogCleanPage edition={EDITION_2027} />;
+}
+
+export function CatalogCleanPage({ edition = EDITION_2026 }: { edition?: CatalogEdition }) {
   const navigate = useNavigate();
   const { products, isLoading, getProductPromotionCardBadges } = useProducts();
   const { addItem, items } = useCart();
@@ -781,12 +880,12 @@ export function CatalogCleanPage() {
     startSchoolOrder(navigate, { addItem, items }, product);
   };
 
-  const groups = useMemo(() => groupProducts(products), [products]);
+  const groups = useMemo(() => groupProducts(products, edition), [products, edition]);
   const gradeSections = useMemo(
-    () => GRADE_ITEMS
-      .map((item) => ({ ...item, products: productsForGrade(products, item.grade) }))
+    () => edition.gradeItems
+      .map((item) => ({ ...item, products: productsForGrade(products, item.grade, edition) }))
       .filter((section) => section.products.length > 0),
-    [products],
+    [products, edition],
   );
   const visibleProducts = useMemo(
     () => (mode === 'subject'
@@ -816,11 +915,11 @@ export function CatalogCleanPage() {
   };
 
   return (
-    <>
+    <CatalogEditionContext.Provider value={edition}>
       <SEOHead
-        title="Katalog"
-        path="/katalog"
-        description="Čistý katalog pracovních sešitů a učebnic Vividbooks pro školní rok 2026/2027."
+        title={edition.year === '2027' ? 'Katalog 2027/2028' : 'Katalog'}
+        path={edition.path}
+        description={`Katalog pracovních sešitů a učebnic Vividbooks: ${edition.subtitle.replace(/^Pracovních sešitů a učebnic /, '')}.`}
       />
       <main className="min-h-dvh bg-white text-[#001161]">
         <div className="flex">
@@ -923,8 +1022,9 @@ export function CatalogCleanPage() {
           onPrev={() => moveModal(-1)}
           onNext={() => moveModal(1)}
           onSchoolOrder={handleSchoolOrder}
+          onOpenDetail={edition.year === '2027' ? (product) => navigate(productDetailPath(product, products)) : undefined}
         />
       ) : null}
-    </>
+    </CatalogEditionContext.Provider>
   );
 }
