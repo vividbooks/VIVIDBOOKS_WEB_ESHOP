@@ -202,13 +202,13 @@ export function HeroSlideTitleText({
 
   const extraVerticalRoom = mode === 'playful' || mode === 'fan' ? ' py-[0.35em]' : '';
   return (
-    <h1
+    <h2
       className={`${heroMainHeadingClassName(slide, className)} max-w-full whitespace-pre-line break-words [overflow-wrap:anywhere] hyphens-auto overflow-visible${extraVerticalRoom}`}
       style={{ ...style, overflow: 'visible' }}
       title={t}
       lang="cs"
     >
       {children}
-    </h1>
+    </h2>
   );
 }

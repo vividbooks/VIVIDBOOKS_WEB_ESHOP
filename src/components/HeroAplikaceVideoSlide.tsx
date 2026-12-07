@@ -90,7 +90,7 @@ export function HeroAplikaceVideoTitle({
   const ff = "'Fenomen Sans', sans-serif";
 
   return (
-    <h1 className="flex flex-col items-center gap-2.5 md:gap-4 text-center" style={{ fontFamily: ff }}>
+    <h2 className="flex flex-col items-center gap-2.5 md:gap-4 text-center" style={{ fontFamily: ff }}>
       <span
         className={
           compact
@@ -109,6 +109,6 @@ export function HeroAplikaceVideoTitle({
       >
         {line2}
       </span>
-    </h1>
+    </h2>
   );
 }

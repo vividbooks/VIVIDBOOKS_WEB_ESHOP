@@ -1565,6 +1565,8 @@ export default function CatalogGrid({ variant = 'live' }: { variant?: 'live' | '
         imageWidth={1200}
         imageHeight={630}
       />
+      {/* Jediný h1 stránky (nadpisy slidů jsou h2) — pro vyhledávače a čtečky obrazovky. */}
+      <h1 className="sr-only">Vividbooks – pracovní sešity, učebnice a digitální učebnice pro základní školy</h1>
       {/* Hero Slider â€” Å¡ipky pÅ™es okrajovÃ© peek slidery (bez mezery); bez teÄek; jen pokud jsou slidery (CMS / webinÃ¡Å™ / notifikace) */}
       {REAL_N > 0 ? (
       <div className={isPeekMode ? 'pt-4 md:pt-8' : 'p-4 md:p-8'}>
@@ -1722,9 +1724,9 @@ export default function CatalogGrid({ variant = 'live' }: { variant?: 'live' | '
                             </span>
                             {live ? 'Živě' : 'Začíná za chvíli'}
                           </span>
-                          <h1 className="mb-1 text-[22px] font-bold leading-[1.08] md:mb-2 tracking-[-0.01em] text-white md:text-[36px] xl:text-[44px]">
+                          <h2 className="mb-1 text-[22px] font-bold leading-[1.08] md:mb-2 tracking-[-0.01em] text-white md:text-[36px] xl:text-[44px]">
                             {head}
-                          </h1>
+                          </h2>
                           {rest && (
                             <p className="mb-3 hidden max-w-[34rem] text-[14px] md:block leading-snug text-white/75 md:text-[17px] xl:text-[19px]">{rest}</p>
                           )}
