@@ -18,10 +18,20 @@
 ## Produkty
 - Digitální učebnice (online platforma s interaktivním obsahem)
 - Pracovní sešity a tištěné učebnice (s ISBN a doložkami MŠMT)
-- Vividboard (nástroj pro interaktivní tabule)
+- [Vividboard](https://www.vividbooks.com/vividboard): nástroj pro interaktivní tabule a moderní výuku na základní škole
+- [Katalog 2027/2028](https://www.vividbooks.com/katalog): pracovní sešity a učebnice pro školní rok 2027/2028 včetně novinek podle revize RVP ZV
+- [Další produkty](https://www.vividbooks.com/dalsi-produkty): doplňkové materiály, plakáty a nástroje pro výuku
+
+## Revize RVP ZV
+- [Nové RVP](https://www.vividbooks.com/nove-rvp): co revize RVP mění, co platí k 1. 9. 2028, přehled po předmětech a Moje ŠVP; materiály Vividbooks stojí na otázkách a objevování
+
+## Objednávka pro školu
+- [Objednávka](https://www.vividbooks.com/objednat): objednávka pracovních sešitů a digitálních učebnic pro školu
+- [Akce](https://www.vividbooks.com/akce): akční balíčky učebnic a materiálů
 
 ## Webináře
-- [DVPP webináře](https://www.vividbooks.com/webinare): Pravidelné webináře pro učitele zdarma, s osvědčením DVPP; záznamy v knihovně dvppzdarma.cz
+- [DVPP webináře](https://www.vividbooks.com/dvpp-webinare): Pravidelné webináře pro učitele zdarma, s osvědčením DVPP a tipy do výuky
+- [Záznamy webinářů](https://www.vividbooks.com/webinare): záznamy DVPP webinářů; knihovna záznamů pro celou sborovnu je na dvppzdarma.cz
 
 ## Blog a novinky
 - [Blog](https://www.vividbooks.com/blog): Články o moderním vzdělávání, rozhovory s učiteli
@@ -32,4 +42,6 @@
 
 ## Kontakt
 - Telefon: +420 602 227 674
+- E-mail: hello@vividbooks.com
+- [Kontaktní stránka](https://www.vividbooks.com/kontakt)
 - Web: https://www.vividbooks.com

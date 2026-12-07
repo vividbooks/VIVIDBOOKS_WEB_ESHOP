@@ -92,10 +92,9 @@ function buildHeadInjection(page) {
 
   return `
     <!-- SEO prerender (build-time) -->
-    <link rel="canonical" href="${escapeAttr(canonical)}" />${page.noIndex ? '\n    <meta name="robots" content="noindex, nofollow" />' : ''}
+    ${page.noCanonical ? '' : `<link rel="canonical" href="${escapeAttr(canonical)}" />`}${page.noIndex ? '\n    <meta name="robots" content="noindex, nofollow" />' : ''}
     <meta property="og:title" content="${escapeAttr(title)}" />
-    <meta property="og:description" content="${escapeAttr(description)}" />
-    <meta property="og:url" content="${escapeAttr(canonical)}" />
+    <meta property="og:description" content="${escapeAttr(description)}" />${page.noCanonical ? '' : `\n    <meta property="og:url" content="${escapeAttr(canonical)}" />`}
     <meta property="og:image" content="${escapeAttr(image)}" />
     <meta property="og:image:alt" content="${escapeAttr(imageAlt)}" />
     <meta property="og:type" content="${escapeAttr(ogType)}" />
@@ -801,9 +800,12 @@ async function main() {
     written += 1;
   }
 
-  // SPA fallback: obecný brand OG (ne aktuální homepage kampaň).
+  // SPA fallback: obecný brand OG (ne aktuální homepage kampaň). Bez canonical a og:url:
+  // dostane ho každá stránka bez vlastního prerenderu (/studenti, /pilotaz…) a canonical
+  // na „/" by Googlu tvrdil, že jde o kopii homepage. Správný canonical doplní SEOHead.
   const fallbackHtml = applyPageToTemplate(template, {
     path: '/',
+    noCanonical: true,
     title: `${SITE_NAME} – Učení, které inspiruje a baví.`,
     description:
       'Kompletní katalog interaktivních digitálních učebnic a pracovních sešitů Vividbooks pro české základní školy.',
