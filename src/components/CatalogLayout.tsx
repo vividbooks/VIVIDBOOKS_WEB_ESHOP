@@ -22,10 +22,10 @@ import { NEW_HOMEPAGE_AT_ROOT, NEW_SUBJECT_BASE, TEST_HOMEPAGE_PATH } from '../c
 /* ── Logo: viewBox musí pokrýt celý řádek BOOKS (y≈866); 655 ořezával půlku písmen ── */
 const VIVIDBOOKS_LOGO_VIEWBOX = '0 0 1786.62 869.93';
 
-function VividbooksLogo() {
-  const W = 110;
+function VividbooksLogo({ width = 110, compact = false }: { width?: number; compact?: boolean } = {}) {
+  const W = width;
   return (
-    <div className="flex flex-col items-center mb-4">
+    <div className={`flex flex-col items-center ${compact ? '' : 'mb-4'}`}>
       {/* VIVIDBOOKS */}
       <svg viewBox={VIVIDBOOKS_LOGO_VIEWBOX} fill="none" style={{ width: `${W}px`, height: 'auto', display: 'block' }}>
         <path d={logoPaths.p299c6b00} fill="#001161" />
@@ -724,48 +724,24 @@ export default function CatalogLayout() {
           </AnimatePresence>
 
           {/* ── Mobile top nav (checkout / objednávka / katalog) — u katalogu bez sticky ── */}
-          {isCheckoutView ? (
-            <div className="md:hidden relative z-40 bg-white border-b border-gray-100 px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-4">
-              <div className="cursor-pointer w-fit" onClick={() => navigate('/')}>
-                <VividbooksLogo />
-              </div>
-              <button
-                type="button"
-                onClick={() => navigate('/')}
-                className="mt-8 text-left w-full text-[#001161] font-['Fenomen_Sans',sans-serif] text-[15px] font-semibold hover:text-[#ff6a35] transition-colors py-1"
-              >
-                {'\u2190 Zp\u011bt k n\xe1kupu'}
-              </button>
-              <div
-                id="checkout-summary-slot-mobile"
-                className="mt-[calc(1.25rem_-_30px)] pt-4 border-t border-gray-200 max-h-[min(42vh,280px)] overflow-y-auto"
-              />
-            </div>
-          ) : isSchoolOrderView ? (
-            <div
-              className={`md:hidden relative z-40 bg-white border-b border-gray-100 px-4 ${
-                isSchoolCountsStep ? 'pt-3 pb-3' : 'pt-[max(1.5rem,env(safe-area-inset-top))] pb-4'
-              }`}
-            >
-              {!isSchoolCountsStep && (
-                <div className="cursor-pointer w-fit" onClick={() => navigate('/')}>
-                  <VividbooksLogo />
+          {isCheckoutView || isSchoolOrderView ? (
+            /* Pokladna a objednávka pro školu na telefonu: jeden tenký řádek (dřív logo + „Zpět“ přes 300 px). */
+            <div className="md:hidden relative z-40 bg-white border-b border-gray-100 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2.5">
+              <div className="flex items-center justify-between gap-3">
+                <button
+                  type="button"
+                  onClick={() => navigate('/')}
+                  className="text-left text-[#001161] font-['Fenomen_Sans',sans-serif] text-[14px] font-semibold hover:text-[#ff6a35] transition-colors py-1"
+                >
+                  {'\u2190 Zp\u011bt k n\xe1kupu'}
+                </button>
+                <div className="cursor-pointer shrink-0" onClick={() => navigate('/')} aria-label="Vividbooks">
+                  <VividbooksLogo width={58} compact />
                 </div>
-              )}
-              <button
-                type="button"
-                onClick={() => navigate('/')}
-                className={`text-left w-full text-[#001161] font-['Fenomen_Sans',sans-serif] text-[15px] font-semibold hover:text-[#ff6a35] transition-colors py-1 ${
-                  isSchoolCountsStep ? 'mt-0' : 'mt-8'
-                }`}
-              >
-                {'\u2190 Zp\u011bt k n\xe1kupu'}
-              </button>
+              </div>
               <div
-                id="order-summary-slot-mobile"
-                className={`border-t border-gray-200 max-h-[min(42vh,280px)] overflow-y-auto ${
-                  isSchoolCountsStep ? 'mt-3 pt-3' : 'mt-[calc(1.25rem_-_30px)] pt-4'
-                }`}
+                id={isCheckoutView ? 'checkout-summary-slot-mobile' : 'order-summary-slot-mobile'}
+                className="empty:hidden mt-2.5 pt-2.5 border-t border-gray-200 max-h-[min(42vh,280px)] overflow-y-auto"
               />
             </div>
           ) : (

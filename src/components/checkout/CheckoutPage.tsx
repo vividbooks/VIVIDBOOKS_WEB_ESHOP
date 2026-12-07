@@ -1352,16 +1352,31 @@ export function CheckoutPage() {
           </div>
         )}
         {/* pt-2 jako logo v sidebaru — „Pokladna“ na stejné výšce jako VIVID BOOKS */}
-        <div className="mb-8 md:mb-10 pt-2 flex flex-col gap-2 md:flex-row md:items-center md:justify-between md:gap-6">
-          <h1 className="font-['Cooper_Light',serif] text-[#001161] text-[40px] md:text-[56px] leading-none shrink-0">
+        <div className="mb-5 sm:mb-8 md:mb-10 pt-1 sm:pt-2">
+          <h1 className="font-['Cooper_Light',serif] text-[#001161] text-[30px] sm:text-[40px] md:text-[56px] leading-none">
             {'Pokladna'}
           </h1>
-          <p className="font-['Fenomen_Sans',sans-serif] text-[12px] uppercase tracking-[0.15em] text-[#001161]/40 md:text-right md:max-w-[12rem] md:pt-1">
-            {'Nový checkout'}
-          </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-5 gap-3 mb-8">
+        {/* Telefon: místo pěti dlaždic pod sebou „Krok X z 5“ s lištou (stejně jako objednávka pro školu). */}
+        {(() => {
+          const idx = Math.max(0, STEPS.findIndex((s) => s.id === currentStep));
+          return (
+            <div className="sm:hidden mb-5" aria-label="Postup pokladny">
+              <div className="flex items-baseline justify-between gap-3 mb-2">
+                <p className="font-['Fenomen_Sans',sans-serif] text-[14px] font-bold text-[#001161]">{STEPS[idx]?.label}</p>
+                <p className="font-['Fenomen_Sans',sans-serif] text-[12px] font-semibold text-[#001161]/55 shrink-0">{`Krok ${idx + 1} z ${STEPS.length}`}</p>
+              </div>
+              <div className="flex gap-1.5">
+                {STEPS.map((s, i) => (
+                  <span key={s.id} className={`h-1.5 flex-1 rounded-full ${i < idx ? 'bg-[#16a34a]' : i === idx ? 'bg-[#001161]' : 'bg-[#001161]/10'}`} />
+                ))}
+              </div>
+            </div>
+          );
+        })()}
+
+        <div className="hidden sm:grid sm:grid-cols-3 md:grid-cols-5 gap-3 mb-8">
           {STEPS.map((step) => {
             const isActive = step.id === currentStep;
             const isCompleted = step.id < currentStep;
@@ -1409,11 +1424,27 @@ export function CheckoutPage() {
                     {'Košík'}
                   </h2>
                   {items.length === 0 ? (
-                    <div className="flex items-center gap-3 rounded-[18px] bg-[#f8f9fc] px-4 py-4 mt-2">
-                      <Package className="w-5 h-5 text-[#001161]/35" />
-                      <p className="font-['Fenomen_Sans',sans-serif] text-[15px] text-[#001161]/60">
-                        {'Košík je zatím prázdný.'}
-                      </p>
+                    <div className="rounded-[18px] bg-[#f8f9fc] px-4 py-4 mt-2">
+                      <div className="flex items-center gap-3">
+                        <Package className="w-5 h-5 text-[#001161]/35" />
+                        <p className="font-['Fenomen_Sans',sans-serif] text-[15px] text-[#001161]/60">
+                          {'Košík je zatím prázdný.'}
+                        </p>
+                      </div>
+                      <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+                        <a
+                          href="/katalog"
+                          className="inline-flex items-center justify-center rounded-[12px] bg-[#001161] px-4 py-3 font-['Fenomen_Sans',sans-serif] text-[14px] font-bold text-white no-underline"
+                        >
+                          {'Vybrat sešity'}
+                        </a>
+                        <a
+                          href="/objednat"
+                          className="inline-flex items-center justify-center rounded-[12px] border border-[#001161]/15 bg-white px-4 py-3 font-['Fenomen_Sans',sans-serif] text-[14px] font-bold text-[#001161] no-underline"
+                        >
+                          {'Objednávka pro školu'}
+                        </a>
+                      </div>
                     </div>
                   ) : (
                     <div className="space-y-3 mt-2">

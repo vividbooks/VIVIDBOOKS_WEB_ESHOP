@@ -2598,7 +2598,53 @@ export function OrderPage() {
                                             </div>
                                           );
                                           rowItems.push(
-                                            <div key={p.id} className="grid grid-cols-[minmax(0,1fr)_108px] items-stretch gap-1.5 sm:flex sm:gap-2">
+                                            /* Telefon: název přes celou šířku, pod ním cena, rychlé volby po třídách a velký stepper. */
+                                            <div key={`m-${p.id}`} className={`sm:hidden rounded-[12px] px-3 py-3 ${active ? 'bg-[#c8d7f7]' : 'bg-white/80'}`}>
+                                              <p style={FF} className="text-[#001161] text-[14.5px] leading-snug">{p.name}</p>
+                                              <div className="mt-2.5 flex items-center justify-between gap-2">
+                                                <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                                                  <span style={FF} className="text-[14px] font-bold text-[#001161] whitespace-nowrap">
+                                                    {p.price.replace(',-', '')}{',− Kč'}
+                                                  </span>
+                                                  {p.note && (
+                                                    <span style={FF} className="rounded-md bg-[#FF9900] px-1.5 py-0.5 text-[9px] font-bold leading-none text-white">
+                                                      {p.note}
+                                                    </span>
+                                                  )}
+                                                </div>
+                                                <div className="flex shrink-0 items-center gap-1.5">
+                                                  <button type="button" aria-label="Ubrat kus" onClick={() => updateQty(p.id, -1)} className="size-10 bg-[#26356B] rounded-[10px] flex items-center justify-center text-white text-[18px] touch-manipulation">{'−'}</button>
+                                                  <input
+                                                    type="text"
+                                                    inputMode="numeric"
+                                                    pattern="[0-9]*"
+                                                    aria-label={`Počet kusů: ${p.name}`}
+                                                    placeholder="0"
+                                                    value={quantities[p.id] || ''}
+                                                    onChange={e => setQtyInput(p.id, e.target.value)}
+                                                    onFocus={e => e.currentTarget.select()}
+                                                    className={`h-10 w-[60px] rounded-[10px] border-2 text-center text-[17px] font-bold text-[#001161] font-['Fenomen_Sans',sans-serif] focus:outline-none focus:border-[#5B4FD8] placeholder:text-[#001161]/25 ${active ? 'border-[#001161]/30 bg-white' : 'border-[#001161]/15 bg-white/70'}`}
+                                                  />
+                                                  <button type="button" aria-label="Přidat kus" onClick={() => updateQty(p.id, 1)} className="size-10 bg-[#26356B] rounded-[10px] flex items-center justify-center text-white text-[18px] touch-manipulation">+</button>
+                                                </div>
+                                              </div>
+                                              {!active && (
+                                                <div className="mt-2 flex gap-1.5">
+                                                  {[25, 50].map((n) => (
+                                                    <button
+                                                      key={n}
+                                                      type="button"
+                                                      onClick={() => setQtyInput(p.id, String(n))}
+                                                      style={FF}
+                                                      className="rounded-full border border-[#001161]/15 bg-white px-3 py-1.5 text-[12.5px] font-semibold text-[#001161] touch-manipulation"
+                                                    >
+                                                      {n === 25 ? '1 třída · 25 ks' : '2 třídy · 50 ks'}
+                                                    </button>
+                                                  ))}
+                                                </div>
+                                              )}
+                                            </div>,
+                                            <div key={p.id} className="hidden items-stretch sm:flex sm:gap-2">
                                               <Tooltip>
                                                 <TooltipTrigger asChild>
                                                   <div className={`min-w-0 rounded-[8px] px-2.5 py-2.5 cursor-default transition-colors sm:flex-1 sm:px-3 sm:py-3 ${active ? 'bg-[#c8d7f7]' : 'bg-white/80'}`}>
@@ -2658,13 +2704,8 @@ export function OrderPage() {
                                             <button
                                               type="button"
                                               onClick={() => {
-                                                const ids = (productsByCategory[cat] || []).map((p) => p.id);
-                                                setQuantities((prev) => {
-                                                  const n = { ...prev };
-                                                  ids.forEach((id) => {
-                                                    n[id] = 0;
-                                                  });
-                                                  return n;
+                                                (productsByCategory[cat] || []).forEach((prod) => {
+                                                  if ((quantities[prod.id] || 0) > 0) syncWorkbookQuantity(prod as Product, 0);
                                                 });
                                               }}
                                               className="text-[#001161]/50 text-[11px] underline font-['Fenomen_Sans',sans-serif] cursor-pointer"
@@ -2736,6 +2777,29 @@ export function OrderPage() {
                   <ChevronRight className="w-4 h-4" />
                 </button>
               </div>
+              {/* Telefon: součet a „Pokračovat“ pořád na očích (dřív byl součet až pod celým seznamem). */}
+              {workbookItems > 0 && (
+                <>
+                  <div className="h-20 sm:hidden" aria-hidden />
+                  <div className="sm:hidden fixed inset-x-0 bottom-0 z-50 border-t border-[#001161]/10 bg-white/95 backdrop-blur px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(0,17,97,0.08)]">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <p style={FF} className="text-[12px] text-[#001161]/60 leading-tight">{`${workbookItems} ks`}</p>
+                        <p style={FF} className="text-[17px] font-bold text-[#001161] leading-tight whitespace-nowrap">{`${workbookTotal},− Kč`}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => void goForward()}
+                        disabled={continueEmailMx}
+                        className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-[14px] bg-[#001161] text-white font-['Fenomen_Sans',sans-serif] text-[15px] font-bold touch-manipulation disabled:opacity-40"
+                      >
+                        {'Pokračovat'}
+                        <ChevronRight className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                </>
+              )}
             </motion.div>
           )}
 
