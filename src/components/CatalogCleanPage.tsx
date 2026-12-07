@@ -110,7 +110,8 @@ const EDITION_2026: CatalogEdition = {
 
 const EDITION_2027: CatalogEdition = {
   year: '2027',
-  path: '/katalog-2027-2028',
+  // /katalog i /katalog-2027-2028 ukazují stejnou edici; kanonická adresa je /katalog.
+  path: '/katalog',
   subtitle: 'Pracovních sešitů a učebnic pro školní rok 2027/2028',
   subjectItems: SUBJECT_ITEMS_2027,
   subjectOrder: SUBJECT_ITEMS_2027.map((item) => item.subject),
@@ -253,6 +254,7 @@ function productSort(a: any, b: any): number {
 const SERIES_RANKS: Array<[RegExp, number, string]> = [
   [/cesky jazyk.*1\. rocnik|slabikar/, 0, 'Český jazyk 1. ročník – Pracovní sešity'],
   [/prvni cteni|poctenicek/, 1, 'Počteníček'],
+  [/cteni pro prvnacky/, 1, 'Čtení pro prvňáčky'],
   [/carymary/, 2, 'Čárymáry a Čáranky'],
   [/caranka pro vazane/, 3, 'Čárymáry a Čáranky'],
   [/caranka pro nevazane/, 4, 'Čárymáry a Čáranky'],
@@ -927,7 +929,7 @@ function ProductModal({
               className="mt-3 flex w-full items-center justify-center gap-2 rounded-[14px] border border-[#001161]/15 bg-white px-4 py-3.5 text-[15px] font-normal text-[#001161] transition-colors hover:bg-[#f3f4fb]"
               style={{ fontFamily: FF }}
             >
-              {'Otevřít'}
+              {'Otevřít v e-shopu'}
               <ArrowUpRight className="size-4 shrink-0" />
             </button>
           ) : null}
@@ -1137,6 +1139,22 @@ export function CatalogCleanPage({ edition = EDITION_2026 }: { edition?: Catalog
             schoolOrderCount={items.length}
           />
           <div className="min-w-0 flex-1 px-4 py-6 md:px-8 lg:px-9">
+            {edition.year === '2027' ? (
+              <a
+                href="/nove-rvp"
+                className="mb-4 flex w-full items-center gap-4 rounded-[20px] bg-[#FFE3E0] px-4 py-3.5 text-left text-[#001161] no-underline transition-colors hover:bg-[#FFD6D2]"
+                style={{ fontFamily: FF }}
+              >
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white shadow-[0_4px_12px_-4px_rgba(255,59,48,0.45)]">
+                  <Award className="size-5 text-[#ff3b30]" aria-hidden />
+                </span>
+                <span className="flex-1 text-[15px] leading-snug md:text-[16px]">
+                  <b>{'Tituly připravujeme podle nové revize RVP\u00a0ZV'}</b>
+                  <span className="block text-[13px] text-[#001161]/65">{'Co revize znamená a\u00a0hotové ŠVP k\u00a0našim sešitům'}</span>
+                </span>
+                <ChevronRight className="size-4 shrink-0 text-[#001161]/40" aria-hidden />
+              </a>
+            ) : null}
             <CatalogHero />
             <MobileFilters
               mode={mode}
