@@ -2,6 +2,11 @@ import { useEffect, useRef } from "react"
 
 /** Barevné varianty pozadí hlavičky katalogu (?hlavicka=noc|duha|fialova|modra|pastel). */
 export const PAPER_VARIANTS = {
+  obalky: {
+    bg: "#1B1446",
+    // Hlavní barvy obálek Vividbooks (Dějepis, Fyzika, Matematika, Prvouka, Český jazyk).
+    sheets: ["#FDB65E", "#36E7A9", "#3E86FD", "#F46061", "#4A4AE5", "#E6C14B", "#C2BFF0", "#7FCCD4", "#FAB9BA", "#54AF8F", "#FDD9BF"],
+  },
   noc: {
     bg: "#06051A",
     sheets: ["#F8F7F4", "#E1E6F8", "#B4C3F0", "#6482DC", "#1E32A0", "#0A093C"],
@@ -33,7 +38,7 @@ function hexToRgba(hex: string, a: number) {
 const A4_RATIO = 1.4142
 
 /** Plátno s létajícími „listy A4“, mřížkou a částicemi — převzato z přihlášení do Laioutu (vividbooks-ultra), vyplní rodiče. */
-export function LaioutPaperCanvas({ variant = "pastel" }: { variant?: PaperVariant }) {
+export function LaioutPaperCanvas({ variant = "obalky" }: { variant?: PaperVariant }) {
   const palette = PAPER_VARIANTS[variant] ?? PAPER_VARIANTS.noc
   const BG = palette.bg
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -164,50 +169,7 @@ export function LaioutPaperCanvas({ variant = "pastel" }: { variant?: PaperVaria
       }
     }
 
-    class Particle {
-      x!: number
-      y!: number
-      vy!: number
-      vx!: number
-      r!: number
-      alpha!: number
-      color!: string
-      phase!: number
-
-      constructor() {
-        this.reset(true)
-      }
-
-      reset(init = false) {
-        this.x = Math.random() * W
-        this.y = init ? Math.random() * H : H + 5
-        this.vy = -(0.1 + Math.random() * 0.25)
-        this.vx = (Math.random() - 0.5) * 0.08
-        this.r = 0.8 + Math.random() * 1.2
-        this.alpha = 0.08 + Math.random() * 0.2
-        this.color = Math.random() > 0.5 ? palette.sheets[Math.floor(Math.random() * palette.sheets.length)] : "#ffffff"
-        this.phase = Math.random() * Math.PI * 2
-      }
-
-      update(t: number) {
-        this.x += this.vx + Math.sin(t * 0.0008 + this.phase) * 0.06
-        this.y += this.vy
-        if (this.y < -10) this.reset()
-      }
-
-      draw(c: CanvasRenderingContext2D) {
-        c.save()
-        c.globalAlpha = this.alpha
-        c.fillStyle = this.color
-        c.beginPath()
-        c.arc(this.x, this.y, this.r, 0, Math.PI * 2)
-        c.fill()
-        c.restore()
-      }
-    }
-
     const sheets = Array.from({ length: Math.max(6, Math.min(16, Math.round((W * H) / 30000))) }, () => new Sheet())
-    const particles = Array.from({ length: 40 }, () => new Particle())
     sheets.sort((a, b) => (a.big ? 1 : -1) - (b.big ? 1 : -1))
 
     let t = 0
@@ -215,10 +177,6 @@ export function LaioutPaperCanvas({ variant = "pastel" }: { variant?: PaperVaria
       t++
       ctx.fillStyle = BG
       ctx.fillRect(0, 0, W, H)
-      particles.forEach((p) => {
-        p.update(t)
-        p.draw(ctx)
-      })
       sheets.forEach((s) => {
         s.update(t)
         s.draw(ctx)

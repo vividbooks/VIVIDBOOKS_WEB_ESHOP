@@ -245,34 +245,54 @@ function productSort(a: any, b: any): number {
 }
 
 /** Katalog 2027/2028: řazení po typech řad (Krok za krokem, Pro všechny, Moje…), uvnitř typu ročník a díl. */
-const SERIES_RANKS: Array<[RegExp, number]> = [
-  [/cesky jazyk.*1\. rocnik|slabikar/, 0],
-  [/prvni cteni|poctenicek/, 1],
-  [/carymary/, 2],
-  [/caranka pro vazane/, 3],
-  [/caranka pro nevazane/, 4],
-  [/pisanka pro vazane/, 5],
-  [/pisanka pro nevazane/, 6],
-  [/pisanka velkych/, 7],
-  [/cteni o/, 8],
-  [/atlas/, 90],
-  [/muj zemepis regionalni|moj[ei] zemepis regionalni/, 31],
-  [/zemepis regionalni/, 30],
-  [/muj zemepis obecny|moj[ei] zemepis obecny/, 33],
-  [/zemepis obecny/, 32],
-  [/krok za krokem/, 10],
-  [/pro vsechny/, 20],
-  [/\bmoj[ei]\b|\bmuj\b/, 40],
-  [/badatel/, 50],
-  [/pocetnicek/, 60],
-  [/prirodoveda/, 2],
-  [/vlastiveda/, 1],
+const SERIES_RANKS: Array<[RegExp, number, string]> = [
+  [/cesky jazyk.*1\. rocnik|slabikar/, 0, 'Český jazyk 1. ročník'],
+  [/prvni cteni|poctenicek/, 1, 'Počteníček'],
+  [/carymary/, 2, 'Čárymáry'],
+  [/caranka pro vazane/, 3, 'Čáranky'],
+  [/caranka pro nevazane/, 4, 'Čáranky'],
+  [/pisanka pro vazane/, 5, 'Písanky'],
+  [/pisanka pro nevazane/, 6, 'Písanky'],
+  [/pisanka velkych/, 7, 'Písanka velkých písmen'],
+  [/cteni o/, 8, 'Čtení k naukám'],
+  [/atlas/, 90, 'Atlasy'],
+  [/muj zemepis regionalni|moj[ei] zemepis regionalni/, 31, 'Můj Zeměpis regionální'],
+  [/zemepis regionalni/, 30, 'Zeměpis regionální'],
+  [/muj zemepis obecny|moj[ei] zemepis obecny/, 33, 'Můj Zeměpis obecný'],
+  [/zemepis obecny/, 32, 'Zeměpis obecný'],
+  [/krok za krokem/, 10, 'Krok za krokem'],
+  [/pro vsechny/, 20, 'Pro všechny'],
+  [/\bmoj[ei]\b|\bmuj\b/, 40, ''],
+  [/badatel/, 50, 'Badatelský deník'],
+  [/pocetnicek/, 60, 'Početníček'],
+  [/prirodoveda/, 2, 'Přírodověda'],
+  [/vlastiveda/, 1, 'Vlastivěda'],
+  [/prvouka/, 0, 'Prvouka'],
 ];
 
+function seriesMatch(product: any): [number, string] {
+  const title = displayTitle(product);
+  const text = normalizeText(title);
+  for (const [re, rank, label] of SERIES_RANKS) {
+    if (re.test(text)) return [rank, label || title.split(/\s[–-]\s/)[0]];
+  }
+  return [0, 'Pracovní sešity'];
+}
+
 function seriesRank(product: any): number {
-  const text = normalizeText(displayTitle(product));
-  for (const [re, rank] of SERIES_RANKS) if (re.test(text)) return rank;
-  return 0;
+  return seriesMatch(product)[0];
+}
+
+/** Rozdělí produkty předmětu (už seřazené) na řady s nadpisem. */
+function splitSeries(products: any[]): Array<{ label: string; products: any[] }> {
+  const out: Array<{ label: string; products: any[] }> = [];
+  for (const product of products) {
+    const label = seriesMatch(product)[1];
+    const last = out[out.length - 1];
+    if (last && last.label === label) last.products.push(product);
+    else out.push({ label, products: [product] });
+  }
+  return out;
 }
 
 function productSort2027(a: any, b: any): number {
@@ -385,7 +405,7 @@ function CatalogHero() {
   const is2027 = edition.year === '2027';
   const variant = useMemo<PaperVariant>(() => {
     const v = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('hlavicka');
-    return v && v in PAPER_VARIANTS ? (v as PaperVariant) : 'pastel';
+    return v && v in PAPER_VARIANTS ? (v as PaperVariant) : 'obalky';
   }, []);
   return (
     <section
@@ -1020,11 +1040,37 @@ export function CatalogCleanPage({ edition = EDITION_2026 }: { edition?: Catalog
                         >
                           {displaySubject(group.subject)}
                         </h2>
-                        <ProductGrid
-                          products={group.products}
-                          getProductPromotionCardBadges={getProductPromotionCardBadges}
-                          onOpenProduct={setActiveProductId}
-                        />
+                        {(() => {
+                          const series = edition.year === '2027' ? splitSeries(group.products) : [];
+                          if (series.length < 2) {
+                            return (
+                              <ProductGrid
+                                products={group.products}
+                                getProductPromotionCardBadges={getProductPromotionCardBadges}
+                                onOpenProduct={setActiveProductId}
+                              />
+                            );
+                          }
+                          return (
+                            <div className="space-y-14">
+                              {series.map((part) => (
+                                <div key={part.label}>
+                                  <h3
+                                    className="mb-8 border-b border-[#001161]/10 pb-3 text-[22px] font-normal leading-tight text-[#001161] md:text-[26px]"
+                                    style={{ fontFamily: FF }}
+                                  >
+                                    {part.label}
+                                  </h3>
+                                  <ProductGrid
+                                    products={part.products}
+                                    getProductPromotionCardBadges={getProductPromotionCardBadges}
+                                    onOpenProduct={setActiveProductId}
+                                  />
+                                </div>
+                              ))}
+                            </div>
+                          );
+                        })()}
                       </div>
                     ))}
                   </div>
