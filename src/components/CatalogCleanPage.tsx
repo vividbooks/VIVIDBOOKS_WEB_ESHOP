@@ -1213,6 +1213,12 @@ export function CatalogCleanPage({ edition = EDITION_2026 }: { edition?: Catalog
                                   >
                                     {part.label}
                                   </h3>
+                                  {part.label.startsWith('Písanky pro vázané') ? (
+                                    // Levácké verze v katalogu nemají vlastní karty, jen tuhle zmínku.
+                                    <p className="-mt-4 mb-8 inline-flex items-center gap-2 rounded-full bg-[#fff4e5] px-4 py-2 text-[15px] font-semibold text-[#001161]" style={{ fontFamily: FF }}>
+                                      ✍️ {'Všechny díly vázané i\u00a0nevázané písanky máme i\u00a0ve\u00a0verzi pro leváky.'}
+                                    </p>
+                                  ) : null}
                                   <ProductGrid
                                     products={part.products}
                                     getProductPromotionCardBadges={getProductPromotionCardBadges}
