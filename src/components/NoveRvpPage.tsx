@@ -547,13 +547,16 @@ export function NoveRvpPage() {
                 <p className="text-[18px] leading-snug" style={{ fontFamily: COOPER }}>
                   „{subject.ovuText}“
                 </p>
-                {subject.href && (
-                  <div className="mt-2">
+                <div className="mt-2 flex flex-wrap gap-3">
+                  <CtaButton onClick={() => document.getElementById('svp')?.scrollIntoView({ behavior: 'smooth' })}>
+                    Návrh ŠVP uděláme za vás
+                  </CtaButton>
+                  {subject.href && (
                     <CtaButton ghost onClick={() => navigate(subject.href!)}>
                       {subject.label}: sešity a ukázky
                     </CtaButton>
-                  </div>
-                )}
+                  )}
+                </div>
               </div>
             </div>
           </div>

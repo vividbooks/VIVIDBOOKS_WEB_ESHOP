@@ -31,9 +31,9 @@ export interface RvpSubjectMethod {
 
 export const RVP_METHOD: Record<string, RvpSubjectMethod> = {
   'fyzika': {
-    ovuCode: 'CAP-FYZ-003-ZV9-008',
-    ovuText: 'Na základě vlastních experimentů popíše, co je zvuk, jeho vznik, vlastnosti a šíření.',
-    ovuNote: 'Výstup nezačíná slovem „vyjmenuje“. Začíná vlastním experimentem.',
+    ovuCode: 'CAP-FYZ-002-ZV9-004',
+    ovuText: 'Popíše některé důležité případy působení sil mezi tělesy, s využitím vlastních pozorování, experimentů a historického pohledu fyziky vysvětlí souvislost silového působení se změnami pohybového stavu těles.',
+    ovuNote: 'Síly žák nejdřív sám zkoumá a měří, teprve potom je popisuje.',
     lesson: [
       'Otázka nebo situace, kterou žáci znají ze života.',
       'Animace v interaktivní lekci. Třída odhaduje, co se stane, a diskutuje.',
@@ -44,7 +44,7 @@ export const RVP_METHOD: Record<string, RvpSubjectMethod> = {
   'matematika-2': {
     ovuCode: 'MAT-MAT-001-ZV9-001',
     ovuText: 'Řeší problémy se zlomky v kontextu reálných situací.',
-    ovuNote: 'Nestačí znát postup. Žák má situaci ze života převést na zlomky a výsledek posoudit.',
+    ovuNote: 'Pravidlo pro sčítání zlomků si žák odvodí sám z modelu.',
     lesson: [
       'Krátké zavedení na konkrétní situaci.',
       'Úlohy od konkrétního k abstraktnímu, po malých krocích.',
@@ -63,9 +63,9 @@ export const RVP_METHOD: Record<string, RvpSubjectMethod> = {
     ],
   },
   'zemepis': {
-    ovuCode: 'GEO-GEO-001-ZV9-001',
-    ovuText: 'Kriticky využívá mapy a další zdroje geografických dat pro vlastní učení i každodenní poznávání světa.',
-    ovuNote: 'Mapa není obrázek k výkladu. Je to zdroj, ze kterého žák sám čte.',
+    ovuCode: 'GEO-GEO-002-ZV9-008',
+    ovuText: 'Vysvětlí, jak přírodní a společenské faktory ovlivňují přirozený i migrační pohyb obyvatel a strukturu i rozmístění obyvatelstva v různých místech a regionech.',
+    ovuNote: 'Důvody migrace žák nejdřív hledá sám a pak je porovná se skutečnými osudy.',
     lesson: [
       'Úvodní otázka a fotografie místa.',
       'Práce s mapou a atlasem.',
@@ -74,9 +74,9 @@ export const RVP_METHOD: Record<string, RvpSubjectMethod> = {
     ],
   },
   'chemie': {
-    ovuCode: 'CAP-CHE-003-ZV9-011',
-    ovuText: 'Navrhne a provede pozorování, demonstrace a pokusy včetně záznamu, zpracování a prezentace jejich výsledků.',
-    ovuNote: 'Pokus má žák sám navrhnout, provést a vyhodnotit.',
+    ovuCode: 'CAP-CHE-001-ZV9-004',
+    ovuText: 'Na příkladech chemického složení a vlastností látek běžně užívaných v domácnosti zdůvodní možnosti a limity jejich využití.',
+    ovuNote: 'Roztoky se učí na látkách, které žák zná z domova.',
     lesson: [
       'Otázka, na kterou třída hledá odpověď.',
       'Animace a otázky v interaktivní lekci.',
@@ -85,9 +85,9 @@ export const RVP_METHOD: Record<string, RvpSubjectMethod> = {
     ],
   },
   'prirodopis': {
-    ovuCode: 'CAP-PRI-001-ZV9-002',
-    ovuText: 'Na základě pokusu popíše faktory ovlivňující základní životní procesy v organismech včetně člověka.',
-    ovuNote: 'I v přírodopise stojí na začátku pokus a pozorování.',
+    ovuCode: 'CAP-PRI-002-ZV9-004',
+    ovuText: 'Vytvoří zjednodušující model vztahů mezi organismy navzájem a prostředím v ekosystému na základě vlastního pozorování a práce s informačními zdroji a na konkrétních příkladech posoudí udržitelnost využívání ekosystému člověkem.',
+    ovuNote: 'Vztahy na útesu žák sám zakresluje a skládá z nich potravní řetězec.',
     lesson: [
       'Otázka nad obrázkem, textem nebo přírodninou.',
       'Práce s modelovým druhem místo obecné definice.',
@@ -96,9 +96,9 @@ export const RVP_METHOD: Record<string, RvpSubjectMethod> = {
     ],
   },
   'matematika-1': {
-    ovuCode: 'MAT-MAT-004-ZV5-010',
-    ovuText: 'Experimentuje, eviduje a popisuje náhodné jevy.',
-    ovuNote: 'Experimentování je v matematice 1. stupně přímo ve znění výstupu.',
+    ovuCode: 'MAT-MAT-005-ZV5-012',
+    ovuText: 'Rozpozná, zdůvodní, doplní a tvoří pravidelnosti a řady čísel.',
+    ovuNote: 'Pravidlo řady děti nejdřív postaví ze sebe a z krychlí.',
     lesson: [
       'Činnost s pomůckami nebo modelem.',
       'Pracovní list: úlohy, které na činnost navazují.',
@@ -106,9 +106,9 @@ export const RVP_METHOD: Record<string, RvpSubjectMethod> = {
     ],
   },
   'prvouka': {
-    ovuCode: 'CJS-CJS-004-ZV5-020',
-    ovuText: 'Porovná základní vlastnosti látek jednotlivých skupenství na základě vlastních pokusů.',
-    ovuNote: 'Výstup oblasti Člověk a jeho svět pro konec 5. ročníku. Cesta k němu začíná v prvouce.',
+    ovuCode: 'CJS-CJS-004-ZV5-015',
+    ovuText: 'Porovná na základě pozorování rozmanitost živé a neživé přírody ve svém okolí a realizuje zásah, kterým tuto rozmanitost podpoří.',
+    ovuNote: 'Výstup pro konec 5. ročníku. Cesta k němu začíná pozorováním místa u školy v 1. třídě.',
     lesson: [
       'Otázka ze světa, který děti znají.',
       'Hodina v pracovní učebnici: pozorování, třídění, pokus.',
