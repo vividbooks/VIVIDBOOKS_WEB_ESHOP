@@ -432,15 +432,15 @@ const CZECH_SERIES: SeriesDef[] = [
     coverParts: true,
     match: (n) => n.includes('český jazyk') && n.includes('4. ročník') && !n.includes('čteme o') && !n.includes('čtení'),
   },
-  // Čtení 1. ročník, Čtení o vlastivědě a o přírodovědě veřejně (Vítek 7. 12. 2026); Čteme o informatice zatím pryč.
+  // Čtení pro prvňáčky, Čtení o vlastivědě a o přírodovědě veřejně (Vítek 7. 12. 2026); Čteme o informatice zatím pryč.
   {
     key: 'cteni',
     title: 'Čtení',
     label: 'Sešity',
-    description: 'Čtení pro 1. ročník, Čtení o vlastivědě a o přírodovědě pro 4. ročník',
+    description: 'Čtení pro prvňáčky, Čtení o vlastivědě a o přírodovědě pro 4. ročník',
     typ: 'cteni',
     bg: '#f8f9fc',
-    match: (n) => n.includes('čtení 1. ročník') || n.includes('čtení o vlastivědě') || n.includes('čtení o přírodovědě'),
+    match: (n) => n.includes('čtení pro prvňáčky') || n.includes('čtení o vlastivědě') || n.includes('čtení o přírodovědě'),
   },
   DIGITAL_CARD,
 ];
