@@ -61,6 +61,8 @@ interface SubjectTab {
   /** Stejný předmět jako pracovní učebnice (Učebnice / portfolio). */
   textbookUrl?: string;
   textbookLabel?: string;
+  /** Klíč v rvpSamplePages.json, když ukázka se značkami není jedna stránka flipbooku. */
+  samplePageKey?: string;
   /** Jak je složená lekce — podle metodických podkladů předmětu. */
   lesson: string[];
 }
@@ -97,8 +99,10 @@ const SUBJECTS: SubjectTab[] = [
     change: RVP_CHANGE['matematika-2'],
     ...RVP_METHOD['matematika-2'],
     principles: MATEMATIKA_2_STUPEN_PRINCIPLES,
-    sampleUrl: 'https://nove.vividbooks.com/ukazka/matematika-6-1-krok-za-krokem',
-    sampleLabel: 'Matematika – Krok za krokem pro 6. ročník, 1. díl',
+    sampleUrl: 'https://nove.vividbooks.com/ukazka/matematika-7-1-krok-za-krokem',
+    sampleLabel: 'Matematika – Krok za krokem pro 7. ročník, 1. díl',
+    /** Úkoly z celé kapitoly Sčítání zlomků místo jedné dvoustrany (přání autora, Františka Cába). */
+    samplePageKey: 'matematika-7-1-scitani-zlomku',
     productId: '64135780db7f1b538a727a8b',
     textbookUrl: 'https://nove.vividbooks.com/ukazka/moje-matematika-6',
     textbookLabel: 'Moje Matematika – Učebnice / portfolio pro 6. ročník, 1. díl',
@@ -321,7 +325,7 @@ export function NoveRvpPage() {
   const sampleUrl = showTextbook ? subject.textbookUrl! : subject.sampleUrl;
   const sampleLabel = showTextbook ? subject.textbookLabel! : subject.sampleLabel;
   /** Ukázková stránka se značkami (stejná data jako záložka Nové RVP v detailu sešitu); jinak listovací ukázka. */
-  const samplePage = RVP_SAMPLE_PAGES[sampleSlugFromUrl(sampleUrl) ?? ''];
+  const samplePage = RVP_SAMPLE_PAGES[(!showTextbook && subject.samplePageKey) || (sampleSlugFromUrl(sampleUrl) ?? '')];
   const { videos } = useDvppVideos();
   const { products } = useProducts();
   const fanCovers = (list: FanCover[]): FanCover[] =>
