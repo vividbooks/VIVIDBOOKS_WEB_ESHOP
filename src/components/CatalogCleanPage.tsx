@@ -265,8 +265,8 @@ const SERIES_RANKS: Array<[RegExp, number, string]> = [
   [/\bmoj[ei]\b|\bmuj\b/, 40, ''],
   [/badatel/, 50, 'Badatelský deník'],
   [/pocetnicek/, 60, 'Početníček'],
-  [/prirodoveda/, 2, 'Přírodověda'],
-  [/vlastiveda/, 1, 'Vlastivěda'],
+  [/prirodoveda/, 2, 'Vlastivěda a přírodověda'],
+  [/vlastiveda/, 1, 'Vlastivěda a přírodověda'],
   [/prvouka/, 0, 'Prvouka'],
 ];
 
