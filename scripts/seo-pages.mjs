@@ -102,7 +102,9 @@ export const SEO_PAGES = [
   },
   {
     path: '/katalog',
-    title: 'Katalog',
+    title: 'Katalog 2027/2028',
+    image: `${SITE_URL}/og/katalog-2027-2028.jpg`,
+    imageAlt: 'Katalog učebních materiálů Vividbooks 2027/2028',
     description: 'Katalog pracovních sešitů a učebnic Vividbooks pro školní rok 2027/2028 včetně novinek podle revize RVP ZV.',
     h1: 'Katalog Vividbooks',
     h2: 'Pracovní sešity a učebnice',

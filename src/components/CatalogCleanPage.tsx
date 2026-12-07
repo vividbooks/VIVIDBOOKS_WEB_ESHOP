@@ -1125,6 +1125,9 @@ export function CatalogCleanPage({ edition = EDITION_2026 }: { edition?: Catalog
       <SEOHead
         title={edition.year === '2027' ? 'Katalog 2027/2028' : 'Katalog'}
         path={edition.path}
+        {...(edition.year === '2027'
+          ? { image: 'https://www.vividbooks.com/og/katalog-2027-2028.jpg', imageWidth: 1200, imageHeight: 630 }
+          : {})}
         description={`Katalog pracovních sešitů a učebnic Vividbooks: ${edition.subtitle.replace(/^Pracovních sešitů a učebnic /, '')}.`}
       />
       <main className="min-h-dvh bg-white text-[#001161]">
