@@ -378,7 +378,7 @@ export function NoveRvpPage() {
       />
 
       {/* 1 Úvod: žlutá karta s otevřenými otázkami ve třídě (stejná jako na revizervp.cz) */}
-      <section className="mx-3 mt-3 overflow-hidden rounded-[36px] bg-[#FFF3B8] md:mx-6 md:mt-6">
+      <section className="m-3 overflow-hidden rounded-[36px] bg-[#FFF3B8] md:m-6">
         <div className="mx-auto grid max-w-6xl items-end gap-8 px-5 pt-10 md:px-10 md:pt-12 lg:grid-cols-[1fr_minmax(0,500px)] lg:gap-14">
           <div className="flex flex-col gap-6 lg:self-center lg:pb-12">
             <Eyebrow>Nové RVP</Eyebrow>
