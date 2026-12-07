@@ -89,8 +89,6 @@ const SUBJECTS: SubjectTab[] = [
     principles: FYZIKA_CHEMIE_PRINCIPLES,
     sampleUrl: 'https://nove.vividbooks.com/ukazka/fyzika-6-krok-za-krokem',
     sampleLabel: 'Fyzika – Pracovní sešit krok za krokem pro 6. ročník',
-    textbookUrl: 'https://nove.vividbooks.com/ukazka/moje-fyzika-6',
-    textbookLabel: 'Moje Fyzika – Učebnice / portfolio pro 6. ročník',
   },
   {
     id: 'matematika-2',
@@ -104,7 +102,6 @@ const SUBJECTS: SubjectTab[] = [
     /** Úkoly z celé kapitoly Sčítání zlomků místo jedné dvoustrany (přání autora, Františka Cába). */
     samplePageKey: 'matematika-7-1-scitani-zlomku',
     productId: '64135780db7f1b538a727a8b',
-    // Bez Učebnice / portfolio: je to učební text, s novým RVP nesouvisí (František Cáb, 7. 12. 2026).
   },
   {
     id: 'dejepis',
@@ -114,8 +111,6 @@ const SUBJECTS: SubjectTab[] = [
     principles: [PRINCIP_DEJEPIS],
     sampleUrl: 'https://nove.vividbooks.com/ukazka/dejepis-6-krok-za-krokem',
     sampleLabel: 'Dějepis – Pracovní sešit krok za krokem pro 6. ročník',
-    textbookUrl: 'https://nove.vividbooks.com/ukazka/muj-dejepis-6',
-    textbookLabel: 'Můj Dějepis – Učebnice / portfolio pro 6. ročník',
   },
   {
     id: 'zemepis',
@@ -125,8 +120,6 @@ const SUBJECTS: SubjectTab[] = [
     principles: [PRINCIP_ZEMEPIS],
     sampleUrl: 'https://nove.vividbooks.com/ukazka/zemepis-regionalni-6',
     sampleLabel: 'Zeměpis regionální – Pracovní sešit pro 6. ročník',
-    textbookUrl: 'https://nove.vividbooks.com/ukazka/muj-zemepis-6',
-    textbookLabel: 'Můj Zeměpis – Učebnice / portfolio pro 6. ročník',
   },
   {
     id: 'chemie',
@@ -137,8 +130,6 @@ const SUBJECTS: SubjectTab[] = [
     principles: FYZIKA_CHEMIE_PRINCIPLES,
     sampleUrl: 'https://nove.vividbooks.com/ukazka/chemie-8-krok-za-krokem',
     sampleLabel: 'Chemie – Pracovní sešit krok za krokem, 1. díl (8. ročník)',
-    textbookUrl: 'https://nove.vividbooks.com/ukazka/chemie-rvp-2025-8',
-    textbookLabel: 'Moje Chemie – Učebnice / portfolio, 1. díl (8. ročník)',
   },
   {
     id: 'prirodopis',
@@ -150,8 +141,6 @@ const SUBJECTS: SubjectTab[] = [
     sampleUrl: 'https://nove.vividbooks.com/ukazka/prirodopis-6',
     sampleLabel: 'Přírodopis – Pracovní sešit pro 6. ročník',
     productId: '652fe03f69fc6e1aad04f35d',
-    textbookUrl: 'https://nove.vividbooks.com/ukazka/muj-prirodopis-6',
-    textbookLabel: 'Můj Přírodopis – Učebnice / portfolio pro 6. ročník',
   },
   {
     id: 'matematika-1',
