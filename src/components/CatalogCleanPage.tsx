@@ -793,7 +793,12 @@ function ProductModal({
   onOpenDetail?: (product: any) => void;
 }) {
   const meta = productMeta(product);
-  const flipbookUrl = getProductFlipbookUrl(product);
+  // Nevydané novinky se zatím nelistují (náhled by ukazoval rozpracovanou verzi).
+  const unreleased = isNewTitle(product) || (() => {
+    const note = productNote(product);
+    return Boolean(note) && isAvailabilityNote(note);
+  })();
+  const flipbookUrl = unreleased ? null : getProductFlipbookUrl(product);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
