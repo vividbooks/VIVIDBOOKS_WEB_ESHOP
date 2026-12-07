@@ -266,7 +266,7 @@ const SERIES_RANKS: Array<[RegExp, number, string]> = [
   [/muj zemepis regionalni|moj[ei] zemepis regionalni/, 31, 'Můj Zeměpis regionální – Učebnice / portfolio'],
   [/zemepis regionalni/, 30, 'Zeměpis regionální – Pracovní sešit'],
   [/muj zemepis obecny|moj[ei] zemepis obecny/, 33, 'Můj Zeměpis obecný – Učebnice / portfolio'],
-  [/zemepis obecny/, 32, 'Zeměpis obecný – Pracovní sešit'],
+  [/zemepis obecny/, 32, 'Zeměpis obecný – Pracovní učebnice'],
   [/krok za krokem/, 10, '*'],
   [/pro vsechny/, 20, 'Pracovní sešit pro všechny'],
   [/\bmoj[ei]\b|\bmuj\b/, 40, ''],
