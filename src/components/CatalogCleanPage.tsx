@@ -479,7 +479,8 @@ function BookTile({
   const note = productNote(product);
   const availNote = note && isAvailabilityNote(note) ? note : null;
   const edition = useEdition();
-  const coverNote = note && !isAvailabilityNote(note) ? note : (edition.year === '2027' && isNewTitle(product) ? 'Novinka' : null);
+  // Štítek „Připravujeme“ na obálce nechceme — nevydaný titul dostane jen Novinku.
+  const coverNote = note && !isAvailabilityNote(note) && !/p[rř]ipravujeme/i.test(note) ? note : (edition.year === '2027' && isNewTitle(product) ? 'Novinka' : null);
 
   return (
     <button
@@ -1139,23 +1140,24 @@ export function CatalogCleanPage({ edition = EDITION_2026 }: { edition?: Catalog
             schoolOrderCount={items.length}
           />
           <div className="min-w-0 flex-1 px-4 py-6 md:px-8 lg:px-9">
-            {edition.year === '2027' ? (
-              <a
-                href="/nove-rvp"
-                className="mb-4 flex w-full items-center gap-4 rounded-[20px] bg-[#FFE3E0] px-4 py-3.5 text-left text-[#001161] no-underline transition-colors hover:bg-[#FFD6D2]"
-                style={{ fontFamily: FF }}
-              >
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white shadow-[0_4px_12px_-4px_rgba(255,59,48,0.45)]">
-                  <Award className="size-5 text-[#ff3b30]" aria-hidden />
-                </span>
-                <span className="flex-1 text-[15px] leading-snug md:text-[16px]">
-                  <b>{'Tituly připravujeme podle nové revize RVP\u00a0ZV'}</b>
-                  <span className="block text-[13px] text-[#001161]/65">{'Co revize znamená a\u00a0hotové ŠVP k\u00a0našim sešitům'}</span>
-                </span>
-                <ChevronRight className="size-4 shrink-0 text-[#001161]/40" aria-hidden />
-              </a>
-            ) : null}
             <CatalogHero />
+            {edition.year === '2027' ? (
+              // Bobánek jako u nejbližšího webináře na homepage, jen červený.
+              <div className="mt-5 mb-1 flex justify-center px-4">
+                <a
+                  href="/nove-rvp"
+                  className="inline-flex items-center gap-3 rounded-2xl bg-[#ff2e43] px-5 py-3 text-white no-underline transition-transform hover:scale-[1.03]"
+                  style={{ transform: 'rotate(-1.5deg)', fontFamily: FF }}
+                >
+                  <Award className="size-6 shrink-0" aria-hidden />
+                  <span className="flex flex-col gap-0.5">
+                    <span className="text-[10px] font-bold uppercase leading-none tracking-widest opacity-80">Nové RVP</span>
+                    <span className="text-[15px] font-bold leading-snug md:text-[16px]">{'Naše tituly jsou podle nového RVP\u00a0ZV'}</span>
+                  </span>
+                  <ChevronRight className="ml-1 size-4 shrink-0 opacity-70" aria-hidden />
+                </a>
+              </div>
+            ) : null}
             <MobileFilters
               mode={mode}
               setMode={setMode}
