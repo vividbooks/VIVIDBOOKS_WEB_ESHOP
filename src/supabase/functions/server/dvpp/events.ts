@@ -111,7 +111,7 @@ async function forwardToMeta(input: FunnelEventInput, emailHash: string | null):
     ...(testCode ? { test_event_code: testCode } : {}),
   };
   try {
-    const res = await fetch(`https://graph.facebook.com/v21.0/${pixelId}/events?access_token=${encodeURIComponent(token)}`, {
+    const res = await fetch(`https://graph.facebook.com/v24.0/${pixelId}/events?access_token=${encodeURIComponent(token)}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),

@@ -30,7 +30,7 @@ export async function pullMetaMetrics(date?: string): Promise<Record<string, unk
   const run: Record<string, unknown> = { at: new Date().toISOString(), date: d };
 
   try {
-    const url = `https://graph.facebook.com/v21.0/${cfg.accountId}/insights?fields=campaign_id,campaign_name,impressions,clicks,spend,actions&time_range={"since":"${d}","until":"${d}"}&level=campaign&limit=500&access_token=${encodeURIComponent(cfg.token)}`;
+    const url = `https://graph.facebook.com/v24.0/${cfg.accountId}/insights?fields=campaign_id,campaign_name,impressions,clicks,spend,actions&time_range={"since":"${d}","until":"${d}"}&level=campaign&limit=500&access_token=${encodeURIComponent(cfg.token)}`;
     const r = await fetch(url);
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j?.error?.message || `Meta ${r.status}`);
