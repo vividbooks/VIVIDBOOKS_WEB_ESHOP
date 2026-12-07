@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowUpRight, ChevronLeft, ChevronRight, Check, ShoppingCart, X } from 'lucide-react';
+import { ArrowUpRight, Award, ChevronLeft, ChevronRight, Check, ShoppingCart, X } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import { useProducts } from '../contexts/ProductsContext';
 import { useCart } from '../contexts/CartContext';
@@ -8,6 +8,11 @@ import { SEOHead } from './SEOHead';
 import { PRINT_BOOK_COVER_DROP_SHADOW } from '../utils/printBookCoverShadow';
 import { getProductFlipbookUrl } from '../utils/flipbookPreview';
 import { FlipbookPreviewPane } from './FlipbookPreviewPane';
+import { MathInteractiveIncluded, FreeDigitalIncluded } from './MathInteractiveIncluded';
+import { subjectAnimationFor } from './SubjectAnimations';
+import { rvpProductKind } from './WorkbookSvpRvp';
+import { pilotSeriesTitleFor } from './PilotProgramPage';
+import imgPilotLetadlo from '../assets/pilot-letadlo.svg';
 import { LaioutPaperCanvas, PAPER_VARIANTS, type PaperVariant } from './LaioutPaperCanvas';
 import { startSchoolOrder } from '../utils/startSchoolOrder';
 import { productDetailPath } from '../utils/slugify';
@@ -926,8 +931,83 @@ function ProductModal({
               <ArrowUpRight className="size-4 shrink-0" />
             </button>
           ) : null}
+          <ProductPerks product={product} onOpenDetail={onOpenDetail} />
         </article>
       </div>
+    </div>
+  );
+}
+
+/** Ročníky, ke kterým aplikace má hotové ŠVP podle nové revize RVP (stejně jako stránka produktu). */
+const RVP_GRADES: Record<string, number[]> = {
+  Fyzika: [6, 7, 8, 9],
+  Chemie: [8, 9],
+  'Přírodopis': [6, 7, 8, 9],
+  'Matematika 2. stupeň': [6, 7, 8, 9],
+};
+
+/**
+ * „Bobánky“ ze stránky produktu v e-shopu: interaktivní / digitální přístup od 15 ks,
+ * sešit podle nové revize RVP a Pilotujte s námi u nevydaných titulů.
+ */
+function ProductPerks({ product, onOpenDetail }: { product: any; onOpenDetail?: (product: any) => void }) {
+  if (product?.type !== 'workbook') return null;
+  const category = String(product.category || '').trim();
+  const name = String(product.name || '');
+  const isMath = /^Matematika/.test(category);
+  const secondStage = category === 'Matematika 2. stupeň';
+  const free15 =
+    !isMath &&
+    (/od\s*15\s*(ks|kus)/i.test(String(product.description || '')) || ['Fyzika', 'Chemie', 'Přírodopis'].includes(category));
+  const grade = parseInt(String(product.rocnik || (name.match(/(\d)\.\s*ročn/i) || [])[1] || ''), 10);
+  const rvp =
+    (RVP_GRADES[category]?.includes(grade) ?? false) &&
+    !(category === 'Chemie' && !/krok za krokem|moje chemie|badatelsk/i.test(name));
+  const pilot = pilotSeriesTitleFor(product);
+  const open = onOpenDetail ? () => onOpenDetail(product) : undefined;
+  if (!isMath && !free15 && !rvp && !pilot) return null;
+
+  const card = 'flex w-full items-center gap-4 rounded-[20px] px-4 py-4 text-left transition-colors';
+  return (
+    <div className="mt-8 space-y-3">
+      {isMath ? (
+        <MathInteractiveIncluded
+          secondStage={secondStage}
+          coverSrc={product.image || undefined}
+          illustration={subjectAnimationFor(category, { secondStage })}
+          onShowApp={open}
+        />
+      ) : free15 ? (
+        <FreeDigitalIncluded
+          coverSrc={product.image || undefined}
+          illustration={subjectAnimationFor(category)}
+          title={'Od 15\u00a0ks sešitů máte základní digitální přístup zdarma'}
+          features={['Učební text', 'Pracovní listy', 'Metodiky', 'Miniaplikace']}
+          onShowApp={open}
+        />
+      ) : null}
+      {rvp ? (
+        <button type="button" onClick={open} className={`${card} bg-[#FFE3E0] hover:bg-[#FFD6D2]`} style={{ fontFamily: FF }}>
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-white shadow-[0_4px_12px_-4px_rgba(255,59,48,0.45)]">
+            <Award className="size-6 text-[#ff3b30]" aria-hidden />
+          </span>
+          <span className="flex-1 text-[15px] leading-snug text-[#001161]">
+            <b>{`${rvpProductKind(name).badge} podle nové revize RVP\u00a0ZV`}</b>
+            <span className="block text-[13px] text-[#001161]/65">{`Co to znamená a\u00a0hotové ŠVP pro ${grade}. ročník`}</span>
+          </span>
+          <ChevronRight className="size-4 shrink-0 text-[#001161]/40" aria-hidden />
+        </button>
+      ) : null}
+      {pilot ? (
+        <button type="button" onClick={open} className={`${card} bg-[#EFEAFF] hover:bg-[#E4DCFF]`} style={{ fontFamily: FF }}>
+          <img src={imgPilotLetadlo} alt="" className="h-[60px] w-[64px] shrink-0" aria-hidden />
+          <span className="flex-1 text-[15px] leading-snug text-[#001161]">
+            <b>{'Pilotujte s\u00a0námi nové tituly!'}</b>
+            <span className="block text-[13px] text-[#001161]/65">{'Získejte přístup zdarma, my chceme vaši zpětnou vazbu'}</span>
+          </span>
+          <ChevronRight className="size-4 shrink-0 text-[#001161]/40" aria-hidden />
+        </button>
+      ) : null}
     </div>
   );
 }
