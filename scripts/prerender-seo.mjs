@@ -715,15 +715,13 @@ async function collectPages(productsBySlug, homepageHeroOg = null, unpublishedSl
     byPath.set(page.path, page);
   }
 
-  // Homepage: OG z prvního hero slideru (aktuální kampaň), ne obecný og-image.png.
+  // Homepage: z prvního hero slideru (aktuální kampaň) jen OG obrázek. Titulek a popis
+  // zůstávají obecné za celé Vividbooks — Google je ukazuje u hledání „vividbooks"
+  // (dřív tam svítil „Svět nejen na mapě" z kampaně Atlasu).
   if (homepageHeroOg && byPath.has('/')) {
     const home = byPath.get('/');
     byPath.set('/', {
       ...home,
-      title: homepageHeroOg.title || home.title,
-      description: homepageHeroOg.description || home.description,
-      h1: homepageHeroOg.h1 || home.h1,
-      answer: homepageHeroOg.answer || home.answer,
       ...(homepageHeroOg.image
         ? { image: homepageHeroOg.image, imageAlt: homepageHeroOg.imageAlt }
         : {}),
