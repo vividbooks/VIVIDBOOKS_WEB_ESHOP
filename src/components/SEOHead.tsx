@@ -73,7 +73,7 @@ export function SEOHead({
     '@type': 'Organization',
     name: 'Vividbooks',
     url: SITE_URL,
-    logo: `${SITE_URL}/logo.svg`,
+    logo: `${SITE_URL}/icon-512.png`,
     description: 'Interaktivn\u00ed digit\u00e1ln\u00ed u\u010debnice pro \u010desk\u00e9 z\u00e1kladn\u00ed \u0161koly.',
     contactPoint: {
       '@type': 'ContactPoint',
@@ -217,7 +217,7 @@ export function articleJsonLd(article: {
     publisher: {
       '@type': 'Organization',
       name: 'Vividbooks',
-      logo: { '@type': 'ImageObject', url: joinUrl(SITE_URL, '/logo.svg') },
+      logo: { '@type': 'ImageObject', url: joinUrl(SITE_URL, '/icon-512.png') },
     },
     mainEntityOfPage: { '@type': 'WebPage', '@id': article.url },
   };

@@ -17,7 +17,7 @@ import { marketingUrl } from '../config/marketingSite';
 import { projectId, publicAnonKey } from '../utils/supabase/info';
 import { subjectToSlug } from '../utils/slugify';
 import { CLOVEK_A_JEHO_SVET, catalogGroupMembers, catalogGroupOf, catalogSubjectRank } from '../utils/catalogGroups';
-import { newSubjectPath } from '../config/testHomepage';
+import { isHiddenPreviewPath, newSubjectPath } from '../config/testHomepage';
 import { DigitalAccessComparison, COMPARISON_SUBJECTS } from './DigitalAccessComparison';
 import {
   FyzikaAccessJourney,
@@ -943,7 +943,7 @@ export function SubjectPage({
     <div className="bg-white min-h-screen">
       {!hideTopNav && <TopNav onOrder={onOrder} />}
       <SEOHead
-        noIndex={isTestVariant}
+        noIndex={isTestVariant && isHiddenPreviewPath()}
         title={seoTitle}
         path={`/predmet/${subjectToSlug(subject)}`}
         description={`${seoTitle} \u2014 ${cfg.tagline}`}

@@ -434,10 +434,20 @@ async function syncLiveSitemap() {
       console.warn(`[prerender-seo] live sitemap fetch failed: HTTP ${res.status}`);
       return false;
     }
-    const xml = await res.text();
+    let xml = await res.text();
     if (!xml.includes('<urlset')) {
       console.warn('[prerender-seo] live sitemap: unexpected body');
       return false;
+    }
+    // Edge sitemap nezná ručně kurátorované stránky (Dějepis, Zeměpis, Nové RVP, Vividboard…) —
+    // doplnit každou indexovatelnou stránku ze SEO_PAGES, která v ní chybí.
+    const missing = SEO_PAGES.filter((pg) => !pg.noIndex)
+      .map((pg) => canonicalUrl(pg.path))
+      .filter((loc) => !xml.includes(`<loc>${loc}</loc>`));
+    if (missing.length) {
+      const extra = missing.map((loc) => `  <url><loc>${loc}</loc></url>`).join('\n');
+      xml = xml.replace(/<\/urlset>\s*$/, `${extra}\n</urlset>\n`);
+      console.log(`[prerender-seo] sitemap: +${missing.length} kurátorovaných stránek`);
     }
     writeFileSync(path.join(outDir, 'sitemap.xml'), xml, 'utf8');
     // Drž public/sitemap.xml v syncu pro další lokální běhy (best-effort).
@@ -498,7 +508,7 @@ function pageFromSitemapPath(pathname, productsBySlug = new Map()) {
           publisher: {
             '@type': 'Organization',
             name: SITE_NAME,
-            logo: { '@type': 'ImageObject', url: `${SITE_URL}/logo.svg` },
+            logo: { '@type': 'ImageObject', url: `${SITE_URL}/icon-512.png` },
           },
           mainEntityOfPage: { '@type': 'WebPage', '@id': `${SITE_URL}${pathname}` },
         },

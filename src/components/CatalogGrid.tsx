@@ -19,7 +19,7 @@ import { Download } from 'lucide-react';
 import svgPaths from '../imports/svg-3hoiegevxq';
 import { VividbooksFeatures } from './VividbooksFeatures';
 import { SeriesCards, SERIES_BY_GROUP, APP_ONLY_GROUPS, isTestCatalogVisible } from './SeriesCards';
-import { newSubjectPath } from '../config/testHomepage';
+import { isHiddenPreviewPath, newSubjectPath } from '../config/testHomepage';
 import { UnifiedBookCard } from './UnifiedBookCard';
 import { useProducts } from '../contexts/ProductsContext';
 import { useCatalog } from '../contexts/CatalogContext';
@@ -1559,7 +1559,7 @@ export default function CatalogGrid({ variant = 'live' }: { variant?: 'live' | '
       {/* SEO */}
       <SEOHead
         path="/"
-        noIndex={isTestVariant}
+        noIndex={isTestVariant && isHiddenPreviewPath()}
         description="Kompletní katalog interaktivních digitálních učebnic a pracovních sešitů Vividbooks pro české základní školy. Matematika, fyzika, chemie, přírodopis a další."
         imageAlt="Katalog interaktivních učebnic a pracovních sešitů Vividbooks pro základní školy"
         imageWidth={1200}

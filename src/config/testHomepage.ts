@@ -21,3 +21,10 @@ export const NEW_HOMEPAGE_AT_ROOT: boolean =
  */
 export const NEW_SUBJECT_BASE = NEW_HOMEPAGE_AT_ROOT ? '/predmet' : `${TEST_HOMEPAGE_PATH}/predmet`;
 export const newSubjectPath = (slug: string) => `${NEW_SUBJECT_BASE}/${slug}`;
+
+/**
+ * noindex jen na skryté náhledové adrese. Varianta „test" běží od 5. 12. 2026 i na ostré homepage
+ * a /predmet/… — tam musí zůstat indexovatelná (dřív dostávala noindex a Google ji vyřazoval).
+ */
+export const isHiddenPreviewPath = (): boolean =>
+  typeof window !== 'undefined' && window.location.pathname.startsWith(TEST_HOMEPAGE_PATH);

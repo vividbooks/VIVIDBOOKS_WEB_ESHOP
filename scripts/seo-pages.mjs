@@ -12,7 +12,7 @@ export const ORGANIZATION_JSON_LD = {
   '@type': 'Organization',
   name: 'Vividbooks',
   url: SITE_URL,
-  logo: `${SITE_URL}/logo.svg`,
+  logo: `${SITE_URL}/icon-512.png`,
   description: 'Interaktivní digitální učebnice pro české základní školy.',
   contactPoint: {
     '@type': 'ContactPoint',
@@ -189,14 +189,14 @@ export const SEO_PAGES = [
   },
   {
     path: '/aplikace',
-    title: 'Nová aplikace Vividbooks',
+    title: 'Digitální učebnice Vividbooks',
     description:
-      'V srpnu spouštíme novou aplikaci Vividbooks. Knihovna, lekce, procvičování, vividboard i umělá inteligence — vše na jednom místě, pod jedním přihlášením.',
-    h1: 'Nová aplikace Vividbooks',
+      'Digitální učebnice Vividbooks: knihovna, lekce, procvičování, vividboard i umělá inteligence na jednom místě, pod jedním přihlášením. Vyberte předmět a podívejte se, co jeho digitální učebnice umí.',
+    h1: 'Digitální učebnice Vividbooks',
     h2: 'Knihovna, lekce a Vividboard',
     answer:
-      'Nová aplikace Vividbooks spojuje knihovnu, lekce, procvičování, Vividboard i umělou inteligenci na jednom místě pod jedním přihlášením.',
-    jsonLd: [breadcrumb([{ name: 'Aplikace', url: '/aplikace' }])],
+      'Aplikace Vividbooks spojuje knihovnu, lekce, procvičování, Vividboard i umělou inteligenci na jednom místě pod jedním přihlášením. Digitální učebnice se liší podle předmětu.',
+    jsonLd: [breadcrumb([{ name: 'Digitální učebnice', url: '/aplikace' }])],
   },
   {
     path: '/akce',
@@ -344,6 +344,30 @@ export const SEO_PAGES = [
     h2: 'Český jazyk pro 1. stupeň',
     answer:
       'Český jazyk Vividbooks zahrnuje písanky a pracovní sešity pro žáky 1. stupně základní školy.',
+  }),
+  subjectPage({
+    path: '/predmet/dejepis',
+    title: 'Dějepis',
+    tagline: 'Pracovní sešity Krok za krokem, učebnice dějepisu a dějepisný atlas pro 6.–9. ročník',
+    h2: 'Dějepis pro 6.–9. ročník',
+    answer:
+      'Dějepis Vividbooks pro 2. stupeň ZŠ tvoří pracovní sešity Krok za krokem pro 6.–9. ročník, Můj Dějepis – učebnice / portfolio a Dějepisný atlas světa.',
+  }),
+  subjectPage({
+    path: '/predmet/zemepis',
+    title: 'Zeměpis',
+    tagline: 'Pracovní sešity a učebnice zeměpisu obecného i regionálního pro 2. stupeň',
+    h2: 'Zeměpis pro 6.–9. ročník',
+    answer:
+      'Zeměpis Vividbooks pro 2. stupeň ZŠ nabízí pracovní sešity a učebnice / portfolio ve dvou řadách: zeměpis obecný a zeměpis regionální.',
+  }),
+  subjectPage({
+    path: '/predmet/informatika',
+    title: 'Informatika',
+    tagline: 'Informatika pro 4. ročník ZŠ',
+    h2: 'Informatika pro 1. stupeň',
+    answer:
+      'Informatika Vividbooks pro 4. ročník základní školy, autor Alexandr Stropek; dostupná od května 2027.',
   }),
   subjectPage({
     path: '/predmet/prvouka',
