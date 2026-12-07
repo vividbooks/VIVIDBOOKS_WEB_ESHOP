@@ -31,13 +31,13 @@ const EDITOR_CLASSES_TO_STRIP = ['vb-block-selected', 'vb-block-hover', 'vb-dnd-
  */
 export const EMAIL_BODY_MOBILE_CSS = `
 /* Velikosti H1–H4 (barvu necháváme na inline — bílá na tmavém hero vs. brand barvy). */
-.vb-email-root h1:not(:is([data-email-webinar="true"] *)) {
+.vb-email-root h1:not(:is([data-email-webinar="true"] *, .vb-email-hero *, [data-vb-block="hero"] *)) {
   margin: 0 0 14px 0 !important;
   font-size: 26px !important;
   font-weight: 800 !important;
   line-height: 1.2 !important;
 }
-.vb-email-root h2:not(:is([data-email-webinar="true"] *)) {
+.vb-email-root h2:not(:is([data-email-webinar="true"] *, .vb-email-hero *, [data-vb-block="hero"] *)) {
   margin: 0 0 12px 0 !important;
   font-size: 22px !important;
   font-weight: 800 !important;
@@ -60,8 +60,10 @@ export const EMAIL_BODY_MOBILE_CSS = `
   .vb-email-root { width: 100% !important; max-width: 100% !important; }
   .vb-email-root p,
   .vb-email-root li { font-size: 15px !important; line-height: 1.65 !important; }
-  .vb-email-root h1 { font-size: 26px !important; line-height: 1.25 !important; }
-  .vb-email-root h2 { font-size: 22px !important; line-height: 1.3 !important; }
+  .vb-email-root h1:not(:is(.vb-email-hero *, [data-vb-block="hero"] *)) { font-size: 26px !important; line-height: 1.25 !important; }
+  .vb-email-root h2:not(:is(.vb-email-hero *, [data-vb-block="hero"] *)) { font-size: 22px !important; line-height: 1.3 !important; }
+  /* Hlavička newsletteru (T-381): na mobilu jen menší vnitřní okraje, nadpis drží svou velikost. */
+  .vb-email-root .vb-email-hero .vb-email-hero-box { padding: 30px 20px 36px 20px !important; }
   .vb-email-root h3 { font-size: 19px !important; line-height: 1.35 !important; }
   .vb-email-root img { max-width: 100% !important; height: auto !important; }
   .vb-email-root a.vb-preview-cta,
@@ -281,6 +283,13 @@ function ensureExportLayoutClasses(root: HTMLElement) {
     }
   }
 
+  // Hlavička newsletteru (T-381) — třídy pro mobilní CSS (data-* atributy některé klienty zahodí).
+  for (const hero of [...root.querySelectorAll('[data-vb-block="hero"]')]) {
+    addClass(hero, 'vb-email-hero');
+    const box = hero.querySelector('[data-vb-hero-box]');
+    if (box) addClass(box, 'vb-email-hero-box');
+  }
+
   for (const sec of [...root.querySelectorAll('[data-vb-block="section"]')]) {
     addClass(sec, 'vb-email-section');
     const isCard = sec.getAttribute('data-vb-section-fill') !== 'plain';
@@ -328,8 +337,10 @@ function ensureExportLayoutClasses(root: HTMLElement) {
         (c as HTMLElement).hasAttribute('data-vb-block') &&
         !/^(STYLE|SCRIPT)$/i.test((c as HTMLElement).tagName),
     ) as HTMLElement[];
-    if (kids.length > 0) {
-      ensureBlockMinPadding(kids[kids.length - 1], { top: 10, right: 24, bottom: 28, left: 24 });
+    // Hlavička (hero) jde přes celou šířku — žádné vnucené odsazení (T-381).
+    const lastKid = kids[kids.length - 1];
+    if (lastKid && lastKid.getAttribute('data-vb-block') !== 'hero') {
+      ensureBlockMinPadding(lastKid, { top: 10, right: 24, bottom: 28, left: 24 });
     }
 
     // Extra spacer — některé klienty ignorují padding na divu s border-radius.

@@ -5,13 +5,13 @@
 
 /** Mobilní CSS pro tělo — vkládá se do odesílací šablony. */
 export const EMAIL_BODY_MOBILE_CSS = `
-.vb-email-root h1:not(:is([data-email-webinar="true"] *)) {
+.vb-email-root h1:not(:is([data-email-webinar="true"] *, .vb-email-hero *, [data-vb-block="hero"] *)) {
   margin: 0 0 14px 0 !important;
   font-size: 26px !important;
   font-weight: 800 !important;
   line-height: 1.2 !important;
 }
-.vb-email-root h2:not(:is([data-email-webinar="true"] *)) {
+.vb-email-root h2:not(:is([data-email-webinar="true"] *, .vb-email-hero *, [data-vb-block="hero"] *)) {
   margin: 0 0 12px 0 !important;
   font-size: 22px !important;
   font-weight: 800 !important;
@@ -34,8 +34,10 @@ export const EMAIL_BODY_MOBILE_CSS = `
   .vb-email-root { width: 100% !important; max-width: 100% !important; }
   .vb-email-root p,
   .vb-email-root li { font-size: 15px !important; line-height: 1.65 !important; }
-  .vb-email-root h1 { font-size: 26px !important; line-height: 1.25 !important; }
-  .vb-email-root h2 { font-size: 22px !important; line-height: 1.3 !important; }
+  .vb-email-root h1:not(:is(.vb-email-hero *, [data-vb-block="hero"] *)) { font-size: 26px !important; line-height: 1.25 !important; }
+  .vb-email-root h2:not(:is(.vb-email-hero *, [data-vb-block="hero"] *)) { font-size: 22px !important; line-height: 1.3 !important; }
+  /* Hlavička newsletteru (T-381): na mobilu jen menší vnitřní okraje, nadpis drží svou velikost. */
+  .vb-email-root .vb-email-hero .vb-email-hero-box { padding: 30px 20px 36px 20px !important; }
   .vb-email-root h3 { font-size: 19px !important; line-height: 1.35 !important; }
   .vb-email-root img { max-width: 100% !important; height: auto !important; }
   .vb-email-root a.vb-preview-cta,
@@ -176,6 +178,16 @@ export function compileEmailBodyForSend(html: string): string {
   out = out.replace(
     /<div(?![^>]*\bvb-email-collage\b)([^>]*\bdata-product-collage=)/gi,
     '<div class="vb-email-collage"$1',
+  );
+
+  // Hlavička newsletteru (T-381) — třídy pro mobilní CSS (data-* atributy některé klienty zahodí).
+  out = out.replace(
+    /<div(?![^>]*\bvb-email-hero\b)([^>]*\bdata-vb-block="hero")/gi,
+    '<div class="vb-email-hero"$1',
+  );
+  out = out.replace(
+    /<div(?![^>]*\bvb-email-hero-box\b)([^>]*\bdata-vb-hero-box=)/gi,
+    '<div class="vb-email-hero-box"$1',
   );
 
   // Section mezery + vnitřní spodní padding (border-radius v klientech ořezává spodní CTA).

@@ -212,6 +212,22 @@ function findWebinar(list: WebinarLike[], key: string): WebinarLike | null {
 /** Odstraní krátký tmavý „hero“ v bodyHtml — ten už řeší šablona přes pole headline. */
 export function stripDuplicateEmailHero(bodyHtml: string, headline?: string): string {
   let html = bodyHtml;
+  // Hlavička newsletteru s logem (T-381) není duplicitní titulek šablony — schovej ji před mazáním.
+  const keptHeroes: string[] = [];
+  html = html.replace(
+    /<div[^>]*data-vb-block=["']hero["'][^>]*>\s*<div[^>]*data-vb-hero-box[^>]*>(?:(?!<div)[\s\S])*?<\/div>\s*<\/div>/gi,
+    (m) => {
+      if (!/<img\b/i.test(m)) return m;
+      keptHeroes.push(m);
+      return `<!--vb-hero-keep-${keptHeroes.length - 1}-->`;
+    },
+  );
+  html = stripDuplicateEmailHeroLegacy(html, headline);
+  return html.replace(/<!--vb-hero-keep-(\d+)-->/g, (_m, i: string) => keptHeroes[Number(i)] || '');
+}
+
+function stripDuplicateEmailHeroLegacy(bodyHtml: string, headline?: string): string {
+  let html = bodyHtml;
   // Explicitní editor hero bloky
   html = html.replace(
     /<div[^>]*data-vb-block=["']hero["'][^>]*>[\s\S]*?<\/div>/gi,

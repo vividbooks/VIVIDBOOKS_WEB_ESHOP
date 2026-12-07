@@ -431,21 +431,28 @@ function compileOne(block: OutlineBlock): string {
         '',
         id,
       );
-    case 'hero':
+    case 'hero': {
+      // Hlavička newsletteru podle Loomu (T-381): logo VIVID/BOOKS + velký bílý claim přes celou šířku.
+      const bg = escapeHtml(block.color || '#001161');
       return shell(
         'hero',
-        `<div data-vb-hero-box="1" style="background:${escapeHtml(block.color || '#001161')};border-radius:22px;padding:28px 22px;text-align:center;"><h2 style="margin:0;font-size:26px;line-height:1.2;color:#ffffff;font-family:Arial,Helvetica,sans-serif;font-weight:800;">${escapeHtml(block.text || '')}</h2></div>`,
-        'padding:18px 22px;background:transparent;',
-        ` data-vb-chrome-bg="${escapeHtml(block.color || '#001161')}" data-vb-chrome-radius="22"`,
+        `<div data-vb-hero-box="1" style="padding:38px 28px 46px 28px;text-align:center;background:${bg};background-color:${bg};border-radius:26px;color:#ffffff;box-shadow:0 10px 30px rgba(15,23,42,0.12);"><a href="https://www.vividbooks.com" style="display:inline-block;text-decoration:none;border:0;line-height:0;margin:0 0 26px 0;"><img src="${EMAIL_HERO_LOGO_URL}" alt="Vividbooks" width="120" height="61" style="display:block;width:120px;max-width:120px;height:auto;border:0;outline:none;margin:0 auto;" /></a><h2 style="margin:0;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:34px;font-weight:800;line-height:1.18;letter-spacing:-0.01em;color:#ffffff;">${escapeHtml(block.text || '')}</h2></div>`,
+        'padding:0;background:transparent;background-color:transparent;border:none;',
+        ` data-vb-chrome-bg="${bg}" data-vb-chrome-radius="26"`,
         id,
       );
+    }
     default:
       return '';
   }
 }
 
+/** Bílé logo VIVID/BOOKS do hlavičky newsletteru (stejné jako v EmailBuilderu). */
+const EMAIL_HERO_LOGO_URL =
+  'https://iekkundgizzdbmkzatdl.supabase.co/storage/v1/object/public/make-93a20b6f-images/1796632879786-dys86m5pnz.png';
+
 const MOBILE_STYLE =
-  '<style type="text/css">@media only screen and (max-width:600px){.vb-email-root{width:100%!important;max-width:100%!important}.vb-email-root p,.vb-email-root li{font-size:15px!important;line-height:1.65!important}.vb-email-root h1{font-size:26px!important}.vb-email-root h2{font-size:22px!important}.vb-email-root h3{font-size:19px!important}.vb-email-root a[style*="background-color:#F06632"],.vb-email-root a[style*="background-color:#7C3AED"]{font-size:15px!important;padding:16px 28px!important;display:inline-block!important}.vb-prod-img,.vb-prod-txt,.vb-web-split-img,.vb-web-split-txt,.vb-inf-col{display:block!important;width:100%!important}}</style>';
+  '<style type="text/css">@media only screen and (max-width:600px){.vb-email-root{width:100%!important;max-width:100%!important}.vb-email-root p,.vb-email-root li{font-size:15px!important;line-height:1.65!important}.vb-email-root h1:not(:is(.vb-email-hero *,[data-vb-block="hero"] *)){font-size:26px!important}.vb-email-root h2:not(:is(.vb-email-hero *,[data-vb-block="hero"] *)){font-size:22px!important}.vb-email-root h3{font-size:19px!important}.vb-email-root a[style*="background-color:#F06632"],.vb-email-root a[style*="background-color:#7C3AED"]{font-size:15px!important;padding:16px 28px!important;display:inline-block!important}.vb-prod-img,.vb-prod-txt,.vb-web-split-img,.vb-web-split-txt,.vb-inf-col{display:block!important;width:100%!important}}</style>';
 
 /** Složí HTML bloky editoru. Loose top-level text zabalí do karty. */
 export function compileOutlineToHtml(blocks: OutlineBlock[], opts?: { fragment?: boolean }): string {
@@ -461,6 +468,10 @@ export function compileOutlineToHtml(blocks: OutlineBlock[], opts?: { fragment?:
     if (b.type === 'section') {
       flushPending();
       wrapped.push(b);
+    } else if (b.type === 'hero') {
+      // Hlavička stojí samostatně nad kartami (skupina bez bílé karty).
+      flushPending();
+      wrapped.push({ type: 'section', fill: 'plain', items: [b] });
     } else {
       pending.push(b);
     }

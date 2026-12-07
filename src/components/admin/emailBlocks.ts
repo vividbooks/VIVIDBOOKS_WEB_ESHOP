@@ -40,14 +40,25 @@ export type EmailHeroChrome = {
 };
 
 export const EMAIL_HERO_DEFAULT_BG = '#001161';
+/** Fallback pro starší hero bez `data-vb-chrome-radius` (neměnit — staré koncepty). */
 export const EMAIL_HERO_DEFAULT_RADIUS = 22;
+/** Hlavička newsletteru podle Loomu (T-381) — výchozí pro nově vložený hero blok. */
+export const EMAIL_HERO_NEW_RADIUS = 26;
+/** Bílé logo VIVID/BOOKS (PNG z `vividbooks-logo.svg`, 2× rozlišení pro 120 × 61). */
+export const EMAIL_HERO_LOGO_URL =
+  'https://iekkundgizzdbmkzatdl.supabase.co/storage/v1/object/public/make-93a20b6f-images/1796632879786-dys86m5pnz.png';
+/** Nadpis hlavičky — velký bílý claim (34 px). Barvu přebarví `applyHeroChrome`. */
+export const EMAIL_HERO_TITLE_STYLE =
+  "margin:0;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:34px;font-weight:800;line-height:1.18;letter-spacing:-0.01em;color:#ffffff;";
 export const EMAIL_HERO_PRESET_COLORS = [
   '#001161',
+  '#7C3AED',
+  '#2D5BFF',
+  '#F06632',
   '#FEF3C7',
   '#FFF7ED',
   '#F3F0FF',
   '#EFF6FF',
-  '#F06632',
   '#ffffff',
 ] as const;
 
@@ -76,6 +87,8 @@ export function applyEmailBuilderHeadingStyles(root: ParentNode): void {
   root.querySelectorAll('h1,h2,h3,h4').forEach((node) => {
     const el = node as HTMLElement;
     if (el.closest('[data-email-webinar="true"]')) return;
+    // Hlavička (hero) má vlastní typografii — 34 px claim, ne 22 px nadpis z toolbaru.
+    if (el.closest('[data-vb-block="hero"], [data-vb-hero-box]')) return;
     const tag = el.tagName.toLowerCase() as 'h1' | 'h2' | 'h3' | 'h4';
     const prev = (el.getAttribute('style') || '').toLowerCase();
     const light =
@@ -338,6 +351,35 @@ export function buildEmailSectionHtml(fill: EmailSectionFill = 'card'): string {
   return wrapRootBlockInSection(buildEmailBlockHtml('text'), fill);
 }
 
+/**
+ * Hlavička newsletteru podle Loomu (T-381): zaoblená barevná karta přes celou šířku,
+ * nahoře bílé logo VIVID/BOOKS, pod ním velký bílý nadpis, jemný stín.
+ * Shell bez paddingu (karta jde od kraje ke kraji), barva jde měnit v panelu per mail.
+ */
+export function buildEmailHeroHtml(
+  title = 'Sem napište hlavní claim',
+  background: string = EMAIL_HERO_DEFAULT_BG,
+): string {
+  const bg = escapeHtml(background);
+  return buildBlockShell(
+    'hero',
+    `<div data-vb-hero-box="1" style="padding:38px 28px 46px 28px;text-align:center;background:${bg};background-color:${bg};border-radius:${EMAIL_HERO_NEW_RADIUS}px;color:#ffffff;box-shadow:0 10px 30px rgba(15,23,42,0.12);">` +
+      `<a href="https://www.vividbooks.com" style="display:inline-block;text-decoration:none;border:0;line-height:0;margin:0 0 26px 0;"><img src="${EMAIL_HERO_LOGO_URL}" alt="Vividbooks" width="120" height="61" style="display:block;width:120px;max-width:120px;height:auto;border:0;outline:none;margin:0 auto;" /></a>` +
+      `<h2 style="${EMAIL_HERO_TITLE_STYLE}">${escapeHtml(title)}</h2>` +
+      `</div>`,
+    'padding:0;background:transparent;background-color:transparent;border:none;',
+    {
+      'data-vb-chrome-bg': background,
+      'data-vb-chrome-radius': String(EMAIL_HERO_NEW_RADIUS),
+    },
+  );
+}
+
+/** Tělo nového newsletteru: hlavička (samostatná skupina bez karty) + první bílá karta s textem. */
+export function buildNewNewsletterBodyHtml(): string {
+  return `<div class="vb-email-root">${wrapRootBlockInSection(buildEmailHeroHtml(), 'plain')}${buildEmailSectionHtml('card')}</div>`;
+}
+
 export function buildEmailBlockHtml(type: EmailBlockType): string {
   switch (type) {
     case 'text':
@@ -407,15 +449,7 @@ export function buildEmailBlockHtml(type: EmailBlockType): string {
         'padding:18px 22px;background-color:transparent;',
       );
     case 'hero':
-      return buildBlockShell(
-        'hero',
-        `<div data-vb-hero-box="1" style="background:${EMAIL_HERO_DEFAULT_BG};border-radius:${EMAIL_HERO_DEFAULT_RADIUS}px;padding:28px 22px;text-align:center;"><div style="display:inline-block;margin:0 0 10px 0;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,0.12);font-size:11px;font-weight:700;letter-spacing:0.06em;color:#ffffff;text-transform:uppercase;">Vividbooks</div><h2 style="margin:0 0 10px 0;font-size:28px;line-height:1.2;color:#ffffff;">Sem napište hlavní claim</h2><p style="margin:0;font-size:13px;line-height:1.65;color:rgba(255,255,255,0.82);">Krátké vysvětlení, proč má čtenář pokračovat dál.</p></div>`,
-        'padding:18px 22px;background-color:transparent;',
-        {
-          'data-vb-chrome-bg': EMAIL_HERO_DEFAULT_BG,
-          'data-vb-chrome-radius': String(EMAIL_HERO_DEFAULT_RADIUS),
-        },
-      );
+      return buildEmailHeroHtml();
     case 'product-collage':
       return buildProductCollageBlockHtml('grid', [], randomBlockId());
     case 'webinar':

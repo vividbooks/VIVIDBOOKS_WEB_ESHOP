@@ -48,8 +48,15 @@ export type EmailAiHydrateResult = {
  * Najde `data-ai-webinar-slug` / `data-ai-product-ids` placeholdery a nahradí je
  * plnými bloky editoru (stejné jako z knihovny bloků).
  */
+/** Hlavička newsletteru s logem (T-381) není duplicitní titulek šablony — nemazat. */
+function isLogoHero(el: Element): boolean {
+  const hero = el.closest('[data-vb-block="hero"]') || (el.matches('[data-vb-block="hero"]') ? el : null);
+  return !!(hero?.querySelector('img') || el.querySelector('img'));
+}
+
 function stripDuplicateHeroClient(root: HTMLElement, headline?: string) {
   for (const el of [...root.querySelectorAll('[data-vb-block="hero"]')]) {
+    if (isLogoHero(el)) continue;
     el.remove();
   }
   const hl = (headline || '').trim().toLowerCase();
@@ -57,6 +64,7 @@ function stripDuplicateHeroClient(root: HTMLElement, headline?: string) {
     const h = el as HTMLElement;
     const style = (h.getAttribute('style') || '').toLowerCase();
     if (!/#00116[18]/.test(style)) continue;
+    if (isLogoHero(h)) continue;
     const text = (h.textContent || '').replace(/\s+/g, ' ').trim();
     if (text.length > 0 && text.length < 90 && (!hl || text.toLowerCase().includes(hl.slice(0, 20)))) {
       // krátký tmavý box = typicky divný duplicitní hero

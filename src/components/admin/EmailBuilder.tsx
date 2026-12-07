@@ -56,6 +56,7 @@ import {
   type EmailSectionFill,
   buildEmailBlockHtml,
   buildEmailSectionHtml,
+  buildNewNewsletterBodyHtml,
   type EmailBlockGroupState,
   ensureRowIsSection,
   extractFirstImage,
@@ -4379,6 +4380,8 @@ export default function EmailBuilder() {
     const now = new Date().toISOString();
     const d: EmailDraft = normalizeDraftForBuilder({
       ...EMPTY_DRAFT, id: crypto.randomUUID(), createdAt: now, updatedAt: now,
+      // Každý nový newsletter začíná hlavičkou podle Loomu (T-381) + první kartou.
+      bodyHtml: buildNewNewsletterBodyHtml(),
     });
     setDrafts(prev => [d, ...prev]);
     selectDraft(d);
