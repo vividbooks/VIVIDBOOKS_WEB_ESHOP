@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { SiteFooter } from './SiteFooter';
 import { catalogGroupOf } from '../utils/catalogGroups';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router';
 import { motion, AnimatePresence } from 'motion/react';
@@ -1044,6 +1045,7 @@ export default function CatalogLayout() {
               </div>
             )}
             <Outlet />
+            <SiteFooter />
           </main>
         </div>
       </div>

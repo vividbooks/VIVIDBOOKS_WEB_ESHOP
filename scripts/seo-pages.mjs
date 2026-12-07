@@ -296,6 +296,18 @@ export const SEO_PAGES = [
     jsonLd: [breadcrumb([{ name: 'DVPP webináře', url: '/dvpp-webinare' }])],
   },
 
+  {
+    path: '/o-vividbooks',
+    title: 'Vividbooks v kostce: fakta, předměty a ceny',
+    description:
+      'Vividbooks v kostce: přes 700 škol, učební materiály pro 1.–9. ročník ZŠ, pracovní sešity s doložkou MŠMT a online podpora. Srovnání tištěného sešitu a digitálního přístupu včetně cen.',
+    h1: 'Učební materiály pro základní školy: sešity s online podporou',
+    h2: 'Tištěný sešit, nebo digitální učebnice?',
+    answer:
+      'Vividbooks je české nakladatelství učebních materiálů pro 1. i 2. stupeň ZŠ, se kterým pracuje přes 700 škol. Žáci pracují v tištěných pracovních sešitech s doložkou MŠMT, učitelé mají k nim online podporu. Základní digitální přístup je pro školu zdarma od 15 kusů sešitů, rozšířený přístup stojí od 290 Kč měsíčně. Předměty: na 2. stupni matematika, fyzika, chemie, přírodopis, dějepis a zeměpis; na 1. stupni matematika, český jazyk, člověk a jeho svět a informatika.',
+    jsonLd: [breadcrumb([{ name: 'Vividbooks v kostce', url: '/o-vividbooks' }])],
+  },
+
   // Předměty
   subjectPage({
     path: '/predmet/matematika-2-stupen',

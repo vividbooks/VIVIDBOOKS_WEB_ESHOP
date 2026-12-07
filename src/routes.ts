@@ -222,6 +222,7 @@ export const router = createBrowserRouter(
               lazy: lazyNamed(() => import('./components/checkout/OrderTrackingPage'), 'OrderTrackingPage'),
             },
             { path: 'nove-rvp', lazy: lazyNamed(() => import('./components/NoveRvpPage'), 'NoveRvpPage') },
+            { path: 'o-vividbooks', lazy: lazyNamed(() => import('./components/FaktaPage'), 'FaktaPage') },
             { path: 'webinare', lazy: lazyNamed(() => import('./components/WebinarsPage'), 'WebinarsPage') },
             {
               path: 'webinare/zaznam/:id',
