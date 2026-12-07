@@ -12,6 +12,8 @@ export interface BlogPost {
   published?: boolean;       // true = živý, false = koncept, undefined = živý (zpětná kompatibilita)
   contentHtml?: string;      // raw HTML z Webflow (pro re-import)
   importedAt?: string;
+  /** Neveřejný náhled konceptu: /blog/{slug}?nahled={previewToken} (jen pro schvalování, noindex). */
+  previewToken?: string;
 }
 
 export type BlogBlock =

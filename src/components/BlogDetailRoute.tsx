@@ -1,12 +1,13 @@
 import React from 'react';
-import { useParams, Navigate } from 'react-router';
+import { useParams, useSearchParams, Navigate } from 'react-router';
 import { useBlogPosts } from '../contexts/BlogContext';
 import { BlogDetailPage } from './BlogDetailPage';
 import { motion } from 'motion/react';
 
 export function BlogDetailRoute() {
   const { slug } = useParams<{ slug: string }>();
-  const { posts, loading } = useBlogPosts();
+  const [searchParams] = useSearchParams();
+  const { posts, allPosts, loading } = useBlogPosts();
 
   if (loading) {
     return (
@@ -22,7 +23,12 @@ export function BlogDetailRoute() {
     );
   }
 
-  const post = posts.find(p => p.slug === slug);
+  // Koncept jde otevřít jen s tajným klíčem v adrese (?nahled=…) — posílá se ke schválení lidem mimo admin.
+  const previewKey = searchParams.get('nahled');
+  const post = posts.find(p => p.slug === slug)
+    ?? (previewKey
+      ? allPosts.find(p => p.slug === slug && Boolean(p.previewToken) && p.previewToken === previewKey)
+      : undefined);
   if (!post) return <Navigate to="/blog" replace />;
 
   return <BlogDetailPage post={post} />;

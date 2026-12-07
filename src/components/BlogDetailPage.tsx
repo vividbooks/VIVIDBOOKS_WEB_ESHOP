@@ -288,6 +288,7 @@ export function BlogDetailPage({ post }: BlogDetailPageProps) {
         image={resolveShareImageUrl({ explicitImage: post.coverImage, category: post.category })}
         imageAlt={buildOgImageAlt({ title: post.title, categoryLabel: post.category })}
         type="article"
+        noIndex={post.published === false}
         article={{ publishedTime: post.date, author: post.author, section: post.category }}
         jsonLd={articleJsonLd({
           title: post.title,
