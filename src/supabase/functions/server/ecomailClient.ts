@@ -240,6 +240,49 @@ export async function ecomailSubscribeBulk(
   throw new Error('Ecomail subscribe-bulk: dávka neprošla ani po vyřazení vadných řádků');
 }
 
+/**
+ * Přidá štítek existujícím odběratelům seznamu (T-385, segment pro rozesílku jen na část kontaktů).
+ * Nikoho nepřidává ani znovu nepřihlašuje: kdo v seznamu není nebo nemá stav 1 (přihlášen), se přeskočí.
+ * Ecomail při zápisu tagy přepisuje celé, proto se nejdřív načtou stávající a štítek se k nim připojí.
+ * Max 400 adres na volání (limit běhu Edge funkce), `dryRun` nic nezapíše a vrátí ukázku odpovědi Ecomailu.
+ */
+export async function ecomailTagSubscribers(
+  listId: number,
+  emailsIn: string[],
+  tagIn: string,
+  dryRun: boolean,
+): Promise<{ tagged: string[]; already: string[]; skipped: { email: string; reason: string }[]; sample?: unknown }> {
+  const tag = truncateUtf8(String(tagIn || '').trim(), 50);
+  if (!tag) throw new Error('chybí štítek');
+  const emails = [...new Set(emailsIn.map((e) => String(e || '').trim().toLowerCase()).filter((e) => e.includes('@')))].slice(0, 400);
+  const tagged: string[] = [];
+  const already: string[] = [];
+  const skipped: { email: string; reason: string }[] = [];
+  let sample: unknown;
+  const one = async (email: string) => {
+    const g = await ecomailFetch(`/lists/${listId}/subscriber/${encodeURIComponent(email)}`);
+    if (sample === undefined) sample = { email, status: g.status, data: g.data };
+    if (g.status === 404 || (g.ok && !g.data)) return skipped.push({ email, reason: 'není v seznamu' });
+    if (!g.ok) return skipped.push({ email, reason: errorDetail(g) });
+    const d = g.data || {};
+    const sub = d.subscriber && typeof d.subscriber === 'object' ? d.subscriber : d;
+    const state = Number(d.status ?? d.state ?? sub?.lists?.[String(listId)]?.state ?? sub?.lists?.[String(listId)]?.status ?? sub?.status ?? NaN);
+    if (state !== 1) return skipped.push({ email, reason: Number.isNaN(state) ? 'neznámý stav' : `stav ${state}` });
+    const raw = Array.isArray(sub?.tags) ? sub.tags : Array.isArray(d.tags) ? d.tags : [];
+    const current: string[] = raw.map((t: any) => String(typeof t === 'string' ? t : t?.name ?? '')).filter(Boolean);
+    if (current.includes(tag)) return already.push(email);
+    if (dryRun) return tagged.push(email);
+    const u = await ecomailFetch(`/lists/${listId}/update-subscriber`, {
+      method: 'PUT',
+      body: { email, subscriber_data: { tags: [...current, tag] } },
+    });
+    if (!u.ok) return skipped.push({ email, reason: errorDetail(u) });
+    tagged.push(email);
+  };
+  for (let i = 0; i < emails.length; i += 4) await Promise.all(emails.slice(i, i + 4).map(one));
+  return { tagged, already, skipped, sample };
+}
+
 /** Statistiky kampaně: doručení, otevření, prokliky, bounce, odhlášení, spam. */
 export async function ecomailCampaignStats(campaignId: number): Promise<Record<string, number>> {
   const r = await ecomailFetch(`/campaigns/${campaignId}/stats`);

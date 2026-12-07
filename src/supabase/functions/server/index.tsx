@@ -19,6 +19,7 @@ import {
   getMailchimpApiKey,
   getEcomailSender,
   resolveNewsletterListId,
+  ecomailTagSubscribers,
 } from './ecomailClient.ts';
 import { upsertSubscriber, getServiceRoleEnv } from './subscribersUpsert.ts';
 import {
@@ -23263,6 +23264,27 @@ app.post('/make-server-93a20b6f/admin/ecomail/import-mailchimp', async (c) => {
  * cleaned → 4, jinak subscribed → 1; pending se přeskakuje.
  * Po dávkách `{ offset, count }` (count ≤ 3000) přes subscribers seřazené podle id. `dryRun: true` jen spočítá.
  */
+/* Štítek existujícím odběratelům (T-385): { emails: string[] (max 400), tag: string, listId?: number, dryRun?: boolean }.
+ * Nikoho nepřidává ani nepřihlašuje, jen připojí štítek ke stávajícím (stav 1) — podle něj se pak v Ecomailu dělá segment. */
+app.post('/make-server-93a20b6f/admin/ecomail/tag-subscribers', async (c) => {
+  const denied = await requireAdminOrEcomailToken(c);
+  if (denied) return denied;
+  try {
+    const body = await c.req.json().catch(() => ({}));
+    const emails = Array.isArray(body?.emails) ? body.emails.map(String) : [];
+    if (!emails.length) return c.json({ ok: false, error: 'chybí emails' }, 400);
+    if (emails.length > 400) return c.json({ ok: false, error: 'max 400 adres na volání' }, 400);
+    const listId = body?.listId ? Number(body.listId) : await resolveNewsletterListId();
+    const dryRun = body?.dryRun === true;
+    const r = await ecomailTagSubscribers(listId, emails, String(body?.tag || ''), dryRun);
+    console.log(`[Ecomail tag] ${body?.tag}: ${r.tagged.length} označeno, ${r.already.length} už má, ${r.skipped.length} přeskočeno${dryRun ? ' (dry run)' : ''}`);
+    return c.json({ ok: true, listId, dryRun, tagged: r.tagged.length, already: r.already.length, skipped: r.skipped, sample: dryRun ? r.sample : undefined });
+  } catch (e: any) {
+    console.log(`[Ecomail tag] ${e?.message || e}`);
+    return c.json({ ok: false, error: e?.message || String(e) }, 502);
+  }
+});
+
 app.post('/make-server-93a20b6f/admin/ecomail/import-db', async (c) => {
   const denied = await requireAdminOrEcomailToken(c);
   if (denied) return denied;
