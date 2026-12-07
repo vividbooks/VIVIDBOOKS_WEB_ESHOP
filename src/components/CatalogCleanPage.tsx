@@ -324,7 +324,8 @@ function displayTitle(product: any): string {
 
 function displayPrice(product: any): string {
   const raw = String(product?.price || '').trim();
-  if (!raw) return '';
+  // Zástupné hodnoty typu „[CENA]“ nejsou cena — neukazovat.
+  if (!raw || !/\d/.test(raw)) return '';
   if (/kč/i.test(raw)) return raw;
   return `${raw.replace(/,\s*[–-]\s*$/, '').replace(/\s*Kc$/i, '')} Kč,-`;
 }
@@ -354,6 +355,8 @@ function scrollToSection(id: string) {
 function productDescription(product: any): string {
   const raw = String(product?.description || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
   if (raw) return raw;
+  // Plánované tituly bez vlastního popisu nedostanou obecný text o pracovní učebnici (u čtení, písanek či atlasů je nesmyslný).
+  if (isNewTitle(product)) return '';
   return 'Pracovní učebnice vede žáky k pochopení látky jako smysluplné, užitečné a hodnotné činnosti. Podporuje samostatné uvažování, práci s chybou a propojení se světem kolem nich.';
 }
 
@@ -895,10 +898,14 @@ function ProductModal({
             </dl>
           ) : null}
 
-          <div className="my-9 border-t border-[#001161]/8" />
-          <p className="text-[17px] leading-[1.65] text-[#001161]/78" style={{ fontFamily: FF }}>
-            {productDescription(product)}
-          </p>
+          {productDescription(product) ? (
+            <>
+              <div className="my-9 border-t border-[#001161]/8" />
+              <p className="text-[17px] leading-[1.65] text-[#001161]/78" style={{ fontFamily: FF }}>
+                {productDescription(product)}
+              </p>
+            </>
+          ) : null}
           <button
             type="button"
             onClick={() => onSchoolOrder(product)}
