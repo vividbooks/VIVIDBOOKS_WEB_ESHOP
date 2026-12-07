@@ -86,7 +86,7 @@ export function LaioutPaperCanvas({ variant = "obalky" }: { variant?: PaperVaria
       }
 
       init(randomY = false) {
-        this.big = Math.random() > 0.45
+        this.big = true
         if (this.big) {
           this.w = (130 + Math.random() * 90) * Math.min(1, W / 1000)
         } else {
