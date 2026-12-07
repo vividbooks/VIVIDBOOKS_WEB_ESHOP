@@ -246,35 +246,41 @@ function productSort(a: any, b: any): number {
 
 /** Katalog 2027/2028: řazení po typech řad (Krok za krokem, Pro všechny, Moje…), uvnitř typu ročník a díl. */
 const SERIES_RANKS: Array<[RegExp, number, string]> = [
-  [/cesky jazyk.*1\. rocnik|slabikar/, 0, 'Český jazyk 1. ročník'],
+  [/cesky jazyk.*1\. rocnik|slabikar/, 0, 'Český jazyk 1. ročník – Pracovní sešity'],
   [/prvni cteni|poctenicek/, 1, 'Počteníček'],
   [/carymary/, 2, 'Čárymáry a Čáranky'],
   [/caranka pro vazane/, 3, 'Čárymáry a Čáranky'],
   [/caranka pro nevazane/, 4, 'Čárymáry a Čáranky'],
-  [/pisanka pro vazane/, 5, 'Písanky'],
-  [/pisanka pro nevazane/, 6, 'Písanky'],
+  [/pisanka pro vazane/, 5, 'Písanky pro vázané a nevázané písmo'],
+  [/pisanka pro nevazane/, 6, 'Písanky pro vázané a nevázané písmo'],
   [/pisanka velkych/, 7, 'Písanka velkých písmen'],
-  [/cteni o/, 8, 'Čtení k naukám'],
-  [/atlas/, 90, 'Atlasy'],
-  [/muj zemepis regionalni|moj[ei] zemepis regionalni/, 31, 'Můj Zeměpis regionální'],
-  [/zemepis regionalni/, 30, 'Zeměpis regionální'],
-  [/muj zemepis obecny|moj[ei] zemepis obecny/, 33, 'Můj Zeměpis obecný'],
-  [/zemepis obecny/, 32, 'Zeměpis obecný'],
-  [/krok za krokem/, 10, 'Krok za krokem'],
-  [/pro vsechny/, 20, 'Pro všechny'],
+  [/cteni o/, 8, 'Čtení o vlastivědě a přírodovědě'],
+  [/atlas/, 90, 'Školní atlasy'],
+  [/muj zemepis regionalni|moj[ei] zemepis regionalni/, 31, 'Můj Zeměpis regionální – Učebnice / portfolio'],
+  [/zemepis regionalni/, 30, 'Zeměpis regionální – Pracovní sešit'],
+  [/muj zemepis obecny|moj[ei] zemepis obecny/, 33, 'Můj Zeměpis obecný – Učebnice / portfolio'],
+  [/zemepis obecny/, 32, 'Zeměpis obecný – Pracovní sešit'],
+  [/krok za krokem/, 10, '*'],
+  [/pro vsechny/, 20, 'Pracovní sešit pro všechny'],
   [/\bmoj[ei]\b|\bmuj\b/, 40, ''],
   [/badatel/, 50, 'Badatelský deník'],
-  [/pocetnicek/, 60, 'Početníček'],
-  [/prirodoveda/, 2, 'Vlastivěda a přírodověda'],
-  [/vlastiveda/, 1, 'Vlastivěda a přírodověda'],
-  [/prvouka/, 0, 'Prvouka'],
+  [/pocetnicek/, 60, 'Početníček – sbírka příkladů'],
+  [/prirodoveda/, 2, 'Vlastivěda a přírodověda – Pracovní učebnice'],
+  [/vlastiveda/, 1, 'Vlastivěda a přírodověda – Pracovní učebnice'],
+  [/prvouka/, 0, 'Prvouka – Pracovní sešity'],
 ];
 
 function seriesMatch(product: any): [number, string] {
   const title = displayTitle(product);
   const text = normalizeText(title);
   for (const [re, rank, label] of SERIES_RANKS) {
-    if (re.test(text)) return [rank, label || title.split(/\s[–-]\s/)[0]];
+    if (!re.test(text)) continue;
+    if (label === '*') {
+      const m = title.match(/pracovn[ií] (se[sš]it|u[cč]ebnice) krok za krokem/i);
+      return [rank, m ? m[0].charAt(0).toUpperCase() + m[0].slice(1).toLowerCase() : 'Krok za krokem'];
+    }
+    if (!label) return [rank, title.replace(/\s+pro\s+\d\..*$/, '').replace(/\s+[–-]\s+\d\.\s*díl.*$/, '').trim()];
+    return [rank, label];
   }
   return [0, 'Pracovní sešity'];
 }
