@@ -248,9 +248,9 @@ function productSort(a: any, b: any): number {
 const SERIES_RANKS: Array<[RegExp, number, string]> = [
   [/cesky jazyk.*1\. rocnik|slabikar/, 0, 'Český jazyk 1. ročník'],
   [/prvni cteni|poctenicek/, 1, 'Počteníček'],
-  [/carymary/, 2, 'Čárymáry'],
-  [/caranka pro vazane/, 3, 'Čáranky'],
-  [/caranka pro nevazane/, 4, 'Čáranky'],
+  [/carymary/, 2, 'Čárymáry a Čáranky'],
+  [/caranka pro vazane/, 3, 'Čárymáry a Čáranky'],
+  [/caranka pro nevazane/, 4, 'Čárymáry a Čáranky'],
   [/pisanka pro vazane/, 5, 'Písanky'],
   [/pisanka pro nevazane/, 6, 'Písanky'],
   [/pisanka velkych/, 7, 'Písanka velkých písmen'],
