@@ -398,50 +398,12 @@ export function NoveRvpPage() {
         </div>
       </section>
 
-      {/* 2 ŠVP */}
-      <section id="svp" className={`scroll-mt-6 bg-[#F3F4FA] ${SECTION}`}>
-        <div className={`${INNER} items-center text-center`}>
-          <Eyebrow>Moje ŠVP</Eyebrow>
-          <H2>ŠVP uděláme za vás</H2>
-          <p className="max-w-2xl text-[18px] leading-relaxed text-[#001161]/75">
-            V Moje ŠVP na vás čeká hotový plán pro každý předmět a ročník podle RVP ZV 2025: rozvržení učiva, ŠVP, tematický
-            plán i systém hodnocení. U našich předmětů je každé téma napojené na konkrétní lekce a sešity.
-          </p>
-          <div className="w-full max-w-[690px] overflow-hidden rounded-3xl border border-[#001161]/15 bg-white shadow-[0_18px_48px_-24px_rgba(0,17,97,0.4)]">
-            <div className="flex items-center gap-1.5 border-b border-[#001161]/10 bg-[#F3F4FA] px-4 py-2.5" aria-hidden>
-              <span className="h-2.5 w-2.5 rounded-full bg-[#001161]/20" />
-              <span className="h-2.5 w-2.5 rounded-full bg-[#001161]/20" />
-              <span className="h-2.5 w-2.5 rounded-full bg-[#001161]/20" />
-              <span className="ml-3 text-[12px] font-bold text-[#001161]/50">Moje ŠVP</span>
-            </div>
-            <video
-              src="/videa/svp-obrazovka.mp4"
-              poster="/videa/svp-obrazovka.jpg"
-              className="block w-full"
-              style={{ aspectRatio: '1000 / 626' }}
-              autoPlay
-              muted
-              loop
-              playsInline
-              preload="metadata"
-              aria-label="Ukázka Moje ŠVP: rozvržení učiva fyziky a matematiky a školní vzdělávací program"
-            />
-          </div>
-          <p className="max-w-2xl text-[17px] leading-relaxed">
-            Plán si upravíte podle své školy a můžete ho zveřejnit jako vlastní stránku nebo vytisknout.
-          </p>
-          <div className="flex flex-wrap justify-center gap-3">
-            <CtaButton onClick={goTrial}>Chci Moje ŠVP vyzkoušet</CtaButton>
-          </div>
-        </div>
-      </section>
-
-      {/* 3 Po předmětech */}
-      <section id="predmety" className={`scroll-mt-6 ${SECTION}`}>
+      {/* 2 Po předmětech */}
+      <section id="predmety" className={`scroll-mt-6 bg-[#F3F4FA] ${SECTION}`}>
         <div className={INNER}>
           <div className="flex flex-col items-center gap-6 text-center">
             <Eyebrow>Po předmětech</Eyebrow>
-            <H2>Jak na to jdeme v jednotlivých předmětech</H2>
+            <H2>Jak se to promítá do jednotlivých předmětů?</H2>
           </div>
           <div role="tablist" aria-label="Předmět" className="flex flex-wrap justify-center gap-2">
             {SUBJECTS.map((s) => {
@@ -454,7 +416,7 @@ export function NoveRvpPage() {
                   aria-selected={active}
                   onClick={() => setSubjectId(s.id)}
                   className={`rounded-xl px-4 py-2 text-[15px] font-bold transition ${
-                    active ? 'bg-[#001161] text-white' : 'bg-[#E8EBF4] hover:bg-[#dde1ee]'
+                    active ? 'bg-[#001161] text-white' : 'bg-white hover:bg-[#E8EBF4]'
                   }`}
                 >
                   {s.label}
@@ -637,6 +599,44 @@ export function NoveRvpPage() {
             <p className="text-[14px] text-[#001161]/60">
               Portfolia (řada Učebnice / portfolio) vycházejí postupně od prosince 2026.
             </p>
+          </div>
+        </div>
+      </section>
+
+      {/* 3 ŠVP */}
+      <section id="svp" className={`scroll-mt-6 ${SECTION}`}>
+        <div className={`${INNER} items-center text-center`}>
+          <Eyebrow>Moje ŠVP</Eyebrow>
+          <H2>ŠVP uděláme za vás</H2>
+          <p className="max-w-2xl text-[18px] leading-relaxed text-[#001161]/75">
+            V Moje ŠVP na vás čeká hotový plán pro každý předmět a ročník podle RVP ZV 2025: rozvržení učiva, ŠVP, tematický
+            plán i systém hodnocení. U našich předmětů je každé téma napojené na konkrétní lekce a sešity.
+          </p>
+          <div className="w-full max-w-[690px] overflow-hidden rounded-3xl border border-[#001161]/15 bg-white shadow-[0_18px_48px_-24px_rgba(0,17,97,0.4)]">
+            <div className="flex items-center gap-1.5 border-b border-[#001161]/10 bg-[#F3F4FA] px-4 py-2.5" aria-hidden>
+              <span className="h-2.5 w-2.5 rounded-full bg-[#001161]/20" />
+              <span className="h-2.5 w-2.5 rounded-full bg-[#001161]/20" />
+              <span className="h-2.5 w-2.5 rounded-full bg-[#001161]/20" />
+              <span className="ml-3 text-[12px] font-bold text-[#001161]/50">Moje ŠVP</span>
+            </div>
+            <video
+              src="/videa/svp-obrazovka.mp4"
+              poster="/videa/svp-obrazovka.jpg"
+              className="block w-full"
+              style={{ aspectRatio: '1000 / 626' }}
+              autoPlay
+              muted
+              loop
+              playsInline
+              preload="metadata"
+              aria-label="Ukázka Moje ŠVP: rozvržení učiva fyziky a matematiky a školní vzdělávací program"
+            />
+          </div>
+          <p className="max-w-2xl text-[17px] leading-relaxed">
+            Plán si upravíte podle své školy a můžete ho zveřejnit jako vlastní stránku nebo vytisknout.
+          </p>
+          <div className="flex flex-wrap justify-center gap-3">
+            <CtaButton onClick={goTrial}>Chci Moje ŠVP vyzkoušet</CtaButton>
           </div>
         </div>
       </section>

@@ -47,6 +47,10 @@ const CSS = `
   .vb-oq-paint::before, .vb-oq-q::after { border-radius: 0; -webkit-mask-box-image: var(--vbm-tvar) var(--vbm-rez) fill / var(--vbm-w) stretch; }
 }
 .vb-oq-who { display: block; font-size: max(.7rem, 2.6cqw); font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #9a5a10; margin-bottom: 1cqw; }
+
+.vb-oq-qs { display: grid; }
+.vb-oq-qs .vb-oq-text { grid-area: 1 / 1; }
+.vb-oq-qs .vb-oq-text.off { visibility: hidden; }
 .vb-oq-text { font-family: 'Cooper Light', serif; font-size: max(1.25rem, 7cqw); line-height: 1.15; color: #001161; margin: 0; }
 .vb-oq-kids { position: relative; display: flex; justify-content: center; align-items: flex-end; margin: -26cqw -4cqw 0; transform: translateY(26cqw); }
 .vb-oq-kid { position: relative; display: grid; justify-items: center; align-items: end; }
@@ -116,7 +120,14 @@ export function OtevreneOtazkyScene({ className = '' }: { className?: string }) 
       <div className={`vb-oq-q vb-oq-paint${qOn ? ' on' : ''}`}>
         <i className="vb-oq-fill" />
         <span className="vb-oq-who">Učitel</span>
-        <p className="vb-oq-text">{st.q}</p>
+        {/* Všechny otázky ve stejné buňce: bublina má výšku té nejdelší a hlavička neposkakuje. */}
+        <div className="vb-oq-qs">
+          {STEPS.map((s, n) => (
+            <p key={n} className={`vb-oq-text${s === st ? '' : ' off'}`}>
+              {s.q}
+            </p>
+          ))}
+        </div>
       </div>
       <div className="vb-oq-kids">
         {KIDS.map((k) => (
