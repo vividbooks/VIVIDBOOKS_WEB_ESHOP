@@ -974,6 +974,37 @@ export function CatalogCleanPage({ edition = EDITION_2026 }: { edition?: Catalog
     [gradeSections, groups, mode],
   );
 
+  // Při scrollování zvýrazní v menu předmět (ročník), na jehož sekci se právě díváme.
+  useEffect(() => {
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const ids = mode === 'subject'
+        ? groups.map((group) => ({ id: subjectSectionId(group.subject), key: group.subject }))
+        : gradeSections.map((section) => ({ id: gradeSectionId(section.grade), key: section.grade }));
+      if (ids.length === 0) return;
+      const line = window.innerHeight * 0.3;
+      let current = ids[0].key;
+      for (const item of ids) {
+        const el = document.getElementById(item.id);
+        if (el && el.getBoundingClientRect().top <= line) current = item.key;
+      }
+      const doc = document.documentElement;
+      if (window.innerHeight + window.scrollY >= doc.scrollHeight - 4) current = ids[ids.length - 1].key;
+      if (mode === 'subject') setSelectedSubject(current as string);
+      else setSelectedGrade(current as number);
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true, capture: true });
+    update();
+    return () => {
+      window.removeEventListener('scroll', onScroll, { capture: true } as any);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, [mode, groups, gradeSections]);
+
   const navigateToSubject = (subject: string) => {
     setSelectedSubject(subject);
     scrollToSection(subjectSectionId(subject));
