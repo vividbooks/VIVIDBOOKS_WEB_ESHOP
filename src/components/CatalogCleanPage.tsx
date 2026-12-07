@@ -8,6 +8,7 @@ import { SEOHead } from './SEOHead';
 import { PRINT_BOOK_COVER_DROP_SHADOW } from '../utils/printBookCoverShadow';
 import { getProductFlipbookUrl } from '../utils/flipbookPreview';
 import { FlipbookPreviewPane } from './FlipbookPreviewPane';
+import { LaioutPaperCanvas, PAPER_VARIANTS, type PaperVariant } from './LaioutPaperCanvas';
 import { startSchoolOrder } from '../utils/startSchoolOrder';
 import { productDetailPath } from '../utils/slugify';
 import logoPaths from '../imports/svg-fupfguvmdt';
@@ -16,19 +17,19 @@ const FF = "'Fenomen Sans', sans-serif";
 const SERIF = "'Cooper Light', serif";
 const VIVIDBOOKS_LOGO_VIEWBOX = '0 0 1786.62 869.93';
 
-function VividbooksLogo({ width = 110 }: { width?: number }) {
+function VividbooksLogo({ width = 110, color = '#001161' }: { width?: number; color?: string }) {
   return (
     <svg viewBox={VIVIDBOOKS_LOGO_VIEWBOX} fill="none" style={{ width: `${width}px`, height: 'auto', display: 'block' }} aria-label="Vividbooks">
-      <path d={logoPaths.p299c6b00} fill="#001161" />
-      <path d={logoPaths.p3cc4870} fill="#001161" />
-      <path d={logoPaths.p98d9300} fill="#001161" />
-      <path d={logoPaths.pf524b00} fill="#001161" />
-      <path d={logoPaths.p26e2d80} fill="#001161" />
-      <path d={logoPaths.p15998cf0} fill="#001161" />
-      <path d={logoPaths.p1bd3b900} fill="#001161" />
-      <path d={logoPaths.p19a24c00} fill="#001161" />
-      <path d={logoPaths.p34d64300} fill="#001161" />
-      <path d={logoPaths.p396dedf0} fill="#001161" />
+      <path d={logoPaths.p299c6b00} fill={color} />
+      <path d={logoPaths.p3cc4870} fill={color} />
+      <path d={logoPaths.p98d9300} fill={color} />
+      <path d={logoPaths.pf524b00} fill={color} />
+      <path d={logoPaths.p26e2d80} fill={color} />
+      <path d={logoPaths.p15998cf0} fill={color} />
+      <path d={logoPaths.p1bd3b900} fill={color} />
+      <path d={logoPaths.p19a24c00} fill={color} />
+      <path d={logoPaths.p34d64300} fill={color} />
+      <path d={logoPaths.p396dedf0} fill={color} />
     </svg>
   );
 }
@@ -68,8 +69,7 @@ const SUBJECT_ORDER = ['Matematika 1. stupeň', 'Český jazyk', 'Prvouka', 'Ž�
 const SUBJECT_ITEMS_2027: CatalogNavItem[] = [
   { id: 'matematika-1', label: 'Matematika', subject: 'Matematika 1. stupeň', gradeBand: '1' },
   { id: 'cesky-jazyk', label: 'Český jazyk', subject: 'Český jazyk', gradeBand: '1' },
-  { id: 'prvouka', label: 'Prvouka', subject: 'Prvouka', gradeBand: '1' },
-  { id: 'vlastiveda', label: 'Vlastivěda a přírodověda', subject: 'Vlastivěda a přírodověda', gradeBand: '1' },
+  { id: 'clovek-a-jeho-svet', label: 'Člověk a jeho svět', subject: 'Člověk a jeho svět', gradeBand: '1' },
   { id: 'informatika', label: 'Informatika', subject: 'Informatika', gradeBand: '1' },
   { id: 'zakovske-knizky', label: 'Žákovské knížky', subject: 'Žákovské knížky', gradeBand: '1' },
   { id: 'matematika-2', label: 'Matematika', subject: 'Matematika 2. stupeň', gradeBand: '2' },
@@ -137,6 +137,13 @@ function productText(product: any): string {
     product?.metadata?.subject,
     product?.metadata?.category,
   ].filter(Boolean).join(' ');
+}
+
+/** V katalogu 2027/2028 jsou prvouka, vlastivěda a přírodověda jedna oblast Člověk a jeho svět. */
+function subjectForEdition(product: any, edition: CatalogEdition): string {
+  const subject = subjectForProduct(product);
+  if (edition.year === '2027' && (subject === 'Prvouka' || subject === 'Vlastivěda a přírodověda')) return 'Člověk a jeho svět';
+  return subject;
 }
 
 function subjectForProduct(product: any): string {
@@ -237,19 +244,48 @@ function productSort(a: any, b: any): number {
   return String(a.name || '').localeCompare(String(b.name || ''), 'cs');
 }
 
-/** Katalog 2027/2028: v rámci ročníku drží díly jedné řady pohromadě (písanky, Krok za krokem, Moje…). */
-function seriesKey(product: any): string {
-  return normalizeText(displayTitle(product)).replace(/[\/–-]?\s*[1-9]\.\s*dil\b.*$/, '').trim();
+/** Katalog 2027/2028: řazení po typech řad (Krok za krokem, Pro všechny, Moje…), uvnitř typu ročník a díl. */
+const SERIES_RANKS: Array<[RegExp, number]> = [
+  [/cesky jazyk.*1\. rocnik|slabikar/, 0],
+  [/prvni cteni|poctenicek/, 1],
+  [/carymary/, 2],
+  [/caranka pro vazane/, 3],
+  [/caranka pro nevazane/, 4],
+  [/pisanka pro vazane/, 5],
+  [/pisanka pro nevazane/, 6],
+  [/pisanka velkych/, 7],
+  [/cteni o/, 8],
+  [/atlas/, 90],
+  [/muj zemepis regionalni|moj[ei] zemepis regionalni/, 31],
+  [/zemepis regionalni/, 30],
+  [/muj zemepis obecny|moj[ei] zemepis obecny/, 33],
+  [/zemepis obecny/, 32],
+  [/krok za krokem/, 10],
+  [/pro vsechny/, 20],
+  [/\bmoj[ei]\b|\bmuj\b/, 40],
+  [/badatel/, 50],
+  [/pocetnicek/, 60],
+  [/prirodoveda/, 2],
+  [/vlastiveda/, 1],
+];
+
+function seriesRank(product: any): number {
+  const text = normalizeText(displayTitle(product));
+  for (const [re, rank] of SERIES_RANKS) if (re.test(text)) return rank;
+  return 0;
 }
 
 function productSort2027(a: any, b: any): number {
+  const ra = seriesRank(a);
+  const rb = seriesRank(b);
+  if (ra !== rb) return ra - rb;
   const ga = gradeForProduct(a) ?? 99;
   const gb = gradeForProduct(b) ?? 99;
   if (ga !== gb) return ga - gb;
-  const sa = seriesKey(a);
-  const sb = seriesKey(b);
-  if (sa !== sb) return sa.localeCompare(sb, 'cs');
-  return partForProduct(a) - partForProduct(b);
+  const pa = partForProduct(a);
+  const pb = partForProduct(b);
+  if (pa !== pb) return pa - pb;
+  return displayTitle(a).localeCompare(displayTitle(b), 'cs');
 }
 
 function displaySubject(subject: string): string {
@@ -322,7 +358,7 @@ function isCatalogProduct(product: any, edition: CatalogEdition = EDITION_2026):
 function groupProducts(products: any[], edition: CatalogEdition) {
   const map = new Map<string, any[]>();
   for (const product of products.filter((p) => isCatalogProduct(p, edition)).sort(edition.year === '2027' ? productSort2027 : productSort)) {
-    const subject = subjectForProduct(product);
+    const subject = subjectForEdition(product, edition);
     if (!map.has(subject)) map.set(subject, []);
     map.get(subject)!.push(product);
   }
@@ -337,41 +373,57 @@ function productsForGrade(products: any[], grade: number, edition: CatalogEditio
     .filter((p) => isCatalogProduct(p, edition))
     .filter((product) => gradeForProduct(product) === grade)
     .sort((a, b) => {
-      const sa = order.indexOf(subjectForProduct(a));
-      const sb = order.indexOf(subjectForProduct(b));
+      const sa = order.indexOf(subjectForEdition(a, edition));
+      const sb = order.indexOf(subjectForEdition(b, edition));
       if (sa !== sb) return (sa === -1 ? 99 : sa) - (sb === -1 ? 99 : sb);
-      return productSort(a, b);
+      return edition.year === '2027' ? productSort2027(a, b) : productSort(a, b);
     });
 }
 
 function CatalogHero() {
   const edition = useEdition();
+  const is2027 = edition.year === '2027';
+  const variant = useMemo<PaperVariant>(() => {
+    const v = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('hlavicka');
+    return v && v in PAPER_VARIANTS ? (v as PaperVariant) : 'noc';
+  }, []);
   return (
-    <section className="rounded-[34px] bg-[#ffae8a] px-5 py-10 text-center text-[#001161] shadow-[0_18px_48px_rgba(255,174,138,0.22)] md:px-10 md:py-12">
+    <section
+      className={`relative isolate overflow-hidden rounded-[34px] px-5 py-10 text-center md:px-10 md:py-12 ${
+        is2027 ? 'text-white' : 'bg-[#ffae8a] text-[#001161] shadow-[0_18px_48px_rgba(255,174,138,0.22)]'
+      }`}
+      style={is2027 ? { backgroundColor: PAPER_VARIANTS[variant].bg } : undefined}
+    >
+      {is2027 ? <LaioutPaperCanvas variant={variant} /> : null}
+      <div className="relative z-10" style={is2027 ? { textShadow: '0 2px 16px rgba(0,0,0,0.35)' } : undefined}>
       <div className="mb-4 flex justify-center">
-        <VividbooksLogo width={96} />
+        <VividbooksLogo width={96} color={is2027 ? '#ffffff' : '#001161'} />
       </div>
       <h1 className="text-[58px] font-normal leading-[0.92] md:text-[82px]" style={{ fontFamily: SERIF }}>
         {'Katalog'}
       </h1>
-      <p className="mt-3 text-[15px] font-normal text-[#001161]/75 md:text-[17px]" style={{ fontFamily: FF }}>
+      <p className={`mt-3 text-[15px] font-normal md:text-[17px] ${is2027 ? 'text-white/85' : 'text-[#001161]/75'}`} style={{ fontFamily: FF }}>
         {edition.subtitle}
       </p>
       <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-        <Badge>{'Doložky MŠMT'}</Badge>
-        <Badge>{'Podle RVP'}</Badge>
+        <Badge inverse={is2027}>{'Doložky MŠMT'}</Badge>
+        <Badge inverse={is2027}>{'Podle RVP'}</Badge>
       </div>
       <p className="mt-7 text-[22px] font-normal md:text-[24px]" style={{ fontFamily: FF }}>
         {'Děkujeme že s námi učíte!'}
       </p>
+      </div>
     </section>
   );
 }
 
-function Badge({ children }: { children: React.ReactNode }) {
+function Badge({ children, inverse = false }: { children: React.ReactNode; inverse?: boolean }) {
   return (
-    <span className="inline-flex items-center gap-2 rounded-lg border border-[#001161] px-3 py-2 text-[13px] font-normal text-[#001161]" style={{ fontFamily: FF }}>
-      <span className="flex size-4 items-center justify-center rounded-full bg-[#001161] text-white">
+    <span
+      className={`inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-[13px] font-normal ${inverse ? 'border-white text-white' : 'border-[#001161] text-[#001161]'}`}
+      style={{ fontFamily: FF }}
+    >
+      <span className={`flex size-4 items-center justify-center rounded-full ${inverse ? 'bg-white text-[#06051A]' : 'bg-[#001161] text-white'}`}>
         <Check className="size-3" strokeWidth={3} />
       </span>
       {children}
@@ -416,7 +468,9 @@ function BookTile({
         ) : null}
         {coverNote ? (
           <span
-            className="pointer-events-none absolute right-0 top-2 z-10 max-w-[92%] truncate rounded-[8px] bg-[#001161] px-2 py-0.5 text-[9px] font-normal uppercase tracking-wide text-white shadow-md"
+            className={`pointer-events-none absolute right-0 top-2 z-10 max-w-[92%] truncate rounded-[8px] font-normal uppercase tracking-wide text-white shadow-md ${
+              coverNote === 'Novinka' ? 'bg-[#ff2e43] px-3 py-1 text-[12px]' : 'bg-[#001161] px-2 py-0.5 text-[9px]'
+            }`}
             style={{ fontFamily: FF }}
             title={coverNote}
           >
@@ -477,7 +531,7 @@ function CatalogSidebar({
 }) {
   const edition = useEdition();
   return (
-    <aside className="sticky top-0 hidden h-dvh w-[214px] shrink-0 flex-col overflow-y-auto bg-[#f7f7f8] px-5 py-8 lg:flex">
+    <aside className="sticky top-0 hidden h-dvh w-[268px] shrink-0 flex-col overflow-y-auto border-r border-[#001161]/8 bg-white px-5 py-8 lg:flex">
       <p className="mb-3 text-[10px] font-normal uppercase tracking-[0.18em] text-[#001161]/35" style={{ fontFamily: FF }}>
         {'Řazení'}
       </p>
@@ -491,7 +545,7 @@ function CatalogSidebar({
       </div>
 
       {mode === 'subject' ? (
-        <div className="mt-10 space-y-8">
+        <div className="mt-8 space-y-6">
           <SubjectSection
             title="1. stupeň"
             items={edition.subjectItems.filter((item) => item.gradeBand === '1')}
@@ -506,11 +560,11 @@ function CatalogSidebar({
           />
         </div>
       ) : (
-        <div className="mt-10">
+        <div className="mt-8">
           <p className="mb-4 text-[10px] font-normal uppercase tracking-[0.18em] text-[#001161]/35" style={{ fontFamily: FF }}>
             {'Ročníky'}
           </p>
-          <div className="space-y-2">
+          <div className="space-y-0.5">
             {edition.gradeItems.map((item) => (
               <FilterButton key={item.id} active={selectedGrade === item.grade} onClick={() => onSelectGrade(item.grade)}>
                 {item.label}
@@ -545,8 +599,8 @@ function SidebarButton({ active, onClick, children }: { active: boolean; onClick
     <button
       type="button"
       onClick={onClick}
-      className={`w-full rounded-xl px-4 py-3 text-left text-[14px] font-normal transition-colors ${
-        active ? 'bg-[#001161] text-white shadow-[0_8px_18px_rgba(0,17,97,0.16)]' : 'text-[#001161] hover:bg-white'
+      className={`w-full rounded-xl px-4 py-2.5 text-left text-[16px] font-normal transition-colors ${
+        active ? 'bg-[#001161] text-white' : 'text-[#001161] hover:bg-[#f3f4fb]'
       }`}
       style={{ fontFamily: FF }}
     >
@@ -560,8 +614,8 @@ function FilterButton({ active, onClick, children }: { active: boolean; onClick:
     <button
       type="button"
       onClick={onClick}
-      className={`w-full rounded-xl px-4 py-2.5 text-left text-[14px] font-normal transition-colors ${
-        active ? 'bg-[#c8d7f7] text-[#001161]' : 'text-[#001161] hover:bg-white'
+      className={`w-full rounded-xl px-4 py-[7px] text-left text-[16px] font-normal leading-snug transition-colors ${
+        active ? 'bg-[#c8d7f7] text-[#001161]' : 'text-[#001161] hover:bg-[#f3f4fb]'
       }`}
       style={{ fontFamily: FF }}
     >
@@ -583,10 +637,10 @@ function SubjectSection({
 }) {
   return (
     <div>
-      <p className="mb-4 text-[10px] font-normal uppercase tracking-[0.18em] text-[#001161]/35" style={{ fontFamily: FF }}>
+      <p className="mb-2 pl-4 text-[11px] font-normal uppercase tracking-[0.18em] text-[#001161]/40" style={{ fontFamily: FF }}>
         {title}
       </p>
-      <div className="space-y-2">
+      <div className="space-y-0.5">
         {items.map((item) => (
           <FilterButton
             key={item.id}
