@@ -2069,11 +2069,11 @@ export function OrderPage() {
         )}
 
       <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-5 sm:py-8 md:py-12">
-        <div className="mb-5 sm:mb-8 md:mb-10 pt-1 sm:pt-2 flex flex-col gap-2 sm:gap-3 md:flex-row md:items-start md:justify-between md:gap-6">
-          <h1 className="font-['Cooper_Light',serif] text-[#001161] text-[30px] sm:text-[40px] md:text-[56px] leading-none shrink-0">
+        <div className="mb-5 sm:mb-8 md:mb-10 pt-1 sm:pt-2 flex flex-col gap-2 sm:gap-3 xl:flex-row xl:items-start xl:justify-between xl:gap-6">
+          <h1 className="font-['Cooper_Light',serif] text-[#001161] text-[30px] sm:text-[40px] xl:text-[56px] leading-none min-w-0">
             Objednávka pro školu
           </h1>
-          <div className="shrink-0 md:max-w-[min(100%,18rem)] md:pt-1 md:text-right flex flex-col gap-1 items-start md:items-end">
+          <div className="shrink-0 xl:max-w-[min(100%,18rem)] xl:pt-1 xl:text-right flex flex-col gap-1 items-start xl:items-end">
             <p style={FF} className="text-[12px] font-semibold text-[#001161]/75 leading-snug">
               {'Pot\u0159ebujete poradit?'}
             </p>
@@ -3142,7 +3142,7 @@ export function OrderPage() {
                 <div className="mt-6 space-y-3">
                   <label
                     id="order-field-gdpr"
-                    className={`flex items-start gap-3 cursor-pointer rounded-[14px] p-1 -m-1 ${
+                    className={`flex items-start gap-3 cursor-pointer rounded-[14px] py-1 ${
                       contactInvalidFieldId === 'order-field-gdpr' ? 'ring-2 ring-red-500/35 ring-offset-2' : ''
                     }`}
                   >
@@ -3157,12 +3157,12 @@ export function OrderPage() {
                       setForm(p => ({ ...p, gdpr: !p.gdpr }));
                       clearContactFormError();
                     }}>
-                      {'Souhlasím se zpracováním osobních údajů podle '}
-                      <a href={privacyPolicyUrl()} target="_blank" rel="noopener noreferrer" className="underline text-[#5B4FD8] hover:opacity-75" onClick={e => e.stopPropagation()}>{'Zásad ochrany osobních údajů'}</a>{'. *'}
+                      {'Souhlasím se zpracováním osobních údajů. * '}
+                      <a href={privacyPolicyUrl()} target="_blank" rel="noopener noreferrer" className="underline text-[#5B4FD8] hover:opacity-75 whitespace-nowrap" onClick={e => e.stopPropagation()}>{'Zásady'}</a>
                     </span>
                   </label>
 
-                  <label className="flex items-start gap-3 cursor-pointer">
+                  <label className="flex items-start gap-3 cursor-pointer py-1">
                     <div onClick={() => setForm(p => ({ ...p, newsletter: !p.newsletter }))}
                       className={`mt-0.5 w-5 h-5 rounded flex items-center justify-center border-2 shrink-0 transition-all ${form.newsletter ? 'bg-[#5B4FD8] border-[#5B4FD8]' : 'bg-white border-[#001161]/20'}`}>
                       {form.newsletter && <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>}
