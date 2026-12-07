@@ -20,7 +20,7 @@ export const PAPER_VARIANTS = {
   },
   pastel: {
     bg: "#1B1446",
-    sheets: ["#FFD6E0", "#FFE8B0", "#C9F2DF", "#CFE0FF", "#E3D4FF", "#FFC9B0"],
+    sheets: ["#E8899F", "#E9B35C", "#5DBF98", "#7C9BE8", "#A288E3", "#EB9473"],
   },
 } as const
 
@@ -33,7 +33,7 @@ function hexToRgba(hex: string, a: number) {
 const A4_RATIO = 1.4142
 
 /** Plátno s létajícími „listy A4“, mřížkou a částicemi — převzato z přihlášení do Laioutu (vividbooks-ultra), vyplní rodiče. */
-export function LaioutPaperCanvas({ variant = "noc" }: { variant?: PaperVariant }) {
+export function LaioutPaperCanvas({ variant = "pastel" }: { variant?: PaperVariant }) {
   const palette = PAPER_VARIANTS[variant] ?? PAPER_VARIANTS.noc
   const BG = palette.bg
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -206,27 +206,6 @@ export function LaioutPaperCanvas({ variant = "noc" }: { variant?: PaperVariant 
       }
     }
 
-    function drawGrid(t: number) {
-      const g = 64
-      const shift = (t * 0.015) % g
-      ctx.save()
-      ctx.strokeStyle = "rgba(255,255,255,0.05)"
-      ctx.lineWidth = 0.5
-      for (let x = -shift; x < W + g; x += g) {
-        ctx.beginPath()
-        ctx.moveTo(x, 0)
-        ctx.lineTo(x, H)
-        ctx.stroke()
-      }
-      for (let y = -shift; y < H + g; y += g) {
-        ctx.beginPath()
-        ctx.moveTo(0, y)
-        ctx.lineTo(W, y)
-        ctx.stroke()
-      }
-      ctx.restore()
-    }
-
     const sheets = Array.from({ length: Math.max(6, Math.min(16, Math.round((W * H) / 30000))) }, () => new Sheet())
     const particles = Array.from({ length: 40 }, () => new Particle())
     sheets.sort((a, b) => (a.big ? 1 : -1) - (b.big ? 1 : -1))
@@ -236,7 +215,6 @@ export function LaioutPaperCanvas({ variant = "noc" }: { variant?: PaperVariant 
       t++
       ctx.fillStyle = BG
       ctx.fillRect(0, 0, W, H)
-      drawGrid(t)
       particles.forEach((p) => {
         p.update(t)
         p.draw(ctx)

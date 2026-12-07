@@ -385,7 +385,7 @@ function CatalogHero() {
   const is2027 = edition.year === '2027';
   const variant = useMemo<PaperVariant>(() => {
     const v = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('hlavicka');
-    return v && v in PAPER_VARIANTS ? (v as PaperVariant) : 'noc';
+    return v && v in PAPER_VARIANTS ? (v as PaperVariant) : 'pastel';
   }, []);
   return (
     <section
