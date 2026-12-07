@@ -72,7 +72,7 @@ import { checkoutTextInputClass } from '../utils/formFieldClasses';
 import { appPath } from '../utils/appBaseUrl';
 import { buildThankYouUrlAfterPayment, storePaymentIntentTrackingToken } from '../utils/checkoutThankYouRedirect';
 import { usePacketaApiKey } from '../utils/packeta/usePacketaApiKey';
-import { pushSchoolOrderStep } from '../utils/dataLayerEcommerce';
+import { pushSchoolOrderStep, pushSchoolOrderSubmit } from '../utils/dataLayerEcommerce';
 import { checkCzechPhone, isValidCzechPhone, PHONE_CZ_COURIER_NOTE_SCHOOL } from '../utils/phoneCZ';
 import { checkFullName, isValidFullName } from '../utils/personName';
 import { useVividbooksPresence } from '@/lib/vividbooksPresence';
@@ -178,6 +178,12 @@ const SCHOOL_PAYMENT_OPTIONS: Array<{
   priceLabel: string;
 }> = [
   {
+    id: 'transfer',
+    label: 'Na fakturu (převodem)',
+    description: 'Fakturu vystavíme na školu podle vyplněných údajů.',
+    priceLabel: 'Zdarma',
+  },
+  {
     id: 'apple_pay',
     label: 'Apple Pay',
     description:
@@ -194,13 +200,7 @@ const SCHOOL_PAYMENT_OPTIONS: Array<{
   {
     id: 'card',
     label: 'Online platba kartou',
-    description: 'Okamžitá platba přes Stripe Payment Element (stejně jako v pokladně).',
-    priceLabel: 'Zdarma',
-  },
-  {
-    id: 'transfer',
-    label: 'Převodem',
-    description: 'Fakturace převodem na bankovní účet po domluvě.',
+    description: 'Zaplatíte hned kartou.',
     priceLabel: 'Zdarma',
   },
 ];
@@ -394,7 +394,7 @@ export function OrderPage() {
   const location   = useLocation();
   const [searchParams] = useSearchParams();
   const { products, isLoading } = useProducts();
-  const { items, addItem, updateQuantity: updateCartQuantity, removeItem, openCart } = useCart();
+  const { items, addItem, updateQuantity: updateCartQuantity, removeItem } = useCart();
   const { step, setStep, submitting, setSubmitting, registerStep1Guard, tryAdvanceFromStep1 } = useOrderNav();
   const [draftHydrated, setDraftHydrated] = useState(false);
 
@@ -510,7 +510,7 @@ export function OrderPage() {
     pickupPointCity?: string;
     pickupPointZip?: string;
   }>({ method: 'ppl', price: 9900 });
-  const [paymentMethod, setPaymentMethod] = useState<SchoolPaymentPref>('card');
+  const [paymentMethod, setPaymentMethod] = useState<SchoolPaymentPref>('transfer');
   const [packetaLoading, setPacketaLoading] = useState(false);
   const [packetaError, setPacketaError] = useState('');
   const [schoolShippingError, setSchoolShippingError] = useState('');
@@ -523,9 +523,6 @@ export function OrderPage() {
   const [isDesktopPaymentView, setIsDesktopPaymentView] = useState(false);
   const lastSchoolPaymentKeyRef = useRef<string | null>(null);
   const schoolPaymentIntentFetchRef = useRef<AbortController | null>(null);
-
-  /* ── cart state for workbook upsell ── */
-  const [upsellDismissed, setUpsellDismissed] = useState(false);
 
   /* ── contact form ── */
   const [form, setForm] = useState({
@@ -553,18 +550,22 @@ export function OrderPage() {
     });
   }, [appPresence]);
 
+  /** Škola s IČO platí jen na fakturu — stejně jako pokladna e-shopu (CheckoutPage).
+   *  Server (create-payment-intent) kartu pro IČO odmítá, dřív tu proto byla předvybraná karta,
+   *  která skončila chybou a zašedlým „Pokračovat“. */
+  const hasSchoolIco = form.ico.trim().replace(/\s/g, '').length > 0;
   const schoolPaymentOptionsVisible = useMemo(
-    () => SCHOOL_PAYMENT_OPTIONS.filter(
-      (o) => o.id !== 'transfer' || form.ico.trim().replace(/\s/g, '').length > 0,
-    ),
-    [form.ico],
+    () => SCHOOL_PAYMENT_OPTIONS.filter((o) => (hasSchoolIco ? o.id === 'transfer' : o.id !== 'transfer')),
+    [hasSchoolIco],
   );
 
   useEffect(() => {
-    if (paymentMethod === 'transfer' && !form.ico.trim().replace(/\s/g, '')) {
+    if (hasSchoolIco && paymentMethod !== 'transfer') {
+      setPaymentMethod('transfer');
+    } else if (!hasSchoolIco && paymentMethod === 'transfer') {
       setPaymentMethod('card');
     }
-  }, [paymentMethod, form.ico]);
+  }, [paymentMethod, hasSchoolIco]);
 
   const [hasSeparateDeliveryAddress, setHasSeparateDeliveryAddress] = useState(false);
   const [deliveryAddress, setDeliveryAddress] = useState<DeliveryAddressState>({
@@ -1114,7 +1115,21 @@ export function OrderPage() {
     workbookProductIds,
   ]);
 
+  /** Každý krok se měří jednou při vstupu — dřív se událost posílala znovu při každém +/−,
+   *  znaku v IČO nebo doběhnutí načítání (41 lidí → 386 událostí kroku 2). */
+  const lastTrackedStepRef = useRef<number | null>(null);
   useEffect(() => {
+    if (lastTrackedStepRef.current === step) return;
+    /* První render má vždy krok 1; kdo přišel rovnou na ?step=counts apod., krok 1 neviděl. */
+    if (
+      lastTrackedStepRef.current === null &&
+      step === 1 &&
+      schoolOrderStepFromSearch(searchParams) != null &&
+      schoolOrderStepFromSearch(searchParams) !== 1
+    ) {
+      return;
+    }
+    lastTrackedStepRef.current = step;
     const checkoutOption =
       step === 1
         ? selTypes.join(',') || undefined
@@ -1766,6 +1781,15 @@ export function OrderPage() {
         { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${publicAnonKey}` }, body: JSON.stringify(payload) }
       );
       if (!res.ok) { const d = await res.json().catch(() => ({})); throw new Error(d.error || 'Chyba'); }
+      try {
+        pushSchoolOrderSubmit({
+          kind: isDigitalServicesOnly || !hasSchoolWorkbookSelection ? 'poptavka' : 'faktura',
+          items: schoolTrackingItems,
+          valueHaler: hasSchoolWorkbookSelection ? orderSummaryGrandHalers : 0,
+        });
+      } catch {
+        /* měření nesmí rozbít odeslání */
+      }
       setSubmitted(true);
       clearSchoolOrderDraft();
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -2044,9 +2068,9 @@ export function OrderPage() {
           orderSummaryMobileSlot,
         )}
 
-      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-8 md:py-12">
-        <div className="mb-8 md:mb-10 pt-2 flex flex-col gap-3 md:flex-row md:items-start md:justify-between md:gap-6">
-          <h1 className="font-['Cooper_Light',serif] text-[#001161] text-[40px] md:text-[56px] leading-none shrink-0">
+      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-5 sm:py-8 md:py-12">
+        <div className="mb-5 sm:mb-8 md:mb-10 pt-1 sm:pt-2 flex flex-col gap-2 sm:gap-3 md:flex-row md:items-start md:justify-between md:gap-6">
+          <h1 className="font-['Cooper_Light',serif] text-[#001161] text-[30px] sm:text-[40px] md:text-[56px] leading-none shrink-0">
             Objednávka pro školu
           </h1>
           <div className="shrink-0 md:max-w-[min(100%,18rem)] md:pt-1 md:text-right flex flex-col gap-1 items-start md:items-end">
@@ -2063,8 +2087,36 @@ export function OrderPage() {
           </div>
         </div>
 
+        {/* Mobil: místo šesti dlaždic pod sebou jen „Krok X z N“ a lišta — výběr je hned na první obrazovce. */}
+        {(() => {
+          const idx = Math.max(0, visibleOrderSteps.findIndex((s) => s.id === step));
+          const current = visibleOrderSteps[idx];
+          return (
+            <div className="sm:hidden mb-5" aria-label="Postup objednávky">
+              <div className="flex items-baseline justify-between gap-3 mb-2">
+                <p style={FF} className="text-[14px] font-bold text-[#001161]">
+                  {current?.label}
+                </p>
+                <p style={FF} className="text-[12px] font-semibold text-[#001161]/55 shrink-0">
+                  {`Krok ${idx + 1} z ${visibleOrderSteps.length}`}
+                </p>
+              </div>
+              <div className="flex gap-1.5">
+                {visibleOrderSteps.map((s, i) => (
+                  <span
+                    key={s.id}
+                    className={`h-1.5 flex-1 rounded-full ${
+                      i < idx ? 'bg-[#16a34a]' : i === idx ? 'bg-[#001161]' : 'bg-[#001161]/10'
+                    }`}
+                  />
+                ))}
+              </div>
+            </div>
+          );
+        })()}
+
         <div
-          className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-8 ${
+          className={`hidden sm:grid sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-8 ${
             visibleOrderSteps.length > 3 ? 'xl:grid-cols-6' : 'xl:grid-cols-3'
           }`}
         >
@@ -2221,7 +2273,7 @@ export function OrderPage() {
                     {'Počty'}
                   </h2>
                   <p className="font-['Fenomen_Sans',sans-serif] text-[14px] text-[#001161]/60 leading-relaxed mb-4">
-                    {'Druhý krok už funguje jako školní varianta košíku. Zadejte počty a pak pokračujte do dalších checkout kroků.'}
+                    {'Zadejte, kolik kusů chcete objednat. Cenu vidíte u každé položky.'}
                   </p>
 
                   {flowError && (
@@ -3271,9 +3323,9 @@ export function OrderPage() {
                   !hasSchoolWorkbookSelection || isDigitalServicesOnly
                     ? 'Platbu u školní poptávky domluvíme po odeslání. Níže zvolte preferovanou metodu.'
                     : paymentMethod === 'transfer'
-                      ? 'Platbu u školní poptávky domluvíme po odeslání poptávky.'
+                      ? 'Škola zaplatí převodem na fakturu. Zboží odešleme po přijetí objednávky.'
                       : paymentMethod === 'card'
-                        ? 'Platba přes Stripe — karta, Apple Pay nebo Google Pay podle zařízení (stejně jako v pokladně).'
+                        ? 'Zaplatíte hned kartou. Na fakturu zvolte první možnost.'
                         : (paymentMethod === 'apple_pay' || paymentMethod === 'google_pay') &&
                             isDesktopPaymentView
                           ? 'Na širší obrazovce zobrazíme QR — platbu dokončíte v telefonu; tato záložka po zaplacení přesměruje na poděkování.'
@@ -3383,8 +3435,8 @@ export function OrderPage() {
               {schoolWantsOnlinePayment && !isDigitalServicesOnly && hasSchoolWorkbookSelection && publishableKey && (
                 <p style={FF} className="text-[12px] text-[#001161]/50 text-center -mt-2">
                   {schoolDesktopWalletQrActive
-                    ? 'Po naskenování QR dokončíte platbu v telefonu. Po zaplacení přesměrujeme i tuto záložku na poděkování (nechte ji otevřenou). Krok „Potvrzení“ je pro platbu převodem.'
-                    : 'U online platby použijte tlačítko „Zaplatit“ výše — po úspěchu vás přesměrujeme. Krok „Potvrzení“ je pro platbu převodem / domluvenou platbu.'}
+                    ? 'Po naskenování QR dokončíte platbu v telefonu. Po zaplacení přesměrujeme i tuto záložku na poděkování (nechte ji otevřenou).'
+                    : 'U platby kartou použijte tlačítko „Zaplatit“ výše. Kdo platí na fakturu, zvolí „Na fakturu (převodem)“.'}
                 </p>
               )}
             </motion.div>
@@ -3392,51 +3444,6 @@ export function OrderPage() {
 
           {step === 6 && (
             <motion.div key="step-potvrzeni" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }} className="space-y-6">
-              {selTypes.includes('workbook') && Object.values(quantities).some((q) => q > 0) && !upsellDismissed && (() => {
-                const selectedItems = Object.entries(quantities)
-                  .filter(([, qty]) => qty > 0)
-                  .map(([id, qty]) => ({ p: products.find((x) => String(x.id) === String(id)), qty }))
-                  .filter((x): x is { p: Product; qty: number } => Boolean(x.p));
-                if (!selectedItems.length) return null;
-                return (
-                  <div className="bg-[#FFF7ED] border border-[#FF8C00]/25 rounded-[24px] px-6 py-5">
-                    <div className="flex items-start justify-between gap-3 mb-4">
-                      <div className="flex items-start gap-3">
-                        <span className="text-[26px] shrink-0 mt-0.5">🛒</span>
-                        <div>
-                          <p style={FF} className="text-[#001161] text-[16px] font-bold leading-snug">
-                            {'Tiskoviny už máte ve stejném košíku jako běžnou objednávku.'}
-                          </p>
-                          <p style={FF} className="text-[#001161]/60 text-[13px] mt-1">
-                            {'Když z této stránky odejdete do pokladny, zůstanou vám tam stejné kusy i počty.'}
-                          </p>
-                        </div>
-                      </div>
-                      <button type="button" onClick={() => setUpsellDismissed(true)} style={FF} className="shrink-0 text-[12px] text-[#001161]/40 hover:text-[#001161]/70 underline transition-colors cursor-pointer whitespace-nowrap mt-1">
-                        {'Nemám zájem'}
-                      </button>
-                    </div>
-                    <div className="flex flex-col gap-2 mb-4">
-                      {selectedItems.map(({ p, qty }) => (
-                        <div key={p.id} className="flex items-center justify-between bg-white rounded-[12px] px-4 py-2.5 border border-[#001161]/8">
-                          <div className="flex-1 min-w-0">
-                            <p style={FF} className="text-[#001161] text-[13px] font-semibold leading-tight truncate">{p.name}</p>
-                            <p style={FF} className="text-[#001161]/50 text-[12px]">{qty}{'\u00a0ks ×\u00a0'}{p.price.replace(',-', '')}{',− Kč'}</p>
-                          </div>
-                          <span style={FF} className="ml-3 shrink-0 px-3 py-1.5 rounded-[8px] text-[12px] font-bold bg-green-100 text-green-700 border border-green-200">
-                            {'V košíku'}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                    <button type="button" onClick={openCart} className="w-full bg-[#001161] hover:bg-[#001161]/85 text-white font-['Fenomen_Sans',sans-serif] font-bold text-[14px] py-3 rounded-[12px] transition-all cursor-pointer flex items-center justify-center gap-2">
-                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
-                      {'Zobrazit košík'}
-                    </button>
-                  </div>
-                );
-              })()}
-
               <div className="bg-[#EEF1FA] border border-[#001161]/10 rounded-[24px] px-6 py-5">
                 <div className="flex items-center justify-between mb-4">
                   <p style={FF} className="text-[#001161] text-[14px] font-black uppercase tracking-widest">{'Potvrzení'}</p>
@@ -3536,7 +3543,7 @@ export function OrderPage() {
                     {'Zpět'}
                   </button>
                   <button type="submit" disabled={submitting} className="inline-flex items-center gap-2 px-5 py-3 rounded-[14px] bg-[#FF8C00] hover:bg-[#e67d00] disabled:opacity-60 text-white font-['Fenomen_Sans',sans-serif] text-[14px] font-bold cursor-pointer">
-                    {submitting ? <><div className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />{'Odesílám...'}</> : 'Odeslat nezávaznou poptávku'}
+                    {submitting ? <><div className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />{'Odesílám...'}</> : 'Odeslat objednávku'}
                   </button>
                 </div>
               </form>

@@ -198,16 +198,31 @@ export function installWebAnalytics(): void {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
 }
 
+const SCHOOL_STEP_NAMES: Record<string, string> = {
+  school_order_step2: 'school_order_counts',
+  school_order_step3: 'school_order_details',
+  school_order_step4: 'school_order_shipping',
+  school_order_step5: 'school_order_payment',
+  school_order_step6: 'school_order_confirm',
+};
+
 /** Zrcadlení e-commerce událostí z dataLayer (view_content, add_to_cart, checkout, purchase). */
 export function mirrorEcommerceEvent(payload: Record<string, any>): void {
-  const name = String(payload?.event || '');
-  if (!/^(view_content|add_to_cart|begin_checkout|add_shipping_info|add_payment_info|purchase|checkout_[a-z_]+|school_order_[a-z_]+)$/.test(name)) return;
+  const raw = String(payload?.event || '');
+  if (!/^(view_content|add_to_cart|begin_checkout|add_shipping_info|add_payment_info|purchase|checkout_[a-z0-9_]+|school_order_[a-z0-9_]+)$/.test(raw)) return;
+  /* RLS web_events pouští jen názvy ^[a-z_]{2,40}$ — číslo kroku by shodilo celou dávku. */
+  const name = SCHOOL_STEP_NAMES[raw] ?? raw;
+  if (!/^[a-z_]{2,40}$/.test(name)) return;
   const item = payload?.ecommerce?.items?.[0];
   trackWebEvent({
     event: name,
     path: currentPath || window.location.pathname,
     // na produktové stránce známe id z katalogu; v košíku je item_id (id nebo ISBN z feedu)
     product_id: (name === 'view_content' && currentProductId) || (item?.item_id ? String(item.item_id).slice(0, 80) : currentProductId),
-    props: { value: payload?.ecommerce?.value ?? null, items: payload?.ecommerce?.items?.length ?? null },
+    props: {
+      value: payload?.ecommerce?.value ?? null,
+      items: payload?.ecommerce?.items?.length ?? null,
+      ...(payload?.checkout_option ? { option: String(payload.checkout_option).slice(0, 60) } : {}),
+    },
   });
 }

@@ -173,10 +173,10 @@ export function pushCheckoutStep(
   });
 }
 
+/** Kroky školní objednávky mají vlastní názvy — dřív se kroky 4 a 5 hlásily jako
+ *  add_shipping_info / add_payment_info a v GA se míchaly s pokladnou e-shopu. */
 function schoolOrderEventName(step: number): string {
   if (step === 1) return 'school_order_start';
-  if (step === 4) return 'add_shipping_info';
-  if (step === 5) return 'add_payment_info';
   return `school_order_step${step}`;
 }
 
@@ -215,6 +215,24 @@ export function pushPurchase(params: {
       value: priceFromHaler(params.valueHaler),
       shipping: priceFromHaler(params.shippingHaler ?? 0),
       items: params.items,
+    },
+  });
+}
+
+/** Odeslaná školní objednávka (na fakturu) nebo poptávka digitálu / Vividboardu.
+ *  Dřív se při odeslání neposílalo nic, takže z měření nešlo poznat, kolik škol objednávku dokončilo. */
+export function pushSchoolOrderSubmit(params: {
+  kind: 'faktura' | 'poptavka';
+  items: CartItem[];
+  valueHaler: number;
+}): void {
+  pushDataLayerEvent({
+    event: 'school_order_submit',
+    checkout_option: params.kind,
+    ecommerce: {
+      currency: CURRENCY,
+      value: priceFromHaler(params.valueHaler),
+      items: params.items.map(dataLayerItemFromCartItem),
     },
   });
 }
