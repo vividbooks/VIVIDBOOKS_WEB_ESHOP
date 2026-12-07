@@ -432,8 +432,16 @@ const CZECH_SERIES: SeriesDef[] = [
     coverParts: true,
     match: (n) => n.includes('český jazyk') && n.includes('4. ročník') && !n.includes('čteme o'),
   },
-  // Čtenářská gramotnost (První čtení, Čteme o…) zatím pryč (Vítek 5. 12. 2026) — vrátit jako dlaždici
-  // { key: 'ctenarska-gramotnost', label: 'Sešity', placeholder: true, match: první čtení | čteme o }.
+  // Čtení o vlastivědě a o přírodovědě veřejně (Vítek 7. 12. 2026); První čtení a Čteme o informatice zatím pryč.
+  {
+    key: 'cteni',
+    title: 'Čtení',
+    label: 'Sešity',
+    description: 'Čtení o vlastivědě a o přírodovědě pro 4. ročník',
+    typ: 'cteni',
+    bg: '#f8f9fc',
+    match: (n) => n.includes('čtení o vlastivědě') || n.includes('čtení o přírodovědě'),
+  },
   DIGITAL_CARD,
 ];
 
@@ -450,7 +458,7 @@ export const APP_ONLY_GROUPS: { group: string; after: string; stupen: 1 | 2; cat
 export const isTestCatalogVisible = (p: any) =>
   (!p.hideFromCatalog || p.unpublished === true) && p.handedness !== 'left' && !p.hiddenForNow && !isReadingLiteracyBook(p);
 
-/** Čtenářská gramotnost (První čtení, Čteme o…) zatím na webu vůbec (Vítek 5. 12. 2026). */
+/** Čtenářská gramotnost zatím mimo web (Vítek 5. 12. 2026): První čtení a Čteme o… (informatice); Čtení o vlastivědě a přírodovědě veřejně od 7. 12. 2026. */
 const isReadingLiteracyBook = (p: any) => {
   const n = String(p?.name || '').toLowerCase();
   return n.includes('první čtení') || n.includes('čteme o');
