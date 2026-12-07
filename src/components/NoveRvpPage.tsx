@@ -6,6 +6,7 @@ import { DvppVideoCard } from './DvppVideoCard';
 import { useDvppVideos } from '../contexts/DvppVideosContext';
 import { useProducts } from '../contexts/ProductsContext';
 import { RVP_CHANGE, RVP_METHOD } from '../data/noveRvp';
+import { RVP_SAMPLE_PAGES, sampleSlugFromUrl } from '../data/rvpSamplePages';
 import imgVitekSkop from '../assets/team/vitek-skop.png';
 import {
   FYZIKA_CHEMIE_PRINCIPLES,
@@ -350,6 +351,8 @@ export function NoveRvpPage() {
   const showTextbook = form === 'ucebnice' && Boolean(subject.textbookUrl);
   const sampleUrl = showTextbook ? subject.textbookUrl! : subject.sampleUrl;
   const sampleLabel = showTextbook ? subject.textbookLabel! : subject.sampleLabel;
+  /** Ukázková stránka se značkami (stejná data jako záložka Nové RVP v detailu sešitu); jinak listovací ukázka. */
+  const samplePage = RVP_SAMPLE_PAGES[sampleSlugFromUrl(sampleUrl) ?? ''];
   const { videos } = useDvppVideos();
   const { products } = useProducts();
   const fanCovers = (list: FanCover[]): FanCover[] =>
@@ -357,6 +360,24 @@ export function NoveRvpPage() {
       name: c.name,
       image: (products as { name: string; image?: string }[]).find((p) => p.name === c.name)?.image || c.image,
     }));
+  const formToggle = subject.textbookUrl ? (
+    <div className="flex gap-1 rounded-xl bg-[#E8EBF4] p-1 text-[13px] font-bold">
+      {([
+        ['sesit', 'Pracovní sešit'],
+        ['ucebnice', 'Učebnice / portfolio'],
+      ] as const).map(([key, label]) => (
+        <button
+          key={key}
+          type="button"
+          aria-pressed={form === key}
+          onClick={() => setForm(key)}
+          className={`rounded-lg px-3 py-1.5 transition ${form === key ? 'bg-white shadow-sm' : 'text-[#001161]/65 hover:text-[#001161]'}`}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  ) : null;
   const rvpVideos = useMemo(() => {
     const seen = new Set<string>();
     return videos
@@ -475,29 +496,72 @@ export function NoveRvpPage() {
             })}
           </div>
 
-          <div role="tabpanel" className="grid overflow-hidden rounded-3xl border border-[#001161]/10 bg-white lg:grid-cols-[1.15fr_1fr]">
-            {/* Ukázka tiskoviny */}
+          <div
+            role="tabpanel"
+            className={`overflow-hidden rounded-3xl border border-[#001161]/10 bg-white ${samplePage ? 'flex flex-col' : 'grid lg:grid-cols-[1.15fr_1fr]'}`}
+          >
+            {samplePage ? (
+              /* Ukázková stránka se značkami */
+              <div className="flex flex-col gap-4 bg-[#f8f9fc] p-4 sm:p-6">
+                {formToggle && <div className="flex justify-end">{formToggle}</div>}
+                <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,480px)_1fr] xl:gap-10">
+                  <div className="relative mx-10 max-w-[520px]">
+                    <img
+                      src={samplePage.image}
+                      alt={`Ukázková stránka: ${samplePage.title}`}
+                      className="block w-full rounded-[6px] bg-white shadow-[0_12px_32px_-16px_rgba(0,17,97,0.45)]"
+                      style={{ aspectRatio: `${samplePage.w} / ${samplePage.h}` }}
+                      loading="lazy"
+                    />
+                    {samplePage.points.map((pt, i) => (
+                      <span
+                        key={pt.title}
+                        className={`absolute ${pt.right ? '-right-10' : '-left-10'} flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-[#ff3b30] text-[15px] font-bold text-white shadow-[0_0_0_3px_#fff]`}
+                        style={{ top: `${pt.top}%` }}
+                        aria-hidden
+                      >
+                        {i + 1}
+                      </span>
+                    ))}
+                  </div>
+                  <div className="flex flex-col gap-4">
+                    <div>
+                      <Eyebrow>{showTextbook ? 'Ukázka z učebnice' : 'Ukázka ze sešitu'}</Eyebrow>
+                      <h3 className="mt-1 text-[24px] leading-tight md:text-[28px]" style={{ fontFamily: COOPER }}>
+                        {samplePage.title}
+                      </h3>
+                    </div>
+                    <p className="text-[16px] leading-relaxed text-[#001161]/75">{samplePage.lead}</p>
+                    <ol className="flex flex-col gap-3.5">
+                      {samplePage.points.map((pt, i) => (
+                        <li key={pt.title} className="flex gap-3">
+                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#ff3b30] text-[14px] font-bold text-white">
+                            {i + 1}
+                          </span>
+                          <span className="text-[15px] leading-snug">
+                            <b className="block">{pt.title}</b>
+                            <span className="text-[#001161]/75">{pt.body}</span>
+                          </span>
+                        </li>
+                      ))}
+                    </ol>
+                    <a
+                      href={sampleUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="self-start text-[15px] font-bold underline underline-offset-2"
+                    >
+                      Prolistovat celou ukázku: {sampleLabel}
+                    </a>
+                  </div>
+                </div>
+              </div>
+            ) : (
+            /* Ukázka tiskoviny */
             <div className="flex flex-col gap-3 p-4 md:p-6">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <Eyebrow>Ukázka z tisku</Eyebrow>
-                {subject.textbookUrl && (
-                  <div className="flex gap-1 rounded-xl bg-[#E8EBF4] p-1 text-[13px] font-bold">
-                    {([
-                      ['sesit', 'Pracovní sešit'],
-                      ['ucebnice', 'Učebnice / portfolio'],
-                    ] as const).map(([key, label]) => (
-                      <button
-                        key={key}
-                        type="button"
-                        aria-pressed={form === key}
-                        onClick={() => setForm(key)}
-                        className={`rounded-lg px-3 py-1.5 transition ${form === key ? 'bg-white shadow-sm' : 'text-[#001161]/65 hover:text-[#001161]'}`}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                )}
+                {formToggle}
               </div>
               <div className="overflow-hidden rounded-2xl border border-[#001161]/10" style={{ height: 'min(70vh, 560px)' }}>
                 <iframe
@@ -521,9 +585,16 @@ export function NoveRvpPage() {
                 <p className="text-[15px] font-bold">{sampleLabel}</p>
               )}
             </div>
+            )}
 
             {/* Princip, stavba lekce, výstup */}
-            <div className="flex flex-col gap-6 border-t border-[#001161]/10 bg-[#FAFAFD] p-6 lg:border-l lg:border-t-0 md:p-8">
+            <div
+              className={
+                samplePage
+                  ? 'grid gap-8 border-t border-[#001161]/10 bg-white p-6 md:p-8 lg:grid-cols-3'
+                  : 'flex flex-col gap-6 border-t border-[#001161]/10 bg-[#FAFAFD] p-6 lg:border-l lg:border-t-0 md:p-8'
+              }
+            >
               <div className="flex flex-col gap-2">
                 <Eyebrow>Princip</Eyebrow>
                 <h3 className="text-[22px] leading-tight md:text-[24px]" style={{ fontFamily: COOPER }}>
@@ -552,15 +623,14 @@ export function NoveRvpPage() {
                 <p className="text-[18px] leading-snug" style={{ fontFamily: COOPER }}>
                   „{subject.ovuText}“
                 </p>
+                {subject.href && (
+                  <div className="mt-2">
+                    <CtaButton ghost onClick={() => navigate(subject.href!)}>
+                      {subject.label}: sešity a ukázky
+                    </CtaButton>
+                  </div>
+                )}
               </div>
-
-              {subject.href && (
-                <div>
-                  <CtaButton ghost onClick={() => navigate(subject.href!)}>
-                    {subject.label}: sešity a ukázky
-                  </CtaButton>
-                </div>
-              )}
             </div>
           </div>
 
