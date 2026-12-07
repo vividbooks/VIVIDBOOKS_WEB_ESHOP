@@ -104,8 +104,7 @@ const SUBJECTS: SubjectTab[] = [
     /** Úkoly z celé kapitoly Sčítání zlomků místo jedné dvoustrany (přání autora, Františka Cába). */
     samplePageKey: 'matematika-7-1-scitani-zlomku',
     productId: '64135780db7f1b538a727a8b',
-    textbookUrl: 'https://nove.vividbooks.com/ukazka/moje-matematika-6',
-    textbookLabel: 'Moje Matematika – Učebnice / portfolio pro 6. ročník, 1. díl',
+    // Bez Učebnice / portfolio: je to učební text, s novým RVP nesouvisí (František Cáb, 7. 12. 2026).
   },
   {
     id: 'dejepis',
