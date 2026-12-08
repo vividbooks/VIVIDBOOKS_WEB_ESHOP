@@ -1,8 +1,7 @@
 import React, { useState, useRef, useEffect, lazy, Suspense } from 'react';
 import { SEOHead } from './SEOHead';
 import { ImageWithFallback } from './figma/ImageWithFallback';
-import { Send, Mail, ShoppingCart, Calendar, FileText, Rss, ExternalLink } from 'lucide-react';
-import { projectId, publicAnonKey } from '../utils/supabase/info';
+import { Send, Mail, Sparkles } from 'lucide-react';
 import imgVitekSkop from '../assets/team/vitek-skop.png';
 import imgFrantisekCab from '../assets/team/frantisek-cab.png';
 import { CONTACT_REPRESENTATIVES } from '../data/contactRepresentatives';
@@ -252,13 +251,26 @@ function DistributorCard({ dist }: { dist: typeof DISTRIBUTORS[0] }) {
   );
 }
 
-/* ─── AI Chat (RAG přes Edge — GEMINI_API_KEY na serveru) ────────── */
+/* ─── Chat podpory (T-401) ───────────────────────────────────────────
+ * Návštěvník píše týmu: každý rozhovor je vlákno ve Slacku (#chat-z-webu) přes Pošťáka
+ * (vividbooks-ultra, Edge funkce postar, routy /web-chat/*). Odpověď kolegy z vlákna se tu
+ * ukáže do pár sekund. Když do 2 minut nikdo neodpoví, odpoví asistent (AI) s celou
+ * historií rozhovoru a znalostmi z webu. Rozhovor se pamatuje v prohlížeči (localStorage).
+ */
 const ff = "'Fenomen Sans', sans-serif";
+const CHAT_API = 'https://qypiuvqglsmxdsnyazih.supabase.co/functions/v1/postar/web-chat';
+const CHAT_SID_KEY = 'vb-web-chat-sid';
+const CHAT_EMAIL_KEY = 'vb-web-chat-email';
+const POLL_MS = 4000;
+const POLL_STOP_MS = 30 * 60 * 1000;
 
 interface ChatMessage {
-  role: 'user' | 'assistant';
+  id: string;
+  kdo: 'navstevnik' | 'tym' | 'ai';
+  jmeno?: string | null;
   text: string;
-  sources?: { source?: string; sourceId?: string; title?: string; category?: string; score: number }[];
+  kdy: string;
+  pending?: boolean;
 }
 
 const SUGGESTIONS = [
@@ -268,114 +280,177 @@ const SUGGESTIONS = [
   'Jak probíhá objednávka pro školu?',
 ];
 
-const SOURCE_LINK_CONFIG: Record<string, { label: string; icon: typeof ShoppingCart; color: string; urlFn: (id: string) => string }> = {
-  produkty: { label: 'Koupit / zobrazit', icon: ShoppingCart, color: '#7C3AED', urlFn: id => `/produkt/${id}` },
-  webinare: { label: 'Detail webináře', icon: Calendar, color: '#0ea5e9', urlFn: id => `/webinar/${id}` },
-  blog: { label: 'Přečíst článek', icon: FileText, color: '#001161', urlFn: id => `/blog/${id}` },
-  novinky: { label: 'Číst novinku', icon: Rss, color: '#ff6a35', urlFn: id => `/novinky/${id}` },
-};
-
-function ChatSourceLinks({ sources }: { sources?: ChatMessage['sources'] }) {
-  if (!sources?.length) return null;
-  const actions = sources
-    .map(s => {
-      const cfg = SOURCE_LINK_CONFIG[s.source ?? ''];
-      if (!cfg || !s.sourceId) return null;
-      return { ...cfg, url: cfg.urlFn(s.sourceId), title: s.title || cfg.label };
-    })
-    .filter(Boolean) as Array<{ url: string; label: string; icon: typeof ShoppingCart; color: string; title: string }>;
-
-  if (!actions.length) return null;
-  return (
-    <div className="flex flex-wrap gap-1.5 mt-2 ml-9">
-      {actions.map((a, i) => (
-        <a
-          key={i}
-          href={a.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-white text-[11px] font-bold transition-opacity hover:opacity-80"
-          style={{ background: a.color, fontFamily: ff }}
-        >
-          <a.icon className="w-3 h-3" />
-          {a.title}
-          <ExternalLink className="w-2.5 h-2.5 opacity-70" />
-        </a>
-      ))}
-    </div>
-  );
-}
-
 const TEAM_AVATARS = [
   { name: 'Gabriela', photo: 'https://cdn.prod.website-files.com/5dfa34b974e1f6e9cbef33b5/68499506e61fe43631528e42_gabriela-vividbooks.avif' },
   { name: 'Iveta', photo: 'https://cdn.prod.website-files.com/5dfa34b974e1f6e9cbef33b5/66b10b0f591597464fe410a0_obchodni-zastupce-vividbooks-iveta-fiserova.webp' },
 ];
 
-function TeamAvatar({ idx = 0 }: { idx?: number }) {
-  const member = TEAM_AVATARS[idx % TEAM_AVATARS.length];
+function chatSid(): string {
+  try {
+    const stored = localStorage.getItem(CHAT_SID_KEY);
+    if (stored && /^[a-zA-Z0-9-]{16,64}$/.test(stored)) return stored;
+    const sid = typeof crypto !== 'undefined' && 'randomUUID' in crypto
+      ? crypto.randomUUID()
+      : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+    localStorage.setItem(CHAT_SID_KEY, sid);
+    return sid;
+  } catch {
+    return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+  }
+}
+
+function Avatar({ msg }: { msg: ChatMessage }) {
+  const member = TEAM_AVATARS.find(m => msg.kdo === 'tym' && msg.jmeno?.toLowerCase().startsWith(m.name.toLowerCase().slice(0, 4)));
+  const ring = { boxShadow: '0 2px 8px rgba(0,17,97,0.15)' };
+  if (member) {
+    return (
+      <div className="w-8 h-8 rounded-full overflow-hidden border-2 border-white flex-shrink-0" style={ring}>
+        <img src={member.photo} alt={member.name} className="w-full h-full object-cover object-top" />
+      </div>
+    );
+  }
+  if (msg.kdo === 'ai') {
+    return (
+      <div className="w-8 h-8 rounded-full border-2 border-white flex-shrink-0 bg-[#EEF0FF] flex items-center justify-center" style={ring}>
+        <Sparkles className="w-4 h-4 text-[#4B48CC]" />
+      </div>
+    );
+  }
   return (
-    <div className="w-8 h-8 rounded-full overflow-hidden border-2 border-white flex-shrink-0" style={{ boxShadow: '0 2px 8px rgba(0,17,97,0.15)' }}>
-      <img src={member.photo} alt={member.name} className="w-full h-full object-cover object-top" />
+    <div className="w-8 h-8 rounded-full border-2 border-white flex-shrink-0 bg-[#4B48CC] text-white text-[13px] font-bold flex items-center justify-center" style={{ ...ring, fontFamily: ff }}>
+      {(msg.jmeno || 'V').slice(0, 1).toUpperCase()}
     </div>
   );
 }
 
+/** Odkazy v odpovědi klikací (jen http/https), zbytek čistý text. */
+function MessageText({ text }: { text: string }) {
+  const parts = text.split(/(https?:\/\/[^\s)]+)/g);
+  return (
+    <>
+      {parts.map((p, i) =>
+        /^https?:\/\//.test(p) ? (
+          <a key={i} href={p} target="_blank" rel="noopener noreferrer" className="underline break-all">{p}</a>
+        ) : (
+          <React.Fragment key={i}>{p}</React.Fragment>
+        ),
+      )}
+    </>
+  );
+}
+
 function AiChat() {
+  const [sid] = useState(chatSid);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [avatarIdx, setAvatarIdx] = useState(0);
-  const bottomRef = useRef<HTMLDivElement>(null);
+  const [sending, setSending] = useState(false);
+  const [waiting, setWaiting] = useState(false);
+  const [aiInS, setAiInS] = useState<number | null>(null);
+  const [error, setError] = useState('');
+  const [email, setEmail] = useState('');
+  const [emailSaved, setEmailSaved] = useState<string>(() => {
+    try { return localStorage.getItem(CHAT_EMAIL_KEY) || ''; } catch { return ''; }
+  });
+  const lastActivity = useRef(Date.now());
   const inputRef = useRef<HTMLInputElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const el = scrollContainerRef.current;
     if (el) el.scrollTop = el.scrollHeight;
-  }, [messages, loading]);
+  }, [messages, waiting]);
 
-  const ask = async (question: string) => {
-    if (!question.trim() || loading) return;
-    const q = question.trim();
-    setInput('');
-    setMessages(prev => [...prev, { role: 'user', text: q }]);
-    setLoading(true);
+  const applyServer = (data: { zpravy?: ChatMessage[]; ceka?: boolean; ai_za_s?: number | null }, replace = true) => {
+    if (Array.isArray(data.zpravy)) {
+      setMessages(prev => {
+        if (replace) return data.zpravy!;
+        const known = new Set(prev.filter(m => !m.pending).map(m => m.id));
+        const fresh = data.zpravy!.filter(m => !known.has(m.id));
+        return fresh.length ? [...prev.filter(m => !m.pending), ...fresh] : prev;
+      });
+    }
+    if (typeof data.ceka === 'boolean') setWaiting(data.ceka);
+    setAiInS(typeof data.ai_za_s === 'number' ? data.ai_za_s : null);
+  };
+
+  const poll = async () => {
     try {
-      const res = await fetch(
-        `https://${projectId}.supabase.co/functions/v1/make-server-93a20b6f/rag/query`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${publicAnonKey}` },
-          body: JSON.stringify({ question: q, topK: 5 }),
-        }
-      );
+      const res = await fetch(`${CHAT_API}/zpravy?sid=${encodeURIComponent(sid)}`);
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? 'Chyba serveru');
-      setAvatarIdx(prev => (prev + 1) % TEAM_AVATARS.length);
-      setMessages(prev => [...prev, { role: 'assistant', text: data.answer, sources: data.sources }]);
+      if (res.ok && data.ok) applyServer(data);
+    } catch {
+      /* další pokus za chvíli */
+    }
+  };
+
+  // Načíst rozhovor z minula, pak se ptát na nové zprávy, dokud je co čekat.
+  useEffect(() => {
+    poll();
+    const t = window.setInterval(() => {
+      if (document.hidden) return;
+      if (Date.now() - lastActivity.current > POLL_STOP_MS) return;
+      poll();
+    }, POLL_MS);
+    return () => window.clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sid]);
+
+  const send = async (question: string) => {
+    const q = question.trim();
+    if (!q || sending) return;
+    setInput('');
+    setError('');
+    setSending(true);
+    lastActivity.current = Date.now();
+    setMessages(prev => [...prev, { id: `tmp-${Date.now()}`, kdo: 'navstevnik', text: q, kdy: new Date().toISOString(), pending: true }]);
+    setWaiting(true);
+    try {
+      const res = await fetch(`${CHAT_API}/zprava`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sid, text: q, email: emailSaved || undefined, stranka: window.location.pathname }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) throw new Error(data.error || 'Zprávu se nepodařilo odeslat.');
+      applyServer({ zpravy: data.zpravy, ceka: true, ai_za_s: 120 });
     } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : 'Chyba serveru';
-      console.error('[AiChat] error:', e);
-      setMessages(prev => [
-        ...prev,
-        {
-          role: 'assistant',
-          text: 'Omlouváme se, teď nevíme. Napište nám na hello@vividbooks.com nebo zavolejte na +420 602 227 674.',
-        },
-      ]);
-      if (msg.includes('GEMINI_API_KEY')) {
-        console.warn('[AiChat] Nastavte Supabase Edge Secret GEMINI_API_KEY (nebo legacy GEMINI_API_KEY_RAG).');
-      }
+      setMessages(prev => prev.filter(m => !m.pending));
+      setInput(q);
+      setWaiting(false);
+      setError(e instanceof Error ? e.message : 'Zprávu se nepodařilo odeslat.');
     } finally {
-      setLoading(false);
+      setSending(false);
       setTimeout(() => inputRef.current?.focus(), 50);
+    }
+  };
+
+  const saveEmail = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const v = email.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) { setError('Zkontrolujte prosím e-mail.'); return; }
+    try {
+      const res = await fetch(`${CHAT_API}/email`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sid, email: v }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) throw new Error(data.error || 'E-mail se nepodařilo uložit.');
+      setEmailSaved(v);
+      setError('');
+      try { localStorage.setItem(CHAT_EMAIL_KEY, v); } catch { /* nevadí */ }
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'E-mail se nepodařilo uložit.');
     }
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    ask(input);
+    send(input);
   };
+
+  const aiTyping = waiting && aiInS === 0;
+  const hasVisitorMsg = messages.some(m => m.kdo === 'navstevnik');
 
   return (
     <div className="bg-white rounded-[24px] overflow-hidden" style={{ boxShadow: '0 4px 32px rgba(0,17,97,0.10)', border: '1px solid rgba(0,17,97,0.07)' }}>
@@ -395,7 +470,7 @@ function AiChat() {
           <div className="flex items-center gap-1.5 mt-0.5">
             <span className="w-2 h-2 rounded-full bg-[#4ade80]" />
             <span className="text-[#001161]/45 text-[12px]" style={{ fontFamily: ff }}>
-              {'Obvykle odpovídáme do pár minut'}
+              {'Píšete přímo nám. Když nikdo neodpoví do 2 minut, odpoví asistent (AI).'}
             </span>
           </div>
         </div>
@@ -403,11 +478,11 @@ function AiChat() {
 
       <div ref={scrollContainerRef} className="min-h-[260px] max-h-[400px] overflow-y-auto px-5 py-5 flex flex-col gap-3 bg-[#F7F8FC]">
         <div className="flex gap-2.5 items-end">
-          <TeamAvatar idx={0} />
+          <Avatar msg={{ id: 'uvod', kdo: 'tym', jmeno: 'Gabriela', text: '', kdy: '' }} />
           <div className="flex flex-col gap-1 max-w-[75%]">
-            <span className="text-[11px] text-[#001161]/40 ml-1" style={{ fontFamily: ff }}>Gabriela</span>
+            <span className="text-[11px] text-[#001161]/40 ml-1" style={{ fontFamily: ff }}>Tým Vividbooks</span>
             <div className="bg-white px-4 py-3 rounded-2xl rounded-bl-sm text-[14px] text-[#001161] leading-relaxed" style={{ fontFamily: ff, boxShadow: '0 1px 4px rgba(0,17,97,0.07)' }}>
-              {'Ahoj! 👋 Napište nám, rádi odpovíme na jakýkoliv dotaz o Vividbooks.'}
+              {'Dobrý den! 👋 Napište nám, s čím potřebujete pomoct. Zpráva přijde rovnou nám do týmu.'}
             </div>
           </div>
         </div>
@@ -418,7 +493,7 @@ function AiChat() {
               <button
                 key={s}
                 type="button"
-                onClick={() => ask(s)}
+                onClick={() => send(s)}
                 className="px-3.5 py-1.5 bg-white border border-[#001161]/12 rounded-[8px] text-[13px] text-[#001161]/65 hover:border-[#4B48CC] hover:text-[#4B48CC] transition-colors cursor-pointer"
                 style={{ fontFamily: ff, boxShadow: '0 1px 3px rgba(0,17,97,0.06)' }}
               >
@@ -428,43 +503,80 @@ function AiChat() {
           </div>
         )}
 
-        {messages.map((msg, i) => (
-          <div key={i} className={`flex gap-2.5 items-end ${msg.role === 'user' ? 'flex-row-reverse' : 'flex-row'}`}>
-            {msg.role === 'assistant' && <TeamAvatar idx={avatarIdx} />}
-            <div className={`flex flex-col gap-1 max-w-[75%] ${msg.role === 'user' ? 'items-end' : 'items-start'}`}>
-              {msg.role === 'assistant' && (
-                <span className="text-[11px] text-[#001161]/40 ml-1" style={{ fontFamily: ff }}>
-                  {TEAM_AVATARS[avatarIdx % TEAM_AVATARS.length].name}
-                </span>
-              )}
-              <div
-                className={`px-4 py-3 rounded-2xl text-[14px] leading-relaxed whitespace-pre-wrap ${
-                  msg.role === 'user'
-                    ? 'bg-[#4B48CC] text-white rounded-br-sm'
-                    : 'bg-white text-[#001161] rounded-bl-sm'
-                }`}
-                style={{ fontFamily: ff, boxShadow: '0 1px 4px rgba(0,17,97,0.07)' }}
-              >
-                {msg.text}
+        {messages.map(msg => {
+          const mine = msg.kdo === 'navstevnik';
+          return (
+            <div key={msg.id} className={`flex gap-2.5 items-end ${mine ? 'flex-row-reverse' : 'flex-row'}`}>
+              {!mine && <Avatar msg={msg} />}
+              <div className={`flex flex-col gap-1 max-w-[75%] ${mine ? 'items-end' : 'items-start'}`}>
+                {!mine && (
+                  <span className="text-[11px] text-[#001161]/40 ml-1" style={{ fontFamily: ff }}>
+                    {msg.kdo === 'ai' ? 'Asistent (AI)' : msg.jmeno || 'Tým Vividbooks'}
+                  </span>
+                )}
+                <div
+                  className={`px-4 py-3 rounded-2xl text-[14px] leading-relaxed whitespace-pre-wrap ${
+                    mine
+                      ? `bg-[#4B48CC] text-white rounded-br-sm ${msg.pending ? 'opacity-70' : ''}`
+                      : msg.kdo === 'ai'
+                        ? 'bg-[#EEF0FF] text-[#001161] rounded-bl-sm'
+                        : 'bg-white text-[#001161] rounded-bl-sm'
+                  }`}
+                  style={{ fontFamily: ff, boxShadow: '0 1px 4px rgba(0,17,97,0.07)' }}
+                >
+                  <MessageText text={msg.text} />
+                </div>
               </div>
-              {msg.role === 'assistant' && <ChatSourceLinks sources={msg.sources} />}
             </div>
-          </div>
-        ))}
+          );
+        })}
 
-        {loading && (
-          <div className="flex gap-2.5 items-end">
-            <TeamAvatar idx={avatarIdx} />
-            <div className="bg-white px-4 py-3 rounded-2xl rounded-bl-sm flex items-center gap-1.5" style={{ boxShadow: '0 1px 4px rgba(0,17,97,0.07)' }}>
-              <span className="w-2 h-2 rounded-full bg-[#001161]/25 animate-bounce" style={{ animationDelay: '0ms' }} />
-              <span className="w-2 h-2 rounded-full bg-[#001161]/25 animate-bounce" style={{ animationDelay: '150ms' }} />
-              <span className="w-2 h-2 rounded-full bg-[#001161]/25 animate-bounce" style={{ animationDelay: '300ms' }} />
+        {waiting && hasVisitorMsg && (
+          aiTyping ? (
+            <div className="flex gap-2.5 items-end">
+              <Avatar msg={{ id: 'ai-typing', kdo: 'ai', text: '', kdy: '' }} />
+              <div className="bg-[#EEF0FF] px-4 py-3 rounded-2xl rounded-bl-sm flex items-center gap-1.5" style={{ boxShadow: '0 1px 4px rgba(0,17,97,0.07)' }}>
+                <span className="w-2 h-2 rounded-full bg-[#001161]/25 animate-bounce" style={{ animationDelay: '0ms' }} />
+                <span className="w-2 h-2 rounded-full bg-[#001161]/25 animate-bounce" style={{ animationDelay: '150ms' }} />
+                <span className="w-2 h-2 rounded-full bg-[#001161]/25 animate-bounce" style={{ animationDelay: '300ms' }} />
+              </div>
             </div>
-          </div>
+          ) : (
+            <p className="text-center text-[12px] text-[#001161]/45 px-4" style={{ fontFamily: ff }}>
+              {aiInS && aiInS > 0
+                ? `Zprávu jsme dostali, kolegové ji vidí. Když nikdo neodpoví do ${Math.max(1, Math.ceil(aiInS / 60))} min, odpoví asistent (AI).`
+                : 'Zprávu jsme dostali, kolegové ji vidí.'}
+            </p>
+          )
         )}
-
-        <div ref={bottomRef} />
       </div>
+
+      {hasVisitorMsg && (
+        emailSaved ? (
+          <p className="px-5 py-2 text-[12px] text-[#001161]/50 border-t border-[#001161]/7 bg-white" style={{ fontFamily: ff }}>
+            {`Kolegové vám mohou odpovědět i na ${emailSaved}.`}
+          </p>
+        ) : (
+          <form onSubmit={saveEmail} className="flex items-center gap-2 px-4 py-2 border-t border-[#001161]/7 bg-white">
+            <span className="text-[12px] text-[#001161]/50 whitespace-nowrap" style={{ fontFamily: ff }}>{'Odpověď i e-mailem?'}</span>
+            <input
+              type="email"
+              value={email}
+              onChange={e => setEmail(e.target.value)}
+              placeholder={'váš@e-mail.cz'}
+              className="flex-1 min-w-0 bg-[#F7F8FC] rounded-[8px] px-3 py-1.5 text-[13px] text-[#001161] placeholder:text-[#001161]/30 border border-[#001161]/8 focus:border-[#4B48CC] focus:outline-none"
+              style={{ fontFamily: ff }}
+            />
+            <button type="submit" className="px-3 py-1.5 rounded-[8px] text-[12px] font-bold text-[#4B48CC] hover:bg-[#EEF0FF] cursor-pointer" style={{ fontFamily: ff }}>
+              {'Uložit'}
+            </button>
+          </form>
+        )
+      )}
+
+      {error && (
+        <p className="px-5 py-2 text-[12px] text-[#d4380d] bg-white" style={{ fontFamily: ff }}>{error}</p>
+      )}
 
       <form
         onSubmit={handleSubmit}
@@ -475,13 +587,14 @@ function AiChat() {
           value={input}
           onChange={e => setInput(e.target.value)}
           placeholder={'Napište zprávu…'}
-          disabled={loading}
+          disabled={sending}
+          maxLength={2000}
           className="flex-1 bg-[#F7F8FC] rounded-[8px] px-4 py-2.5 text-[14px] text-[#001161] placeholder:text-[#001161]/30 border border-[#001161]/8 focus:border-[#4B48CC] focus:outline-none transition-colors disabled:opacity-50"
           style={{ fontFamily: ff }}
         />
         <button
           type="submit"
-          disabled={loading || !input.trim()}
+          disabled={sending || !input.trim()}
           className="w-10 h-10 rounded-full bg-[#4B48CC] hover:bg-[#3d3ab5] disabled:opacity-35 flex items-center justify-center transition-all cursor-pointer active:scale-95 flex-shrink-0"
         >
           <Send className="w-4 h-4 text-white" />
