@@ -1150,10 +1150,26 @@ export function WebinarDetailPage({ webinar }: WebinarDetailPageProps) {
                 <h1 className="font-['Cooper_Light',serif] text-[#001161] text-[24px] md:text-[30px] leading-tight mb-2">
                   {webinar.title}
                 </h1>
-                <div className="flex flex-wrap gap-2">
-                  <span className="bg-white/80 text-[#001161]/70 font-['Fenomen_Sans',sans-serif] text-[12px] px-3 py-1 rounded-[8px] border border-[#001161]/10">
-                    {lecturerLabel(webinar.lecturer, webinar.lecturerLabel)}{': '}{webinar.lecturer}
-                  </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  {(() => {
+                    // Fotka lektorů — jen vlastní fotka; u starších webinářů je v poli kopie coveru (T-419)
+                    const avatar = webinar.lecturerAvatar && webinar.lecturerAvatar !== webinar.coverImage ? webinar.lecturerAvatar : '';
+                    return (
+                      <span className={`bg-white/80 text-[#001161]/70 font-['Fenomen_Sans',sans-serif] text-[12px] border border-[#001161]/10 ${avatar ? 'inline-flex items-center gap-2 pl-1 pr-3 py-1 rounded-full' : 'px-3 py-1 rounded-[8px]'}`}>
+                        {avatar && (
+                          <img
+                            src={avatar}
+                            alt=""
+                            className="w-9 h-9 rounded-full object-cover shrink-0"
+                            onError={(e) => {
+                              (e.target as HTMLImageElement).style.display = 'none';
+                            }}
+                          />
+                        )}
+                        <span>{lecturerLabel(webinar.lecturer, webinar.lecturerLabel)}{': '}{webinar.lecturer}</span>
+                      </span>
+                    );
+                  })()}
                   {webinar.targetAudience && (
                     <span className="bg-white/80 text-[#001161]/70 font-['Fenomen_Sans',sans-serif] text-[12px] px-3 py-1 rounded-[8px] border border-[#001161]/10">
                       {webinar.targetAudience}
