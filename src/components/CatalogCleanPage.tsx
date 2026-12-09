@@ -272,9 +272,9 @@ const SERIES_RANKS: Array<[RegExp, number, string]> = [
   [/\bmoj[ei]\b|\bmuj\b/, 40, ''],
   [/badatel/, 50, 'Badatelský deník'],
   [/pocetnicek/, 60, 'Početníček – sbírka příkladů'],
-  [/prirodoveda/, 2, 'Vlastivěda a přírodověda – Pracovní učebnice'],
-  [/vlastiveda/, 1, 'Vlastivěda a přírodověda – Pracovní učebnice'],
-  [/prvouka/, 0, 'Prvouka – Pracovní sešity'],
+  [/prirodoveda/, 2, 'Vlastivěda a přírodověda'],
+  [/vlastiveda/, 1, 'Vlastivěda a přírodověda'],
+  [/prvouka/, 0, 'Prvouka'],
 ];
 
 function seriesMatch(product: any): [number, string] {
