@@ -88,7 +88,7 @@ const SUBJECT_ITEMS_2027: CatalogNavItem[] = [
 const GRADE_ITEMS_2027 = [1, 2, 3, 4, 6, 7, 8, 9].map((grade) => ({ id: `grade-${grade}`, label: `${grade}. ročník`, grade }));
 
 /** Tituly, které web zatím záměrně neukazuje (leváci mají vlastní přepínač na stránce písanky). */
-const HIDDEN_FROM_2027 = /pro lev[aá]ky|prvn[ií] [cč]ten[ií]|[cč]teme o informatice|^[cč]esk[yý] jazyk – pracovn[ií] u[cč]ebnice pro 4\./i;
+const HIDDEN_FROM_2027 = /pro lev[aá]ky|prvn[ií] [cč]ten[ií]|^[cč]esk[yý] jazyk – pracovn[ií] u[cč]ebnice pro 4\./i;
 
 type CatalogEdition = {
   year: '2026' | '2027';
@@ -261,7 +261,7 @@ const SERIES_RANKS: Array<[RegExp, number, string]> = [
   [/pisanka pro vazane/, 5, 'Písanky pro vázané a nevázané písmo'],
   [/pisanka pro nevazane/, 6, 'Písanky pro vázané a nevázané písmo'],
   [/pisanka velkych/, 7, 'Písanka velkých písmen'],
-  [/cteni o/, 8, 'Čtení o vlastivědě a přírodovědě'],
+  [/cteni o/, 8, 'Čtení o vlastivědě, přírodovědě a informatice'],
   [/atlas/, 90, 'Školní atlasy'],
   [/muj zemepis regionalni|moj[ei] zemepis regionalni/, 31, 'Můj Zeměpis regionální – Učebnice / portfolio'],
   [/zemepis regionalni/, 30, 'Zeměpis regionální – Pracovní sešit'],

@@ -432,15 +432,15 @@ const CZECH_SERIES: SeriesDef[] = [
     coverParts: true,
     match: (n) => n.includes('český jazyk') && n.includes('4. ročník') && !n.includes('čteme o') && !n.includes('čtení'),
   },
-  // Čtení pro prvňáčky, Čtení o vlastivědě a o přírodovědě veřejně (Vítek 7. 12. 2026); Čteme o informatice zatím pryč.
+  // Čtení pro prvňáčky, Čtení o vlastivědě a o přírodovědě veřejně (Vítek 7. 12. 2026); Čtení o informatice od 9. 12. 2026.
   {
     key: 'cteni',
     title: 'Čtení',
     label: 'Sešity',
-    description: 'Čtení pro prvňáčky, Čtení o vlastivědě a o přírodovědě pro 4. ročník',
+    description: 'Čtení pro prvňáčky, Čtení o vlastivědě, o přírodovědě a o informatice pro 4. ročník',
     typ: 'cteni',
     bg: '#f8f9fc',
-    match: (n) => n.includes('čtení pro prvňáčky') || n.includes('čtení o vlastivědě') || n.includes('čtení o přírodovědě'),
+    match: (n) => n.includes('čtení pro prvňáčky') || n.includes('čtení o vlastivědě') || n.includes('čtení o přírodovědě') || n.includes('čtení o informatice'),
   },
   DIGITAL_CARD,
 ];
@@ -458,7 +458,7 @@ export const APP_ONLY_GROUPS: { group: string; after: string; stupen: 1 | 2; cat
 export const isTestCatalogVisible = (p: any) =>
   (!p.hideFromCatalog || p.unpublished === true) && p.handedness !== 'left' && !p.hiddenForNow && !isReadingLiteracyBook(p);
 
-/** Čtenářská gramotnost zatím mimo web (Vítek 5. 12. 2026): První čtení a Čteme o… (informatice); Čtení o vlastivědě a přírodovědě veřejně od 7. 12. 2026. */
+/** Čtenářská gramotnost: První čtení a staré názvy „Čteme o…“ zatím mimo web (Vítek 5. 12. 2026); Čtení o vlastivědě a přírodovědě veřejně od 7. 12., Čtení o informatice od 9. 12. 2026. */
 const isReadingLiteracyBook = (p: any) => {
   const n = String(p?.name || '').toLowerCase();
   return n.includes('první čtení') || n.includes('čteme o');
