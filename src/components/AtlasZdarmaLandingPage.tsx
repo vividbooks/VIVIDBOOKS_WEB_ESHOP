@@ -375,6 +375,9 @@ function outcomeFromTrial(data: TrialResponse): Outcome {
   if (data.ok && (data.status === 'created' || data.status === 'extended')) {
     return { kind: 'manual', message: 'Přístupové kódy vám pošleme e-mailem.' };
   }
+  if (data.status === 'review') {
+    return { kind: 'manual', message: 'Žádost teď ověří náš kolega z obchodu a ozve se vám zpravidla do jednoho pracovního dne. Atlas vám pak zpřístupníme.' };
+  }
   if (data.code === 'HAS_ACTIVE_SUBSCRIPTION' || data.code === 'HAS_ACTIVE_TRIAL') {
     return { kind: 'manual', message: 'Vaše škola už Vividbooks má. Přihlaste se svým účtem a Atlas najdete hned. Kdyby něco nešlo, ozveme se.' };
   }
@@ -565,7 +568,8 @@ function AtlasForm() {
     const data = (await res.json().catch(() => null)) as TrialResponse | null;
     if (!data) throw new Error(`Server neodpověděl (HTTP ${res.status}).`);
     if (data.code === 'INVALID') throw new Error(data.message || 'Vyplňte prosím všechny povinné údaje.');
-    if (!(data.ok && (data.status === 'created' || data.status === 'extended')) && data.status !== 'rejected') {
+    // „review“ = žádost přijatá, jen ji ověří obchodník (osobní e-mail apod.) — není to chyba.
+    if (!(data.ok && (data.status === 'created' || data.status === 'extended')) && data.status !== 'rejected' && data.status !== 'review') {
       throw new Error(data.message || `Přihlášku se nepodařilo odeslat (HTTP ${res.status}).`);
     }
     return data;
