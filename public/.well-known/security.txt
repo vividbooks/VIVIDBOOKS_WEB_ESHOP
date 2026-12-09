@@ -1,0 +1,6 @@
+# Hlášení bezpečnostních chyb ve Vividbooks. Děkujeme, každé hlášení řešíme hned.
+# Security issues in Vividbooks: please report them to the address below. We respond quickly.
+Contact: mailto:hello@vividbooks.com
+Expires: 2027-11-30T23:00:00.000Z
+Preferred-Languages: cs, en, sk
+Canonical: https://www.vividbooks.com/.well-known/security.txt
