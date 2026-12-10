@@ -18,7 +18,13 @@ import { useProducts } from '../../contexts/ProductsContext';
 import { publicAnonKey } from '../../utils/supabase/info';
 import { edgeFunctionBase } from '../../utils/edgeFunctionBase';
 import { fetchSchoolSearchResults } from '../../utils/schoolSearchApi';
-import { isDistributorOrderableProduct } from '../../utils/distributorCatalog';
+import {
+  distributorLineKey,
+  distributorVariantLabel,
+  distributorVariantOptions,
+  isDistributorOrderableProduct,
+  parseDistributorLineKey,
+} from '../../utils/distributorCatalog';
 import { EMAIL_FORMAT_HINT_CS, isValidEmailFormat, normalizeEmail } from '../../utils/emailValidation';
 import { checkoutTextInputClass } from '../../utils/formFieldClasses';
 import { checkCzechPhone, PHONE_CZ_COURIER_NOTE_SCHOOL } from '../../utils/phoneCZ';
@@ -284,18 +290,33 @@ export function DistributorOrderPage() {
     return map;
   }, [catalog]);
 
+  /** Název řádku objednávky — u plakátu i s formátem („Albert Einstein – Velký (A1)“). */
+  const lineLabel = useCallback((key: string) => {
+    const { productId, variantId } = parseDistributorLineKey(key);
+    const product = productById.get(productId);
+    const name = productLabel(product) || productId;
+    if (!variantId) return name;
+    const variant = distributorVariantOptions(product).find((v) => v.id === variantId);
+    return variant ? `${name} – ${distributorVariantLabel(variant.label)}` : name;
+  }, [productById]);
+
   const selectedLines = useMemo(
     () => Object.entries(quantities).filter(([, qty]) => qty > 0),
     [quantities],
   );
   const totalPieces = selectedLines.reduce((sum, [, qty]) => sum + qty, 0);
 
-  /** Počet kusů v kategorii — vedle názvu ve sbalené hlavičce. */
+  /** Počet kusů v kategorii — vedle názvu ve sbalené hlavičce (u plakátů součet všech formátů). */
   const piecesByCategory = useMemo(() => {
-    const counts = new Map<string, number>();
+    const categoryOf = new Map<string, string>();
     for (const [category, items] of catalog) {
-      const sum = items.reduce((total: number, p: any) => total + (quantities[String(p.id)] || 0), 0);
-      if (sum > 0) counts.set(category, sum);
+      for (const p of items) categoryOf.set(String(p.id), category);
+    }
+    const counts = new Map<string, number>();
+    for (const [key, qty] of Object.entries(quantities) as Array<[string, number]>) {
+      const category = categoryOf.get(parseDistributorLineKey(key).productId);
+      if (!category || qty <= 0) continue;
+      counts.set(category, (counts.get(category) || 0) + qty);
     }
     return counts;
   }, [catalog, quantities]);
@@ -367,7 +388,10 @@ export function DistributorOrderPage() {
           note,
           delivery: deliveryCheck.delivery,
           submissionId: submissionIdRef.current,
-          items: selectedLines.map(([productId, quantity]) => ({ productId, quantity })),
+          items: selectedLines.map(([key, quantity]: [string, number]) => {
+            const { productId, variantId } = parseDistributorLineKey(key);
+            return variantId ? { productId, variantId, quantity } : { productId, quantity };
+          }),
         }),
       });
       const data = (await res.json().catch(() => ({}))) as {
@@ -675,37 +699,40 @@ export function DistributorOrderPage() {
                       <ul className="flex flex-col divide-y divide-[#001161]/5 border-t border-[#001161]/10 px-4">
                         {items.map((product: any) => {
                           const id = String(product.id);
-                          const qty = quantities[id] || 0;
+                          const name = productLabel(product);
+                          const variants = distributorVariantOptions(product);
+                          if (variants.length > 0) {
+                            /** Plakát: formát (A2 / A1 / B0) je povinný — každý má vlastní řádek s počtem kusů. */
+                            return (
+                              <li key={id} className="py-2.5">
+                                <span className="text-[14px] text-[#001161]">{name}</span>
+                                <ul className="mt-1.5 flex flex-col gap-1.5 pl-3">
+                                  {variants.map((variant) => {
+                                    const key = distributorLineKey(id, variant.id);
+                                    const label = distributorVariantLabel(variant.label);
+                                    return (
+                                      <li key={key} className="flex items-center justify-between gap-3">
+                                        <span className="text-[13px] text-[#001161]/70">{label}</span>
+                                        <QuantityStepper
+                                          label={`${name} – ${label}`}
+                                          qty={quantities[key] || 0}
+                                          onChange={(value) => setQuantity(key, value)}
+                                        />
+                                      </li>
+                                    );
+                                  })}
+                                </ul>
+                              </li>
+                            );
+                          }
                           return (
                             <li key={id} className="flex items-center justify-between gap-3 py-2.5">
-                              <span className="text-[14px] text-[#001161]">{productLabel(product)}</span>
-                              <div className="flex items-center gap-1.5">
-                                <button
-                                  type="button"
-                                  aria-label={`Ubrat ${productLabel(product)}`}
-                                  onClick={() => setQuantity(id, qty - 1)}
-                                  disabled={qty === 0}
-                                  className="flex size-8 items-center justify-center rounded-full border border-[#001161]/10 text-[#001161] disabled:opacity-30"
-                                >
-                                  <Minus className="size-3.5" />
-                                </button>
-                                <input
-                                  value={qty === 0 ? '' : qty}
-                                  onChange={(e) => setQuantity(id, Number(e.target.value.replace(/\D/g, '')))}
-                                  inputMode="numeric"
-                                  placeholder="0"
-                                  aria-label={`Počet kusů — ${productLabel(product)}`}
-                                  className="w-14 rounded-[10px] border border-[#001161]/10 px-2 py-1.5 text-center text-[14px] text-[#001161] outline-none focus:border-[#5b4fd8]"
-                                />
-                                <button
-                                  type="button"
-                                  aria-label={`Přidat ${productLabel(product)}`}
-                                  onClick={() => setQuantity(id, qty + 1)}
-                                  className="flex size-8 items-center justify-center rounded-full border border-[#001161]/10 text-[#001161]"
-                                >
-                                  <Plus className="size-3.5" />
-                                </button>
-                              </div>
+                              <span className="text-[14px] text-[#001161]">{name}</span>
+                              <QuantityStepper
+                                label={name}
+                                qty={quantities[id] || 0}
+                                onChange={(value) => setQuantity(id, value)}
+                              />
                             </li>
                           );
                         })}
@@ -742,16 +769,16 @@ export function DistributorOrderPage() {
           ) : (
             <>
               <ul className="flex flex-col divide-y divide-[#001161]/5">
-                {selectedLines.map(([productId, qty]) => (
-                  <li key={productId} className="flex items-center gap-3 py-2.5">
+                {selectedLines.map(([lineKey, qty]) => (
+                  <li key={lineKey} className="flex items-center gap-3 py-2.5">
                     <span className="flex-1 text-[14px] text-[#001161]">
-                      {productLabel(productById.get(productId)) || productId}
+                      {lineLabel(lineKey)}
                     </span>
                     <span className="text-[14px] font-bold text-[#001161]">{`${qty} ks`}</span>
                     <button
                       type="button"
-                      aria-label={`Odebrat ${productLabel(productById.get(productId)) || productId}`}
-                      onClick={() => setQuantity(productId, 0)}
+                      aria-label={`Odebrat ${lineLabel(lineKey)}`}
+                      onClick={() => setQuantity(lineKey, 0)}
                       className="flex size-7 items-center justify-center rounded-full text-[#001161]/40 hover:bg-[#001161]/5 hover:text-[#001161]"
                     >
                       <X className="size-4" />
@@ -781,6 +808,46 @@ export function DistributorOrderPage() {
           {submitting ? 'Odesíláme…' : 'Odeslat objednávku'}
         </button>
       </div>
+    </div>
+  );
+}
+
+function QuantityStepper({
+  label,
+  qty,
+  onChange,
+}: {
+  label: string;
+  qty: number;
+  onChange: (value: number) => void;
+}) {
+  return (
+    <div className="flex items-center gap-1.5">
+      <button
+        type="button"
+        aria-label={`Ubrat ${label}`}
+        onClick={() => onChange(qty - 1)}
+        disabled={qty === 0}
+        className="flex size-8 items-center justify-center rounded-full border border-[#001161]/10 text-[#001161] disabled:opacity-30"
+      >
+        <Minus className="size-3.5" />
+      </button>
+      <input
+        value={qty === 0 ? '' : qty}
+        onChange={(e) => onChange(Number(e.target.value.replace(/\D/g, '')))}
+        inputMode="numeric"
+        placeholder="0"
+        aria-label={`Počet kusů — ${label}`}
+        className="w-14 rounded-[10px] border border-[#001161]/10 px-2 py-1.5 text-center text-[14px] text-[#001161] outline-none focus:border-[#5b4fd8]"
+      />
+      <button
+        type="button"
+        aria-label={`Přidat ${label}`}
+        onClick={() => onChange(qty + 1)}
+        className="flex size-8 items-center justify-center rounded-full border border-[#001161]/10 text-[#001161]"
+      >
+        <Plus className="size-3.5" />
+      </button>
     </div>
   );
 }

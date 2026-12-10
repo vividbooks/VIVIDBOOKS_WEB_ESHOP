@@ -107,9 +107,13 @@ import {
   schoolInquiryShippingMethod,
   schoolInquiryShippingPriceHaler,
 } from '../../../../supabase/functions/_shared/school-inquiry-pipedrive-items.ts';
-import { parsePriceTextToKc, syncProductPriceAmount } from '../../../utils/productPrice.ts';
+import { getMerchVariantUnitPriceInHaler, parsePriceTextToKc, syncProductPriceAmount } from '../../../utils/productPrice.ts';
 import { sanitizeMerchVariantSkus } from '../../../utils/stockSku.ts';
-import { isDistributorOrderableProduct } from '../../../utils/distributorCatalog.ts';
+import {
+  distributorVariantLabel,
+  distributorVariantOptions,
+  isDistributorOrderableProduct,
+} from '../../../utils/distributorCatalog.ts';
 import { DISTRIBUTOR_PIPEDRIVE_SYNC_KV_KEY } from '../../../utils/distributorDelivery.ts';
 import { distributorCrmHandoff, distributorDeliveryFromBody } from './distributorOrder.ts';
 import {
@@ -21813,15 +21817,17 @@ app.post('/make-server-93a20b6f/distributor/orders', async (c) => {
     }
 
     const rawItems = Array.isArray(body.items) ? body.items : [];
-    const requested: Array<{ productId: string; quantity: number }> = [];
+    const requested: Array<{ productId: string; variantId: string; quantity: number }> = [];
     for (const raw of rawItems) {
       const productId = String((raw as any)?.productId ?? '').trim();
+      /** Formát plakátu (id varianty z `merchVariants`); u ostatních produktů prázdné. */
+      const variantId = String((raw as any)?.variantId ?? '').trim().slice(0, 100);
       const quantity = Math.floor(Number((raw as any)?.quantity));
       if (!productId) continue;
       if (!Number.isInteger(quantity) || quantity <= 0 || quantity > 10000) {
         return c.json({ error: 'Neplatné množství u některé položky.' }, 400);
       }
-      requested.push({ productId, quantity });
+      requested.push({ productId, variantId, quantity });
     }
     if (requested.length === 0) {
       return c.json({ error: 'Vyberte alespoň jeden produkt.' }, 400);
@@ -21839,11 +21845,40 @@ app.post('/make-server-93a20b6f/distributor/orders', async (c) => {
     const catalog = await getAllProducts();
     const catalogById = new Map<string, any>(catalog.map((p: any) => [String(p.id), p] as [string, any]));
 
-    const lines: Array<{ productId: string; productName: string; quantity: number; unitPrice: number }> = [];
+    const lines: Array<{
+      productId: string;
+      productName: string;
+      variant: string | null;
+      quantity: number;
+      unitPrice: number;
+    }> = [];
     for (const item of requested) {
       const product = catalogById.get(item.productId);
       if (!product || !isDistributorOrderableProduct(product)) {
         return c.json({ error: 'Objednávka obsahuje produkt, který není v nabídce.' }, 400);
+      }
+      const baseName = String(product.name || product.title || item.productId);
+      /**
+       * Plakáty mají formáty (A2 / A1 / B0) s vlastní cenou a SKU — bez formátu nejde objednávku
+       * vyřídit. Položka se ukládá stejně jako z e-shopu: „Název – formát“, `variant` = formát.
+       */
+      const variants = distributorVariantOptions(product);
+      if (variants.length > 0) {
+        const variant = variants.find((v) => v.id === item.variantId);
+        if (!variant) {
+          return c.json({
+            error: `U položky „${baseName}“ chybí formát. Načtěte prosím stránku znovu a vyberte formát plakátu.`,
+          }, 400);
+        }
+        const label = distributorVariantLabel(variant.label);
+        lines.push({
+          productId: item.productId,
+          productName: `${baseName} – ${label}`.slice(0, 300),
+          variant: label,
+          quantity: item.quantity,
+          unitPrice: getMerchVariantUnitPriceInHaler(variant),
+        });
+        continue;
       }
       const priceKc = parsePriceTextToKc(product.price);
       const unitPrice = priceKc !== null
@@ -21851,7 +21886,8 @@ app.post('/make-server-93a20b6f/distributor/orders', async (c) => {
         : Math.max(0, Math.round(Number(product.priceAmount || 0) * 100));
       lines.push({
         productId: item.productId,
-        productName: String(product.name || product.title || item.productId).slice(0, 300),
+        productName: baseName.slice(0, 300),
+        variant: null,
         quantity: item.quantity,
         unitPrice,
       });
@@ -21955,6 +21991,7 @@ app.post('/make-server-93a20b6f/distributor/orders', async (c) => {
         order_id: orderRow!.id,
         product_id: l.productId,
         product_name: l.productName,
+        variant: l.variant,
         quantity: l.quantity,
         unit_price: l.unitPrice,
         total_price: l.unitPrice * l.quantity,

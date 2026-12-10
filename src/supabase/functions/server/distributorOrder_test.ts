@@ -10,6 +10,12 @@ import {
   readLastDistributorDelivery,
   rememberDistributorDelivery,
 } from '../../../utils/distributorDelivery.ts';
+import {
+  distributorLineKey,
+  distributorVariantLabel,
+  distributorVariantOptions,
+  parseDistributorLineKey,
+} from '../../../utils/distributorCatalog.ts';
 
 const GOOD = {
   recipientName: 'Jana Nováková',
@@ -235,4 +241,43 @@ Deno.test('e-mail shrnutí: slib obchodního zástupce jen když jde objednávka
   const { distributorOrderReceivedLead } = await import('../../../../supabase/functions/_shared/order-email.ts');
   assert(/obchodní zástupce/.test(distributorOrderReceivedLead(true)));
   assert(!/obchodní zástupce/.test(distributorOrderReceivedLead(false)));
+});
+
+/* ---------- Formát plakátu (A2 / A1 / B0) ---------- */
+
+const POSTER = {
+  id: 'shoptet-p-223',
+  name: 'Periodická tabulka prvků - tmavé provedení',
+  type: 'merch',
+  price: 'od 1 490 Kč',
+  merchVariants: [
+    { id: 'shoptet-v-472', label: 'Střední (A2)', price: '1490 Kč', shoptetId: 'TCPTA2' },
+    { id: 'shoptet-v-475', label: 'Velký (A1)', price: '1990 Kč', shoptetId: 'TCPTA1' },
+    { id: 'shoptet-v-478', label: 'Extra velký (BO)', price: '2990 Kč', shoptetId: 'TCPTB0' },
+  ],
+};
+
+Deno.test('plakát nabízí formáty, žákovská knížka s jedinou variantou ani sešit ne', () => {
+  assertEquals(distributorVariantOptions(POSTER).map((v) => v.id), ['shoptet-v-472', 'shoptet-v-475', 'shoptet-v-478']);
+  assertEquals(distributorVariantOptions({ type: 'merch', merchVariants: [{ id: 'shoptet-v-397', label: 'Základní' }] }), []);
+  assertEquals(distributorVariantOptions({ type: 'workbook', merchVariants: POSTER.merchVariants }), []);
+  assertEquals(distributorVariantLabel('Extra velký (BO)'), 'Extra velký (B0)');
+});
+
+Deno.test('klíč řádku nese produkt i formát a jde zpět rozložit', () => {
+  const key = distributorLineKey('shoptet-p-223', 'shoptet-v-475');
+  assertEquals(parseDistributorLineKey(key), { productId: 'shoptet-p-223', variantId: 'shoptet-v-475' });
+  assertEquals(parseDistributorLineKey('67152e3886dc60b7c0e2360f'), { productId: '67152e3886dc60b7c0e2360f', variantId: '' });
+});
+
+Deno.test('handler: plakát bez formátu odmítne, s formátem uloží cenu a název formátu', async () => {
+  const src = await Deno.readTextFile(new URL('./index.tsx', here));
+  const start = src.indexOf("app.post('/make-server-93a20b6f/distributor/orders'");
+  const handler = src.slice(start, src.indexOf('\napp.', start + 10));
+  assert(handler.includes('distributorVariantOptions(product)'), 'formáty z katalogu');
+  assert(/chybí formát/.test(handler), 'plakát bez formátu → 400');
+  assert(handler.includes('getMerchVariantUnitPriceInHaler(variant)'), 'cena podle formátu');
+  assert(/variant: l\.variant/.test(handler), 'order_items.variant = formát');
+  const page = await Deno.readTextFile(new URL('../../../components/distributor/DistributorOrderPage.tsx', here));
+  assert(page.includes('distributorVariantOptions(product)') && page.includes('variantId, quantity'), 'formulář posílá formát');
 });
