@@ -1,15 +1,14 @@
-import React, { Suspense, lazy, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useMemo } from 'react';
 import { Link } from 'react-router';
-import { ArrowRight, Check, Eye, Loader2 } from 'lucide-react';
+import { ArrowRight, Check, Eye } from 'lucide-react';
 import { SEOHead } from './SEOHead';
 import logoPaths from '../imports/svg-fupfguvmdt';
 import { useProducts } from '../contexts/ProductsContext';
 import { productDetailPath } from '../utils/slugify';
 import { formatTypography } from '../utils/formatTypography';
-import { projectId, publicAnonKey } from '../utils/supabase/info';
-import { PILOT_PROGRAM_PATH, PILOT_SIGNUP_ENDPOINT } from '../config/pilotProgram';
+import { PILOT_PROGRAM_PATH } from '../config/pilotProgram';
 
-// Formulář z /atlas-zdarma: Zeměpis tu dává přístup hned (trial + pilot Zeměpisu do 30. 9. 2027).
+// Formulář z /atlas-zdarma v režimu pilotu: přístup hned (trial + pilot Zeměpisu a Dějepisu do 30. 9. 2027).
 // Líně, ať se stránka atlasu nenačítá s každým titulem (PilotSignupForm se importuje i do detailu produktu).
 const AtlasForm = lazy(() => import('./AtlasZdarmaLandingPage').then((m) => ({ default: m.AtlasForm })));
 
@@ -17,8 +16,8 @@ const AtlasForm = lazy(() => import('./AtlasZdarmaLandingPage').then((m) => ({ d
  * Akce „Pilotujte s námi“: školy pilotují nové řady — přístup do aplikace zdarma, na oplátku chceme zpětnou vazbu
  * (slevu 10 % Vítek 30. 11. 2026 zrušil). Řady a obálky bere stránka z katalogu (nové tituly = neveřejné nebo
  * s poznámkou „Dostupné …“ / „Online …“), takže nový titul nebo obálka z adminu se tu ukáže sám; řada bez titulu se skryje.
- * Přihláška: Zeměpis jde přes formulář z /atlas-zdarma (přístup hned, pilot do 30. 9. 2027), ostatní řady jen
- * zápisem do Kabinetu (Mozek → Pilotování) a přístup zřídíme ručně. Newsletter pilotu zeměpisu vede sem (T-451).
+ * Přihláška: každá řada jde přes formulář z /atlas-zdarma v režimu pilotu (kabinet-trial/request-pilot): měsíc celé
+ * aplikace + Zeměpis a Dějepis do 30. 9. 2027, přihláška s řadami do Kabinetu (Mozek → Pilotování). Newsletter pilotu zeměpisu vede sem (T-451).
  */
 
 const FF = "'Fenomen Sans', sans-serif";
@@ -139,127 +138,16 @@ export function pilotSeriesTitleFor(p: Product | null | undefined): string | nul
 
 /**
  * Přihláška do pilotu. Samostatně se používá i v záložce „Pilotáž“ na stránce titulu —
- * tam přijde předvybraná řada (`presetSeries`). Na ročníky se neptáme (Vítek 30. 11. 2026).
+ * tam přijde předvybraná řada (`presetSeries`). Od T-451 (Vítek 10. 12. 2026) jde každá řada přes formulář
+ * z /atlas-zdarma v režimu pilotu: škola hned dostane měsíc celé aplikace a Zeměpis s Dějepisem do 30. 9. 2027,
+ * přihláška s řadami se zapíše do Kabinetu (Mozek → Pilotování) a trial jde obchodníkovi školy jako každý trial z webu.
  */
 export function PilotSignupForm({ presetSeries, seriesTitles }: { presetSeries?: string | null; seriesTitles?: string[] } = {}) {
-  const offered = seriesTitles ? SERIES.filter((s) => seriesTitles.includes(s.title)) : SERIES;
-  const [form, setForm] = useState({ school: '', name: '', email: '', why: '', teaching: '', website: '', gdpr: false });
-  const [subjects, setSubjects] = useState<string[]>(presetSeries ? [presetSeries] : []);
-  const [state, setState] = useState<'idle' | 'sending' | 'done' | 'preview' | 'error'>('idle');
-  const [error, setError] = useState('');
-
-  const toggle = (list: string[], set: (v: string[]) => void, value: string) =>
-    set(list.includes(value) ? list.filter((v) => v !== value) : [...list, value]);
-
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    setError('');
-    if (!subjects.length) return setError('Vyberte aspoň jeden předmět.');
-    // Vypínač: bez endpointu se nic neodesílá (akce ještě není zveřejněná).
-    if (!PILOT_SIGNUP_ENDPOINT) return setState('preview');
-    setState('sending');
-    try {
-      const res = await fetch(`https://${projectId}.supabase.co/functions/v1/${PILOT_SIGNUP_ENDPOINT}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${publicAnonKey}` },
-        body: JSON.stringify({ ...form, subjects, source: window.location.pathname }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.success) throw new Error(data.error || 'Odeslání se nepovedlo.');
-      setState('done');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Odeslání se nepovedlo.');
-      setState('error');
-    }
-  }
-
-  if (state === 'done' || state === 'preview') {
-    return (
-      <div className="rounded-[26px] bg-white p-8 text-center text-[#001161]">
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#6E3BF0]/15 text-[#6E3BF0]">
-          <Check className="h-7 w-7" />
-        </div>
-        <h3 className="mt-5 text-[28px] leading-tight" style={{ fontFamily: COOPER }}>Děkujeme, ozveme se</h3>
-        <p className="mx-auto mt-3 max-w-[420px] text-[15px] leading-relaxed text-[#001161]/62">
-          <T>Ozveme se vám a zřídíme vám přístup do aplikace.</T>
-        </p>
-        {state === 'preview' ? (
-          <p className="mx-auto mt-4 max-w-[420px] rounded-xl bg-[#FFE08A]/60 px-4 py-3 text-[13px] font-bold text-[#7a4b00]">
-            Náhled: přihláška se nikam neodeslala, odesílání je zatím vypnuté.
-          </p>
-        ) : null}
-      </div>
-    );
-  }
-
-  const input = 'w-full rounded-xl border border-[#001161]/12 bg-white px-4 py-3 text-[15px] text-[#001161] outline-none transition focus:border-[#6E3BF0] focus:ring-2 focus:ring-[#6E3BF0]/20';
-  const label = 'mb-1.5 block text-[13px] font-bold text-[#001161]/70';
-  const chip = (on: boolean) =>
-    `cursor-pointer select-none rounded-full border px-3.5 py-2 text-[14px] font-bold transition ${on ? 'border-[#6E3BF0] bg-[#6E3BF0] text-white' : 'border-[#001161]/15 bg-white text-[#001161]/75 hover:border-[#6E3BF0]/50'}`;
-
+  const offered = (seriesTitles ? SERIES.filter((s) => seriesTitles.includes(s.title)) : SERIES).map((s) => s.title);
   return (
-    <form onSubmit={submit} className="rounded-[26px] bg-white p-6 text-left text-[#001161] md:p-8" style={{ fontFamily: FF }}>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <label className="sm:col-span-2">
-          <span className={label}>Škola *</span>
-          <input required className={input} value={form.school} onChange={(e) => setForm({ ...form, school: e.target.value })} placeholder="ZŠ …" />
-        </label>
-        <label>
-          <span className={label}>Jméno a příjmení *</span>
-          <input required className={input} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} autoComplete="name" />
-        </label>
-        <label>
-          <span className={label}>E-mail *</span>
-          <input required type="email" className={input} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} autoComplete="email" />
-        </label>
-      </div>
-      <fieldset className="mt-5">
-        <legend className={label}>Které řady chcete pilotovat? *</legend>
-        <div className="flex flex-wrap gap-2">
-          {offered.map((s) => (
-            <button type="button" key={s.key} aria-pressed={subjects.includes(s.title)} className={chip(subjects.includes(s.title))} onClick={() => toggle(subjects, setSubjects, s.title)}>
-              {s.title}
-            </button>
-          ))}
-        </div>
-      </fieldset>
-      {/* Proč chtějí pilotovat a jak předmět učí (Vítek 30. 11. 2026) — pomůže vybrat školy a doladit tituly */}
-      <label className="mt-5 block">
-        <span className={label}>Proč chcete nové tituly pilotovat? *</span>
-        <textarea
-          required
-          rows={3}
-          className={`${input} resize-y`}
-          value={form.why}
-          onChange={(e) => setForm({ ...form, why: e.target.value })}
-          placeholder="Co od pilotování čekáte, co byste chtěli vyzkoušet…"
-        />
-      </label>
-      <label className="mt-4 block">
-        <span className={label}>Jak dnes výuku předmětu vnímáte?</span>
-        <textarea
-          rows={3}
-          className={`${input} resize-y`}
-          value={form.teaching}
-          onChange={(e) => setForm({ ...form, teaching: e.target.value })}
-          placeholder="Z čeho teď učíte, co vám funguje a co vám chybí…"
-        />
-      </label>
-      <input type="text" name="website" tabIndex={-1} autoComplete="off" value={form.website} onChange={(e) => setForm({ ...form, website: e.target.value })} className="hidden" aria-hidden />
-      <label className="mt-5 flex items-start gap-3 text-[13px] leading-relaxed text-[#001161]/60">
-        <input type="checkbox" required checked={form.gdpr} onChange={(e) => setForm({ ...form, gdpr: e.target.checked })} className="mt-1 h-4 w-4 accent-[#6E3BF0]" />
-        <span>Souhlasím, aby mě Vividbooks kontaktoval kvůli pilotování. Údaje použijeme jen k tomu.</span>
-      </label>
-      {error ? <p className="mt-3 text-[14px] font-bold text-[#c0392b]">{error}</p> : null}
-      <button
-        type="submit"
-        disabled={state === 'sending'}
-        className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#6E3BF0] px-6 py-4 text-[16px] font-bold text-white transition hover:bg-[#5a2fd6] disabled:opacity-60"
-      >
-        {state === 'sending' ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-        Přihlásit školu do pilotu
-      </button>
-    </form>
+    <Suspense fallback={<div className="rounded-[26px] bg-white p-8 text-[#001161]/60">Načítám přihlášku…</div>}>
+      <AtlasForm pilot={{ series: offered, preset: presetSeries ?? null }} />
+    </Suspense>
   );
 }
 
@@ -287,13 +175,12 @@ export function PilotProgramPage() {
       })).filter((s) => s.items.length > 0),
     [all],
   );
-  // Ostatní řady (bez Zeměpisu) do obecné přihlášky; dokud se katalog načítá, nabídneme všechny.
-  const otherTitles = (series.length ? series : SERIES).map((s) => s.title).filter((t) => t !== 'Zeměpis');
-  const [signup, setSignup] = useState<'zemepis' | 'ostatni'>('zemepis');
+  // Řady do přihlášky; dokud se katalog načítá, nabídneme všechny.
+  const signupTitles = (series.length ? series : SERIES).map((s) => s.title);
 
   const steps: { title: string; body: React.ReactNode }[] = [
     { title: 'Přihlásíte školu', body: <T>Vyplníte krátký formulář: kdo jste, které řady vás zajímají a proč.</T> },
-    { title: 'Dostanete přístup zdarma', body: <T>U Zeměpisu hned po přihlášce: online atlas a Zeměpis v aplikaci až do 30. 9. 2027. U ostatních řad vám přístup zřídíme my.</T> },
+    { title: 'Dostanete přístup zdarma', body: <T>Hned po přihlášce: měsíc celé aplikace a k tomu Zeměpis a Dějepis (i s online atlasem) až do 30. 9. 2027.</T> },
     { title: 'Učíte s novou řadou', body: <T>Lekce vám v aplikaci postupně odemykáme, Zeměpis od ledna 2027. Promítnete je v hodině, nebo si je vytisknete. Když si nebudete vědět rady, pomůžeme.</T> },
     { title: 'Řeknete nám, co zlepšit', body: <T>Občas se zeptáme, jak to ve třídě šlo: co fungovalo a co máme zlepšit.</T> },
   ];
@@ -363,7 +250,7 @@ export function PilotProgramPage() {
             <div>
               <h2 className="text-[30px] leading-[1.08] tracking-[-0.02em] md:text-[42px]" style={{ fontFamily: COOPER }}>Co dostanete</h2>
               <ul className="mt-6 grid gap-4 text-[16px] leading-relaxed">
-                <li className="flex gap-3"><Check className="mt-1 h-5 w-5 shrink-0 text-[#03CA90]" /><span><b>Přístup do aplikace zdarma</b> <T>k pilotovaným řadám na</T> <a href={APP_URL} className="underline">nove.vividbooks.com</a>. <T>U Zeměpisu i s online atlasem až do 30. 9. 2027. Školy, které Vividbooks zatím nemají, dostanou k tomu měsíc celé aplikace.</T></span></li>
+                <li className="flex gap-3"><Check className="mt-1 h-5 w-5 shrink-0 text-[#03CA90]" /><span><b>Přístup do aplikace zdarma</b> <T>hned po přihlášce na</T> <a href={APP_URL} className="underline">nove.vividbooks.com</a>. <T>Zeměpis a Dějepis i s online atlasem až do 30. 9. 2027. Školy, které Vividbooks zatím nemají, dostanou k tomu měsíc celé aplikace. K ostatním řadám se vám ozve náš kolega z obchodu.</T></span></li>
                 <li className="flex gap-3"><Check className="mt-1 h-5 w-5 shrink-0 text-[#03CA90]" /><span><b>Lekce dřív než ostatní:</b> <T>v aplikaci je postupně odemykáme, Zeměpis od ledna 2027. Vytisknete si je a vyzkoušíte v hodině. Kdy vyjde tištěný sešit, vidíte u každého titulu výše.</T></span></li>
                 <li className="flex gap-3"><Check className="mt-1 h-5 w-5 shrink-0 text-[#03CA90]" /><span><b>Webináře s autory zdarma:</b> <Link to="/webinar/predstaveni-zemepisu-od-vividbooks" className="underline">24. 2. 2027</Link> <T>Regionální zeměpis (Adam Čermák) a</T> <Link to="/webinar/predstaveni-obecneho-zemepisu" className="underline">14. 4. 2027</Link> <T>Obecný zeměpis (Tomáš Měkota), vždy v 18:00. S čímkoli dalším pomůžeme na</T> <a href="mailto:hello@vividbooks.com" className="underline">hello@vividbooks.com</a>.</span></li>
               </ul>
@@ -396,37 +283,17 @@ export function PilotProgramPage() {
             <div className="text-white">
               <h2 className="text-[32px] leading-[1.05] tracking-[-0.02em] md:text-[46px]" style={{ fontFamily: COOPER }}>Přihlaste svou školu</h2>
               <p className="mt-4 max-w-[440px] text-[17px] leading-relaxed text-white/75">
-                <T>U Zeměpisu vyplníte přihlášku jednou a přístup máte hned. Stačí nechat zaškrtnuté „Chci pilotovat nový Vividbooks Zeměpis“. Pokud už vaše škola Vividbooks má, najdete Atlas a Zeměpis rovnou ve svém účtu.</T>
+                <T>Vyberete řady, které chcete pilotovat, a přístup máte hned: měsíc celé aplikace a Zeměpis s Dějepisem až do 30. 9. 2027. Pokud už vaše škola Vividbooks má, najdete je rovnou ve svém účtu.</T>
               </p>
               <p className="mt-4 max-w-[440px] text-[15px] leading-relaxed text-white/60">
-                <T>U ostatních řad se vám po přihlášce ozveme a přístup zřídíme.</T>
+                <T>Po přihlášce se vám ozve náš kolega z obchodu a domluví s vámi, jak pilot proběhne.</T>
               </p>
               <p className="mt-6 text-[14px] text-white/60">
                 <T>Dotazy:</T> <a href="mailto:hello@vividbooks.com" className="underline">hello@vividbooks.com</a>
               </p>
             </div>
             <div>
-              <div className="mb-4 inline-flex rounded-full bg-white/10 p-1" role="tablist" aria-label="Řada k pilotování">
-                {([['zemepis', 'Zeměpis'], ['ostatni', 'Ostatní řady']] as const).map(([key, text]) => (
-                  <button
-                    key={key}
-                    type="button"
-                    role="tab"
-                    aria-selected={signup === key}
-                    onClick={() => setSignup(key)}
-                    className={`rounded-full px-4 py-2 text-[14px] font-bold transition ${signup === key ? 'bg-white text-[#0F1B6B]' : 'text-white/75 hover:text-white'}`}
-                  >
-                    {text}
-                  </button>
-                ))}
-              </div>
-              {signup === 'zemepis' ? (
-                <Suspense fallback={<div className="rounded-[26px] bg-white p-8 text-[#001161]/60">Načítám přihlášku…</div>}>
-                  <AtlasForm />
-                </Suspense>
-              ) : (
-                <PilotSignupForm seriesTitles={otherTitles} />
-              )}
+              <PilotSignupForm seriesTitles={signupTitles} />
             </div>
           </div>
         </section>

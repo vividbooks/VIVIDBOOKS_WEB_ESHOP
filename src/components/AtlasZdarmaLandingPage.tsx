@@ -48,6 +48,12 @@ const REF_STORAGE_KEY = 'vb_atlas_pozvanka';
 const SERVER = `https://${projectId}.supabase.co/functions/v1/make-server-93a20b6f`;
 const KABINET_TRIAL_FN = `https://${projectId}.supabase.co/functions/v1/kabinet-trial`;
 
+/** Přihláška k pilotování nových řad (/pilotujte-s-nami, T-451): stejný formulář, jiná akce Kabinetu a texty. */
+export type PilotMode = { series: string[]; preset?: string | null };
+const PILOT_NOTE = 'Pilotování nových řad (web /pilotujte-s-nami; měsíc celé aplikace, Zeměpis a Dějepis do 30. 9. 2027)';
+const APP_URL = 'https://nove.vividbooks.com';
+const PILOT_POSITIONS = ['Učitel/ka 2. stupně', 'Učitel/ka 1. stupně', 'Ředitel/ka nebo zástupce', 'Metodik/čka', 'Jiné'];
+
 const POSITIONS = ['Učitel/ka zeměpisu', 'Učitel/ka vlastivědy (1. stupeň)', 'Ředitel/ka nebo zástupce', 'Metodik/čka', 'Jiné'];
 
 const IMG = (name: string) => `/kampane/atlas/${name}.webp`;
@@ -382,7 +388,8 @@ function schoolCodesOutcome(data: TrialResponse, schoolName: string): Outcome | 
   return { kind: 'school_codes', schoolName, teacherCode: data.teacherCode, studentCode: data.studentCode };
 }
 
-function outcomeFromTrial(data: TrialResponse, schoolName = ''): Outcome {
+function outcomeFromTrial(data: TrialResponse, schoolName = '', pilot = false): Outcome {
+  const what = pilot ? 'Zeměpis a Dějepis' : 'Atlas';
   const existing = schoolCodesOutcome(data, schoolName);
   if (existing) return existing;
   if (data.ok && (data.status === 'created' || data.status === 'extended') && data.teacherCode && data.studentCode) {
@@ -392,12 +399,12 @@ function outcomeFromTrial(data: TrialResponse, schoolName = ''): Outcome {
     return { kind: 'manual', message: 'Přístupové kódy vám pošleme e-mailem.' };
   }
   if (data.status === 'review') {
-    return { kind: 'manual', message: 'Žádost teď ověří náš kolega z obchodu a ozve se vám zpravidla do jednoho pracovního dne. Atlas vám pak zpřístupníme.' };
+    return { kind: 'manual', message: `Žádost teď ověří náš kolega z obchodu a ozve se vám zpravidla do jednoho pracovního dne. ${what} vám pak zpřístupníme.` };
   }
   if (data.code === 'HAS_ACTIVE_SUBSCRIPTION' || data.code === 'HAS_ACTIVE_TRIAL') {
-    return { kind: 'manual', message: 'Vaše škola už Vividbooks má. Přihlaste se svým účtem a Atlas najdete hned. Kdyby něco nešlo, ozveme se.' };
+    return { kind: 'manual', message: `Vaše škola už Vividbooks má. Přihlaste se svým účtem a ${what} najdete hned. Kdyby něco nešlo, ozveme se.` };
   }
-  return { kind: 'manual', message: 'Vaše škola u nás nedávno zkoušela přístup. Ozveme se vám do dvou pracovních dnů a Atlas vám zpřístupníme.' };
+  return { kind: 'manual', message: `Vaše škola u nás nedávno zkoušela přístup. Ozveme se vám do dvou pracovních dnů a ${what} vám zpřístupníme.` };
 }
 
 function BackLink({ onClick }: { onClick: () => void }) {
@@ -472,6 +479,55 @@ function PilotCheckbox({ checked, onChange }: { checked: boolean; onChange: (v: 
   );
 }
 
+function PilotFields({
+  series,
+  picked,
+  onToggle,
+  why,
+  onWhy,
+  teaching,
+  onTeaching,
+}: {
+  series: string[];
+  picked: string[];
+  onToggle: (title: string) => void;
+  why: string;
+  onWhy: (v: string) => void;
+  teaching: string;
+  onTeaching: (v: string) => void;
+}) {
+  const chip = (on: boolean) =>
+    `cursor-pointer select-none rounded-full border px-3.5 py-2 text-[14px] font-bold transition ${on ? 'border-[#6E3BF0] bg-[#6E3BF0] text-white' : 'border-[#001161]/15 bg-white text-[#001161]/75 hover:border-[#6E3BF0]/50'}`;
+  return (
+    <div className="mt-1 grid gap-3 rounded-[14px] bg-[#EEF3FB] p-4" style={{ fontFamily: FF }}>
+      <fieldset>
+        <legend className="mb-2 text-[14px] font-bold text-[#001161]">Které řady chcete pilotovat? *</legend>
+        <div className="flex flex-wrap gap-2">
+          {series.map((title) => (
+            <button type="button" key={title} aria-pressed={picked.includes(title)} className={chip(picked.includes(title))} onClick={() => onToggle(title)}>
+              {title}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+      <textarea
+        rows={3}
+        className={`${INPUT} resize-y`}
+        value={why}
+        onChange={(e) => onWhy(e.target.value)}
+        placeholder="Proč chcete nové řady pilotovat? Co od toho čekáte… *"
+      />
+      <textarea
+        rows={2}
+        className={`${INPUT} resize-y`}
+        value={teaching}
+        onChange={(e) => onTeaching(e.target.value)}
+        placeholder="Z čeho teď učíte, co vám funguje a co chybí (nepovinné)"
+      />
+    </div>
+  );
+}
+
 function Consent({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
   return (
     <label className="mt-1 flex cursor-pointer items-start gap-3" style={{ fontFamily: FF }}>
@@ -537,8 +593,13 @@ function ShareLink({ email, name }: { email: string; name: string }) {
   );
 }
 
-export function AtlasForm() {
+export function AtlasForm({ pilot }: { pilot?: PilotMode } = {}) {
+  const isPilot = Boolean(pilot);
   const referral = useReferralCode();
+  const [rady, setRady] = useState<string[]>(pilot?.preset ? [pilot.preset] : []);
+  const [why, setWhy] = useState('');
+  const [teaching, setTeaching] = useState('');
+  const toggleRada = (title: string) => setRady((r) => (r.includes(title) ? r.filter((x) => x !== title) : [...r, title]));
   const [path, setPath] = useState<null | 'yes' | 'no'>(null);
   const [form, setForm] = useState({ name: '', email: '', phone: '', position: '' });
   const [schoolName, setSchoolName] = useState('');
@@ -565,10 +626,11 @@ export function AtlasForm() {
 
   const note = () =>
     [
-      ATLAS_NOTE,
+      isPilot ? PILOT_NOTE : ATLAS_NOTE,
+      isPilot && rady.length ? `řady: ${rady.join(', ')}` : '',
       form.position ? `pozice: ${form.position}` : '',
       `stupně: ${stages.join(' a ')}`,
-      wantsPilot ? 'chce pilotovat Zeměpis' : 'pilotování zatím ne',
+      isPilot ? '' : wantsPilot ? 'chce pilotovat Zeměpis' : 'pilotování zatím ne',
       colleagues.length ? `pozval kolegy: ${colleagues.length}` : '',
       referral ? `přišel na pozvánku ${referral}` : '',
     ]
@@ -576,10 +638,19 @@ export function AtlasForm() {
       .join(' · ');
 
   const requestTrial = async (body: Record<string, unknown>): Promise<TrialResponse> => {
-    const res = await fetch(`${KABINET_TRIAL_FN}/request-atlas`, {
+    const res = await fetch(`${KABINET_TRIAL_FN}/${isPilot ? 'request-pilot' : 'request-atlas'}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${publicAnonKey}` },
-      body: JSON.stringify({ ...visitSourceFields(), ...body, subjects: stages.map((n) => `Other-${n}`), schoolStages: stages, newsletter: false, country: 'cz', note: note() }),
+      body: JSON.stringify({
+        ...visitSourceFields(),
+        ...body,
+        subjects: stages.map((n) => `Other-${n}`),
+        schoolStages: stages,
+        newsletter: false,
+        country: 'cz',
+        note: note(),
+        ...(isPilot ? { pilot: { series: rady, why: why.trim(), teaching: teaching.trim(), source: window.location.pathname } } : {}),
+      }),
     });
     const data = (await res.json().catch(() => null)) as TrialResponse | null;
     if (!data) throw new Error(`Server neodpověděl (HTTP ${res.status}).`);
@@ -604,6 +675,8 @@ export function AtlasForm() {
   const validCommon = (): boolean => {
     if (!form.name.trim()) return setError('Vyplňte prosím jméno a příjmení.'), false;
     if (stages.length === 0) return setError('Vyberte prosím, na kterém stupni učíte.'), false;
+    if (isPilot && rady.length === 0) return setError('Vyberte prosím aspoň jednu řadu, kterou chcete pilotovat.'), false;
+    if (isPilot && !why.trim()) return setError('Napište nám prosím, proč chcete nové řady pilotovat.'), false;
     if (!gdpr) return setError('Potřebujeme váš souhlas se zpracováním osobních údajů.'), false;
     return true;
   };
@@ -658,7 +731,7 @@ export function AtlasForm() {
         ico,
       });
       await inviteColleagues();
-      setOutcome(outcomeFromTrial(data, schoolName.trim()));
+      setOutcome(outcomeFromTrial(data, schoolName.trim(), isPilot));
     } catch (err) {
       failed(err);
     } finally {
@@ -667,7 +740,7 @@ export function AtlasForm() {
   };
 
   const card = 'rounded-[26px] bg-white p-5 shadow-sm ring-1 ring-[#001161]/8 md:p-8';
-  const inviteFields = (
+  const inviteFields = isPilot ? null : (
     <div className="mt-1 grid gap-3 border-t border-[#001161]/8 pt-4">
       <ColleaguesField label="Pošlete Atlas kolegům zeměpisářům" optional emails={colleagues} onChange={setColleagues} hint="Nejvýš 15 adres. Dostanou odkaz na Atlas vaším jménem." />
       {colleagues.length ? <MessageField value={message} onChange={setMessage} /> : null}
@@ -680,13 +753,17 @@ export function AtlasForm() {
       <div className="rounded-[24px] border border-green-200 bg-[#F0FDF4] p-7 text-center md:p-9">
         <CheckCircle2 className="mx-auto mb-3 h-12 w-12 text-green-500" />
         <h3 className="text-[26px] font-bold text-[#001161]" style={{ fontFamily: FF }}>
-          Atlas je váš
+          {isPilot ? 'Jste v pilotu' : 'Atlas je váš'}
         </h3>
         {outcome.kind === 'codes' || outcome.kind === 'school_codes' ? (
           <>
             <p className="mx-auto mt-2 max-w-[440px] text-[15px] leading-relaxed text-[#001161]/70" style={{ fontFamily: FF }}>
-              {outcome.kind === 'codes' ? (
+              {outcome.kind === 'codes' && isPilot ? (
+                <T>Založte si účet s kódem pro učitele. Celou aplikaci Vividbooks máte na měsíc, Zeměpis a Dějepis (i s Atlasem) až do září 2027. Kódy jsme poslali i e-mailem. K pilotování vás zapíšeme a ozveme se.</T>
+              ) : outcome.kind === 'codes' ? (
                 <T>Založte si účet s kódem pro učitele. Celou aplikaci Vividbooks máte na měsíc, Atlas a Zeměpis až do září 2027. Kódy jsme poslali i e-mailem.</T>
+              ) : isPilot ? (
+                <T>{`${outcome.schoolName || 'Vaše škola'} už Vividbooks má a Zeměpis a Dějepis (i s Atlasem) jsme jí odemkli až do září 2027. Máte-li u nás účet, najdete je hned po přihlášení. Pokud ne, založte si ho s kódem pro učitele. K pilotování vás zapíšeme a ozveme se.`}</T>
               ) : (
                 <T>{`${outcome.schoolName || 'Vaše škola'} už Vividbooks má a Atlas se Zeměpisem jsme jí odemkli až do září 2027. Máte-li u nás účet, najdete Atlas hned po přihlášení. Pokud ne, založte si ho s kódem pro učitele.${wantsPilot ? ' K pilotování Zeměpisu vás zapíšeme a ozveme se.' : ''}`}</T>
               )}
@@ -707,7 +784,11 @@ export function AtlasForm() {
           </>
         ) : outcome.kind === 'has_school' ? (
           <p className="mx-auto mt-2 max-w-[440px] text-[15px] leading-relaxed text-[#001161]/70" style={{ fontFamily: FF }}>
-            <T>{`${outcome.schoolName} už Vividbooks má, takže Atlas najdete hned po přihlášení svým účtem.${wantsPilot ? ' K pilotování Zeměpisu vás zapíšeme a ozveme se.' : ''}`}</T>
+            <T>
+              {isPilot
+                ? `${outcome.schoolName} už Vividbooks má, takže Zeměpis a Dějepis najdete hned po přihlášení svým účtem. K pilotování vás zapíšeme a ozveme se.`
+                : `${outcome.schoolName} už Vividbooks má, takže Atlas najdete hned po přihlášení svým účtem.${wantsPilot ? ' K pilotování Zeměpisu vás zapíšeme a ozveme se.' : ''}`}
+            </T>
           </p>
         ) : (
           <p className="mx-auto mt-2 max-w-[440px] text-[15px] leading-relaxed text-[#001161]/70" style={{ fontFamily: FF }}>
@@ -715,11 +796,11 @@ export function AtlasForm() {
           </p>
         )}
         <a
-          href={ATLAS_APP_URL}
+          href={isPilot ? APP_URL : ATLAS_APP_URL}
           className="mt-6 inline-flex items-center justify-center gap-2 rounded-xl bg-[#0F1B6B] px-6 py-3 text-[15px] font-bold text-white transition hover:bg-[#1a2a8a]"
           style={{ fontFamily: FF }}
         >
-          Otevřít Atlas <ArrowRight className="h-4 w-4" />
+          {isPilot ? 'Otevřít aplikaci' : 'Otevřít Atlas'} <ArrowRight className="h-4 w-4" />
         </a>
         {anySent ? (
           <p className="mx-auto mt-5 max-w-[440px] text-[14px] text-[#001161]/70" style={{ fontFamily: FF }}>
@@ -732,15 +813,27 @@ export function AtlasForm() {
             <T>{`Pozvánky kolegům: ${inviteError}`}</T>
           </p>
         ) : null}
-        <ShareLink email={form.email.trim()} name={form.name.trim()} />
+        {isPilot ? null : <ShareLink email={form.email.trim()} name={form.name.trim()} />}
       </div>
     );
   }
 
   if (!path) {
     const options: { key: 'yes' | 'no'; title: string; text: string; icon: string; tone: string }[] = [
-      { key: 'no', title: 'Ne, zatím nemáme', text: 'Krátká přihláška. Měsíc celé aplikace, Atlas a Zeměpis do září 2027.', icon: '+', tone: 'bg-[#f3eeff] text-[#7C3AED]' },
-      { key: 'yes', title: 'Ano, naše škola Vividbooks má', text: 'Atlas máte ve svém účtu. Stačí ověřit e-mail a můžete pozvat kolegy.', icon: '✓', tone: 'bg-[#ecfdf5] text-[#059669]' },
+      {
+        key: 'no',
+        title: 'Ne, zatím nemáme',
+        text: isPilot ? 'Krátká přihláška. Měsíc celé aplikace, Zeměpis a Dějepis do září 2027.' : 'Krátká přihláška. Měsíc celé aplikace, Atlas a Zeměpis do září 2027.',
+        icon: '+',
+        tone: 'bg-[#f3eeff] text-[#7C3AED]',
+      },
+      {
+        key: 'yes',
+        title: 'Ano, naše škola Vividbooks má',
+        text: isPilot ? 'Stačí ověřit e-mail. Zeměpis a Dějepis škole přidáme do září 2027.' : 'Atlas máte ve svém účtu. Stačí ověřit e-mail a můžete pozvat kolegy.',
+        icon: '✓',
+        tone: 'bg-[#ecfdf5] text-[#059669]',
+      },
     ];
     return (
       <div className={card}>
@@ -810,16 +903,24 @@ export function AtlasForm() {
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#059669] text-[14px] font-bold text-white">ZŠ</span>
             <span className="text-[14px] leading-snug text-[#001161]/80">
               <strong className="block text-[16px] text-[#001161]">{lookup.schoolName}</strong>
-              <T>Atlas najdete ve svém účtu Vividbooks hned po přihlášení.</T>
+              <T>{isPilot ? 'Zeměpis a Dějepis najdete ve svém účtu Vividbooks hned po přihlášení.' : 'Atlas najdete ve svém účtu Vividbooks hned po přihlášení.'}</T>
             </span>
           </div>
           <input className={INPUT} placeholder="Jméno a příjmení *" value={form.name} onChange={set('name')} autoComplete="name" />
           <StagePicker stages={stages} onToggle={toggleStage} />
+          {isPilot ? (
+            <PilotFields series={pilot!.series} picked={rady} onToggle={toggleRada} why={why} onWhy={setWhy} teaching={teaching} onTeaching={setTeaching} />
+          ) : (
+            {isPilot ? (
+          <PilotFields series={pilot!.series} picked={rady} onToggle={toggleRada} why={why} onWhy={setWhy} teaching={teaching} onTeaching={setTeaching} />
+        ) : (
           <PilotCheckbox checked={wantsPilot} onChange={setWantsPilot} />
+        )}
+          )}
           {inviteFields}
           <Consent checked={gdpr} onChange={setGdpr} />
           <ErrorBox error={error} />
-          <SubmitButton submitting={submitting}>{colleagues.length ? `Odeslat a pozvat kolegy (${colleagues.length})` : 'Odeslat'}</SubmitButton>
+          <SubmitButton submitting={submitting}>{isPilot ? 'Přihlásit se do pilotu' : colleagues.length ? `Odeslat a pozvat kolegy (${colleagues.length})` : 'Odeslat'}</SubmitButton>
         </div>
       </form>
     );
@@ -846,7 +947,7 @@ export function AtlasForm() {
           <option value="" disabled>
             Co učíte? *
           </option>
-          {POSITIONS.map((p) => (
+          {(isPilot ? PILOT_POSITIONS : POSITIONS).map((p) => (
             <option key={p} value={p}>
               {p}
             </option>
@@ -857,9 +958,13 @@ export function AtlasForm() {
         {inviteFields}
         <Consent checked={gdpr} onChange={setGdpr} />
         <ErrorBox error={error} />
-        <SubmitButton submitting={submitting}>{colleagues.length ? `Chci Atlas a pozvat kolegy (${colleagues.length})` : 'Chci Atlas zdarma'}</SubmitButton>
+        <SubmitButton submitting={submitting}>{isPilot ? 'Přihlásit školu do pilotu' : colleagues.length ? `Chci Atlas a pozvat kolegy (${colleagues.length})` : 'Chci Atlas zdarma'}</SubmitButton>
         <p className="text-center text-[12px] text-[#001161]/45" style={{ fontFamily: FF }}>
-          <T>Žádné platby ani automatické prodloužení. Po měsíci vám zůstane Atlas a Zeměpis až do září 2027, zbytek aplikace se sám vypne.</T>
+          <T>
+            {isPilot
+              ? 'Žádné platby ani automatické prodloužení. Po měsíci vám zůstane Zeměpis a Dějepis až do září 2027, zbytek aplikace se sám vypne.'
+              : 'Žádné platby ani automatické prodloužení. Po měsíci vám zůstane Atlas a Zeměpis až do září 2027, zbytek aplikace se sám vypne.'}
+          </T>
         </p>
       </div>
     </form>
