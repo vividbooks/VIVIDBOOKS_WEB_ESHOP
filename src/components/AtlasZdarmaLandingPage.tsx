@@ -415,7 +415,7 @@ function BackLink({ onClick }: { onClick: () => void }) {
   );
 }
 
-function StagePicker({ stages, onToggle }: { stages: number[]; onToggle: (n: number) => void }) {
+function StagePicker({ stages, onToggle, plain = false }: { stages: number[]; onToggle: (n: number) => void; plain?: boolean }) {
   return (
     <fieldset className="mt-1">
       <legend className="mb-2 text-[14px] font-bold text-[#001161]" style={{ fontFamily: FF }}>
@@ -423,8 +423,8 @@ function StagePicker({ stages, onToggle }: { stages: number[]; onToggle: (n: num
       </legend>
       <div className="flex flex-wrap gap-2">
         {[
-          [2, '2. stupni (zeměpis)'],
-          [1, '1. stupni (vlastivěda)'],
+          [2, plain ? '2. stupni' : '2. stupni (zeměpis)'],
+          [1, plain ? '1. stupni' : '1. stupni (vlastivěda)'],
         ].map(([n, label]) => {
           const on = stages.includes(n as number);
           return (
@@ -528,7 +528,7 @@ function PilotFields({
   );
 }
 
-function Consent({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
+function Consent({ checked, onChange, pilot = false }: { checked: boolean; onChange: (v: boolean) => void; pilot?: boolean }) {
   return (
     <label className="mt-1 flex cursor-pointer items-start gap-3" style={{ fontFamily: FF }}>
       <input type="checkbox" className="mt-1 h-4 w-4 accent-[#7C3AED]" checked={checked} onChange={(e) => onChange(e.target.checked)} />
@@ -537,7 +537,7 @@ function Consent({ checked, onChange }: { checked: boolean; onChange: (v: boolea
         <a href="/kontakt" target="_blank" rel="noreferrer" className="underline">
           zpracováním osobních údajů
         </a>{' '}
-        pro účely přístupu k Atlasu a pilotování. *
+        {pilot ? 'pro účely přístupu do aplikace a pilotování. *' : 'pro účely přístupu k Atlasu a pilotování. *'}
       </span>
     </label>
   );
@@ -907,18 +907,14 @@ export function AtlasForm({ pilot }: { pilot?: PilotMode } = {}) {
             </span>
           </div>
           <input className={INPUT} placeholder="Jméno a příjmení *" value={form.name} onChange={set('name')} autoComplete="name" />
-          <StagePicker stages={stages} onToggle={toggleStage} />
+          <StagePicker stages={stages} onToggle={toggleStage} plain={isPilot} />
           {isPilot ? (
             <PilotFields series={pilot!.series} picked={rady} onToggle={toggleRada} why={why} onWhy={setWhy} teaching={teaching} onTeaching={setTeaching} />
           ) : (
-            {isPilot ? (
-          <PilotFields series={pilot!.series} picked={rady} onToggle={toggleRada} why={why} onWhy={setWhy} teaching={teaching} onTeaching={setTeaching} />
-        ) : (
-          <PilotCheckbox checked={wantsPilot} onChange={setWantsPilot} />
-        )}
+            <PilotCheckbox checked={wantsPilot} onChange={setWantsPilot} />
           )}
           {inviteFields}
-          <Consent checked={gdpr} onChange={setGdpr} />
+          <Consent checked={gdpr} onChange={setGdpr} pilot={isPilot} />
           <ErrorBox error={error} />
           <SubmitButton submitting={submitting}>{isPilot ? 'Přihlásit se do pilotu' : colleagues.length ? `Odeslat a pozvat kolegy (${colleagues.length})` : 'Odeslat'}</SubmitButton>
         </div>
@@ -953,10 +949,14 @@ export function AtlasForm({ pilot }: { pilot?: PilotMode } = {}) {
             </option>
           ))}
         </select>
-        <StagePicker stages={stages} onToggle={toggleStage} />
-        <PilotCheckbox checked={wantsPilot} onChange={setWantsPilot} />
+        <StagePicker stages={stages} onToggle={toggleStage} plain={isPilot} />
+        {isPilot ? (
+          <PilotFields series={pilot!.series} picked={rady} onToggle={toggleRada} why={why} onWhy={setWhy} teaching={teaching} onTeaching={setTeaching} />
+        ) : (
+          <PilotCheckbox checked={wantsPilot} onChange={setWantsPilot} />
+        )}
         {inviteFields}
-        <Consent checked={gdpr} onChange={setGdpr} />
+        <Consent checked={gdpr} onChange={setGdpr} pilot={isPilot} />
         <ErrorBox error={error} />
         <SubmitButton submitting={submitting}>{isPilot ? 'Přihlásit školu do pilotu' : colleagues.length ? `Chci Atlas a pozvat kolegy (${colleagues.length})` : 'Chci Atlas zdarma'}</SubmitButton>
         <p className="text-center text-[12px] text-[#001161]/45" style={{ fontFamily: FF }}>
