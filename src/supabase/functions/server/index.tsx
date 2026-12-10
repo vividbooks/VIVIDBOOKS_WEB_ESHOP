@@ -68,7 +68,8 @@ import { runMailchimpEngagementRatingsSync } from './mailchimpEngagementSync.ts'
 import { encodeBase64 } from 'jsr:@std/encoding/base64';
 import { upsertSiteIncident } from '../../../../supabase/functions/_shared/site-incidents.ts';
 import { isProtectedContentWrite } from './contentWriteGuard.ts';
-import { requireAdminJwt, requireAdminOrAsistent, requireStaffJwt } from '../../../../supabase/functions/_shared/admin-auth.ts';
+import { needsAdminApiAuth, tokenMatchesAnySecret } from './adminApiGuard.ts';
+import { hasValidAsistentToken, requireAdminJwt, requireAdminOrAsistent, requireStaffJwt } from '../../../../supabase/functions/_shared/admin-auth.ts';
 import { resolveAllowedOrigin } from '../../../../supabase/functions/_shared/cors.ts';
 import { EMAIL_FORCE_LIGHT_HEAD } from '../../../../supabase/functions/_shared/email-force-light.ts';
 import { matchDvppVideoForWebinar } from '../../../../supabase/functions/_shared/dvpp-video-match.ts';
@@ -1422,34 +1423,36 @@ app.options('*', cors(corsOptions));
 app.use('/*', logger(console.log));
 
 /**
- * Admin mailing brána — když klient pošle user JWT (`X-User-Access-Token`), ověříme allowlist.
- * Legacy produkční build EmailBuilderu posílá jen anon Bearer — ten zatím pouštíme dál
- * (jinak mailing padá na 401, dokud není nasazený frontend s fetchWithAdminAuth).
- * Gateway má `verify_jwt = false`.
+ * Brána všech `/admin/*` cest (viz adminApiGuard.ts). Dřív stačil veřejný anon klíč: mailingová
+ * brána pouštěla požadavky bez user JWT a většina admin cest neměla kontrolu vůbec (hlášení zvenku
+ * 9. 12. 2026 — seznam kontaktů, registrace, koncepty e-mailů, rozesílky).
+ * Pustí: přihlášeného admina (X-User-Access-Token), bota asistenta (X-Asistent-Token),
+ * Ecomail token, nebo server → server s service role klíčem / cron secretem v Authorization.
+ * GET/HEAD kolekcí obsahu (blog, novinky, webináře…) zůstává veřejný — čte je web.
+ * Nouzově jde vypnout secretem ADMIN_API_AUTH=log (jen varování v logu, nic neodmítá).
  */
-function isMailingAdminPath(pathname: string): boolean {
-  // Path může (deploy) i nemusí (interní mount) začínat prefixem funkce.
-  const p = pathname.replace(/^\/make-server-93a20b6f/, '');
-  return (
-    p.startsWith('/admin/mailing/') ||
-    p.startsWith('/admin/mailchimp/') ||
-    p.startsWith('/admin/email-drafts') ||
-    p.startsWith('/admin/marketing/contacts') ||
-    p.startsWith('/admin/dvpp/') ||
-    p === '/admin/migrate-mailchimp-contacts' ||
-    p === '/admin/mailchimp-tag-suggest'
-  );
-}
-
 app.use('/*', async (c, next) => {
-  if (c.req.method !== 'OPTIONS' && isMailingAdminPath(new URL(c.req.url).pathname)) {
-    const { getUserAccessTokenFromRequest } = await import('../../../../supabase/functions/_shared/admin-auth.ts');
-    const userJwt = getUserAccessTokenFromRequest(c.req.raw);
-    if (userJwt) {
-      const gate = await requireAdminJwt(c.req.raw);
-      if (gate instanceof Response) return gate;
-    } else {
-      console.warn('[mailing-auth] legacy client without user JWT — allowing (deploy frontend with X-User-Access-Token)');
+  const pathname = new URL(c.req.url).pathname;
+  if (needsAdminApiAuth(c.req.method, pathname)) {
+    const req = c.req.raw;
+    const bearer = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '').trim();
+    const serverOk =
+      hasValidAsistentToken(req) ||
+      tokenMatchesAnySecret(req.headers.get('X-Ecomail-Admin-Token') || '', [Deno.env.get('ECOMAIL_ADMIN_TOKEN')]) ||
+      tokenMatchesAnySecret(bearer, [
+        Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'),
+        Deno.env.get('MAILING_CRON_SECRET'),
+        Deno.env.get('WEBINAR_REMINDER_CRON_SECRET'),
+      ]);
+    if (!serverOk) {
+      const gate = await requireAdminJwt(req);
+      if (gate instanceof Response) {
+        if (Deno.env.get('ADMIN_API_AUTH')?.trim().toLowerCase() !== 'log') {
+          console.warn(`[admin-api-auth] blocked ${c.req.method} ${pathname} (status ${gate.status})`);
+          return gate;
+        }
+        console.warn(`[admin-api-auth] WOULD BLOCK ${c.req.method} ${pathname} (status ${gate.status}) — mode=log`);
+      }
     }
   }
   await next();

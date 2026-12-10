@@ -22,6 +22,7 @@ import {
 } from '../src/supabase/functions/server/dvpp/milestones.ts';
 import { parseChapters, formatTime, currentChapterIndex, pickNewVideos, digestSubject, dedupeVideosByName } from '../src/supabase/functions/server/dvpp/content.ts';
 import { isProtectedContentWrite } from '../src/supabase/functions/server/contentWriteGuard.ts';
+import { needsAdminApiAuth, tokenMatchesAnySecret } from '../src/supabase/functions/server/adminApiGuard.ts';
 import { computeOrderTrackingToken, verifyOrderTrackingToken } from '../supabase/functions/_shared/order-tracking-token.ts';
 import { matchDvppVideoForWebinar } from '../supabase/functions/_shared/dvpp-video-match.ts';
 import { BASE_COMPANY_MAX_LENGTH, trimCompanyNameForBase } from '../supabase/functions/_shared/base-company-name.ts';
@@ -276,6 +277,54 @@ registerTest('isProtectedContentWrite guards content writes and leaves reads ope
     ['POST', '/make-server-93a20b6f/admin/sync-product-prices'],
   ];
   for (const [m, p] of open) assert.equal(isProtectedContentWrite(m, p), false, `${m} ${p}`);
+});
+
+registerTest('needsAdminApiAuth: celé /admin/* chráněné, veřejné čtení obsahu ne', () => {
+  const guarded: [string, string][] = [
+    ['GET', '/make-server-93a20b6f/admin/marketing/contacts'],
+    ['GET', '/functions/v1/make-server-93a20b6f/admin/marketing/contacts'],
+    ['GET', '/make-server-93a20b6f/admin/registrace'],
+    ['GET', '/make-server-93a20b6f/admin/registrace/'],
+    ['GET', '/make-server-93a20b6f//admin/registrace'],
+    ['GET', '/make-server-93a20b6f/ADMIN/registrace'],
+    ['GET', '/make-server-93a20b6f/admin%2Fregistrace'],
+    ['GET', '/make-server-93a20b6f/admin/email-drafts'],
+    ['GET', '/make-server-93a20b6f/admin/email-drafts/abc'],
+    ['POST', '/make-server-93a20b6f/admin/mailing/campaigns/1/send'],
+    ['POST', '/make-server-93a20b6f/admin/mailing/subscribers/import'],
+    ['GET', '/make-server-93a20b6f/admin/mailing/tags'],
+    ['GET', '/make-server-93a20b6f/admin/schools'],
+    ['GET', '/make-server-93a20b6f/admin/calendar/events'],
+    ['GET', '/make-server-93a20b6f/admin/rag-status'],
+    ['GET', '/make-server-93a20b6f/admin/webinar-survey/x'],
+    ['GET', '/make-server-93a20b6f/admin/blogx'],
+    ['POST', '/make-server-93a20b6f/admin/blog'],
+    ['DELETE', '/make-server-93a20b6f/admin/webinare/x'],
+    ['GET', '/admin/marketing-chats'],
+  ];
+  for (const [m, p] of guarded) assert.equal(needsAdminApiAuth(m, p), true, `${m} ${p}`);
+  const open: [string, string][] = [
+    ['OPTIONS', '/make-server-93a20b6f/admin/marketing/contacts'],
+    ['GET', '/make-server-93a20b6f/admin/blog'],
+    ['GET', '/make-server-93a20b6f/admin/novinky'],
+    ['GET', '/functions/v1/make-server-93a20b6f/admin/webinare/'],
+    ['HEAD', '/make-server-93a20b6f/admin/hero-slidy'],
+    ['GET', '/make-server-93a20b6f/admin/product-bundles'],
+    ['GET', '/make-server-93a20b6f/products'],
+    ['POST', '/make-server-93a20b6f/webinar-registrace'],
+    ['GET', '/make-server-93a20b6f/administrace'],
+  ];
+  for (const [m, p] of open) assert.equal(needsAdminApiAuth(m, p), false, `${m} ${p}`);
+});
+
+registerTest('tokenMatchesAnySecret ignoruje prázdná a krátká tajemství', () => {
+  const sec = 'x'.repeat(40);
+  assert.equal(tokenMatchesAnySecret(sec, [undefined, sec]), true);
+  assert.equal(tokenMatchesAnySecret(` ${sec} `, [sec]), true);
+  assert.equal(tokenMatchesAnySecret('', ['']), false);
+  assert.equal(tokenMatchesAnySecret('', [undefined]), false);
+  assert.equal(tokenMatchesAnySecret('short', ['short']), false);
+  assert.equal(tokenMatchesAnySecret(sec + 'y', [sec]), false);
 });
 
 registerTest('verifyOrderTrackingToken accepts valid token and rejects invalid token', async () => {
