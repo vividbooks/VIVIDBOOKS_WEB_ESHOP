@@ -365,10 +365,26 @@ function SchoolField({ schoolName, ico, onChange }: { schoolName: string; ico: s
   );
 }
 
-type Outcome = { kind: 'codes'; teacherCode: string; studentCode: string } | { kind: 'manual'; message: string } | { kind: 'has_school'; schoolName: string };
+type Outcome =
+  | { kind: 'codes'; teacherCode: string; studentCode: string }
+  /** Škola Vividbooks už má (předplatné, běžící trial, nedávný trial): Kabinet trial odmítne, ale pilot Zeměpisu jí přidá a vrátí kódy školy. */
+  | { kind: 'school_codes'; schoolName: string; teacherCode: string; studentCode: string }
+  | { kind: 'manual'; message: string }
+  | { kind: 'has_school'; schoolName: string };
 type TrialResponse = { ok?: boolean; status?: string; code?: string; message?: string; teacherCode?: string; studentCode?: string };
 
-function outcomeFromTrial(data: TrialResponse): Outcome {
+/** Odmítnutí, u kterých Kabinet škole přidá pilot Zeměpisu (CAMPAIGN_PILOT_REJECTS v api/routes/registr.ts). */
+const PILOT_REJECTS = new Set(['HAS_ACTIVE_SUBSCRIPTION', 'HAS_ACTIVE_TRIAL', 'TRIAL_COOLDOWN']);
+
+function schoolCodesOutcome(data: TrialResponse, schoolName: string): Outcome | null {
+  if (data.status !== 'rejected' || !PILOT_REJECTS.has(String(data.code ?? ''))) return null;
+  if (!data.teacherCode || !data.studentCode) return null;
+  return { kind: 'school_codes', schoolName, teacherCode: data.teacherCode, studentCode: data.studentCode };
+}
+
+function outcomeFromTrial(data: TrialResponse, schoolName = ''): Outcome {
+  const existing = schoolCodesOutcome(data, schoolName);
+  if (existing) return existing;
   if (data.ok && (data.status === 'created' || data.status === 'extended') && data.teacherCode && data.studentCode) {
     return { kind: 'codes', teacherCode: data.teacherCode, studentCode: data.studentCode };
   }
@@ -613,9 +629,9 @@ export function AtlasForm() {
     setSubmitting(true);
     setError('');
     try {
-      await requestTrial({ fullName: form.name.trim(), email: form.email.trim(), schoolName: lookup?.schoolName || '' });
+      const data = await requestTrial({ fullName: form.name.trim(), email: form.email.trim(), schoolName: lookup?.schoolName || '' });
       await inviteColleagues();
-      setOutcome({ kind: 'has_school', schoolName: lookup?.schoolName || 'Vaše škola' });
+      setOutcome(schoolCodesOutcome(data, lookup?.schoolName || '') ?? { kind: 'has_school', schoolName: lookup?.schoolName || 'Vaše škola' });
     } catch (err) {
       failed(err);
     } finally {
@@ -642,7 +658,7 @@ export function AtlasForm() {
         ico,
       });
       await inviteColleagues();
-      setOutcome(outcomeFromTrial(data));
+      setOutcome(outcomeFromTrial(data, schoolName.trim()));
     } catch (err) {
       failed(err);
     } finally {
@@ -666,10 +682,14 @@ export function AtlasForm() {
         <h3 className="text-[26px] font-bold text-[#001161]" style={{ fontFamily: FF }}>
           Atlas je váš
         </h3>
-        {outcome.kind === 'codes' ? (
+        {outcome.kind === 'codes' || outcome.kind === 'school_codes' ? (
           <>
             <p className="mx-auto mt-2 max-w-[440px] text-[15px] leading-relaxed text-[#001161]/70" style={{ fontFamily: FF }}>
-              <T>Založte si účet s kódem pro učitele. Celou aplikaci Vividbooks máte na měsíc, Atlas a Zeměpis až do září 2027. Kódy jsme poslali i e-mailem.</T>
+              {outcome.kind === 'codes' ? (
+                <T>Založte si účet s kódem pro učitele. Celou aplikaci Vividbooks máte na měsíc, Atlas a Zeměpis až do září 2027. Kódy jsme poslali i e-mailem.</T>
+              ) : (
+                <T>{`${outcome.schoolName || 'Vaše škola'} už Vividbooks má a Atlas se Zeměpisem jsme jí odemkli až do září 2027. Máte-li u nás účet, najdete Atlas hned po přihlášení. Pokud ne, založte si ho s kódem pro učitele.${wantsPilot ? ' K pilotování Zeměpisu vás zapíšeme a ozveme se.' : ''}`}</T>
+              )}
             </p>
             <div className="mx-auto mt-6 grid max-w-md grid-cols-1 gap-3 text-left sm:grid-cols-2">
               {[
