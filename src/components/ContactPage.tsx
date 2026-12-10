@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect, lazy, Suspense } from 'react';
 import { SEOHead } from './SEOHead';
 import { ImageWithFallback } from './figma/ImageWithFallback';
-import { Send, Mail, Sparkles } from 'lucide-react';
+import { Send, Mail, Sparkles, MessageCircle } from 'lucide-react';
 import imgVitekSkop from '../assets/team/vitek-skop.png';
 import imgFrantisekCab from '../assets/team/frantisek-cab.png';
 import { CONTACT_REPRESENTATIVES } from '../data/contactRepresentatives';
@@ -299,6 +299,21 @@ function chatSid(): string {
   }
 }
 
+/** Neutrální ikona týmu (bez fotky konkrétního člověka). */
+function TeamIcon({ size = 'md' }: { size?: 'md' | 'lg' }) {
+  const box = size === 'lg' ? 'w-10 h-10' : 'w-8 h-8';
+  const icon = size === 'lg' ? 'w-5 h-5' : 'w-4 h-4';
+  return (
+    <div
+      className={`${box} rounded-full border-2 border-white flex-shrink-0 bg-[#001161] flex items-center justify-center`}
+      style={{ boxShadow: '0 2px 8px rgba(0,17,97,0.15)' }}
+      aria-hidden
+    >
+      <MessageCircle className={`${icon} text-white`} />
+    </div>
+  );
+}
+
 function Avatar({ msg }: { msg: ChatMessage }) {
   const member = TEAM_AVATARS.find(m => msg.kdo === 'tym' && msg.jmeno?.toLowerCase().startsWith(m.name.toLowerCase().slice(0, 4)));
   const ring = { boxShadow: '0 2px 8px rgba(0,17,97,0.15)' };
@@ -455,14 +470,8 @@ function AiChat() {
   return (
     <div className="bg-white rounded-[24px] overflow-hidden" style={{ boxShadow: '0 4px 32px rgba(0,17,97,0.10)', border: '1px solid rgba(0,17,97,0.07)' }}>
       <div className="flex items-center gap-3 px-5 py-4 border-b border-[#001161]/7 bg-white">
-        <div className="relative w-11 h-8 flex-shrink-0">
-          <div className="absolute left-0 top-0 w-8 h-8 rounded-full overflow-hidden border-2 border-white" style={{ boxShadow: '0 1px 4px rgba(0,17,97,0.15)' }}>
-            <img src={TEAM_AVATARS[0].photo} alt="Gabriela" className="w-full h-full object-cover object-top" />
-          </div>
-          <div className="absolute left-4 top-0 w-8 h-8 rounded-full overflow-hidden border-2 border-white" style={{ boxShadow: '0 1px 4px rgba(0,17,97,0.15)' }}>
-            <img src={TEAM_AVATARS[1].photo} alt="Iveta" className="w-full h-full object-cover object-top" />
-          </div>
-        </div>
+        {/* T-453: bez fotek obchodnic – v chatu odpovídá i asistent (AI), tvář konkrétního člověka by mátla */}
+        <TeamIcon size="lg" />
         <div className="ml-2">
           <p className="text-[#001161] text-[15px] font-bold leading-tight" style={{ fontFamily: ff }}>
             {'Tým Vividbooks'}
@@ -478,7 +487,7 @@ function AiChat() {
 
       <div ref={scrollContainerRef} className="min-h-[260px] max-h-[400px] overflow-y-auto px-5 py-5 flex flex-col gap-3 bg-[#F7F8FC]">
         <div className="flex gap-2.5 items-end">
-          <Avatar msg={{ id: 'uvod', kdo: 'tym', jmeno: 'Gabriela', text: '', kdy: '' }} />
+          <TeamIcon />
           <div className="flex flex-col gap-1 max-w-[75%]">
             <span className="text-[11px] text-[#001161]/40 ml-1" style={{ fontFamily: ff }}>Tým Vividbooks</span>
             <div className="bg-white px-4 py-3 rounded-2xl rounded-bl-sm text-[14px] text-[#001161] leading-relaxed" style={{ fontFamily: ff, boxShadow: '0 1px 4px rgba(0,17,97,0.07)' }}>
@@ -661,12 +670,11 @@ export function ContactPage({ careerPreview = false }: { careerPreview?: boolean
         </div>
 
         <div className="flex items-center gap-2 mb-2 px-1">
-          <span className="w-2 h-2 rounded-full bg-[#4ade80] flex-shrink-0" />
           <span
             className="text-[#001161]/50 text-[13px] font-semibold tracking-widest uppercase"
             style={{ fontFamily: ff }}
           >
-            {'Jsme online'}
+            {'Napište nám'}
           </span>
         </div>
 
