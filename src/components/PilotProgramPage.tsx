@@ -48,7 +48,7 @@ type Product = { id: string; name: string; category?: string; image?: string; fl
 
 /** Nový titul k pilotování: ještě neveřejný, nebo v katalogu s termínem vydání („Dostupné v březnu 2027“, „Online v prosinci…“). */
 function isNewTitle(p: Product): boolean {
-  return p.unpublished === true || /^(Dostupné|Online)\b/i.test(String(p.note || '').trim());
+  return p.unpublished === true || /^(Dostupné|Online)\s/i.test(String(p.note || '').trim());
 }
 
 /** Pilotované řady → které neveřejné produkty z katalogu do nich patří. */
@@ -112,11 +112,11 @@ function SeriesCard({ title, stage, items, all }: { title: string; stage: string
           <h3 className="mt-1 text-[26px] leading-tight text-[#001161]" style={{ fontFamily: COOPER }}>{title}</h3>
         </div>
         {items.length ? (
-          <ul className="grid gap-1 text-[14px] text-[#001161]/75">
+          <ul className="grid gap-2 text-[14px] text-[#001161]/75">
             {items.map((p) => (
-              <li key={p.id} className="flex items-baseline justify-between gap-3">
+              <li key={p.id} className="flex flex-col">
                 <Link to={productDetailPath(p, all)} className="hover:underline">{shortName(p)}</Link>
-                {p.note ? <span className="shrink-0 text-[12px] text-[#001161]/45">{p.note.replace(/^Dostupné\s+/i, '')}</span> : null}
+                {p.note ? <span className="text-[12px] text-[#001161]/45">{p.note}</span> : null}
               </li>
             ))}
           </ul>
