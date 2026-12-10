@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { Suspense, lazy, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { ArrowRight, Check, Eye, Loader2 } from 'lucide-react';
 import { SEOHead } from './SEOHead';
@@ -9,10 +9,16 @@ import { formatTypography } from '../utils/formatTypography';
 import { projectId, publicAnonKey } from '../utils/supabase/info';
 import { PILOT_PROGRAM_PATH, PILOT_SIGNUP_ENDPOINT } from '../config/pilotProgram';
 
+// Formulář z /atlas-zdarma: Zeměpis tu dává přístup hned (trial + pilot Zeměpisu do 30. 9. 2027).
+// Líně, ať se stránka atlasu nenačítá s každým titulem (PilotSignupForm se importuje i do detailu produktu).
+const AtlasForm = lazy(() => import('./AtlasZdarmaLandingPage').then((m) => ({ default: m.AtlasForm })));
+
 /**
  * Akce „Pilotujte s námi“: školy pilotují nové řady — přístup do aplikace zdarma, na oplátku chceme zpětnou vazbu
- * (slevu 10 % Vítek 30. 11. 2026 zrušil). Řady a obálky bere stránka z katalogu (neveřejné produkty v KV),
- * takže nový titul nebo obálka z adminu se tu ukáže sám. Nepotvrzené podmínky jsou vidět jako [DOPLNIT].
+ * (slevu 10 % Vítek 30. 11. 2026 zrušil). Řady a obálky bere stránka z katalogu (nové tituly = neveřejné nebo
+ * s poznámkou „Dostupné …“ / „Online …“), takže nový titul nebo obálka z adminu se tu ukáže sám; řada bez titulu se skryje.
+ * Přihláška: Zeměpis jde přes formulář z /atlas-zdarma (přístup hned, pilot do 30. 9. 2027), ostatní řady jen
+ * zápisem do Kabinetu (Mozek → Pilotování) a přístup zřídíme ručně. Newsletter pilotu zeměpisu vede sem (T-451).
  */
 
 const FF = "'Fenomen Sans', sans-serif";
@@ -23,15 +29,6 @@ const APP_URL = 'https://nove.vividbooks.com';
 
 function T({ children }: { children: string }) {
   return <>{formatTypography(children)}</>;
-}
-
-/** Údaj, který ještě nikdo nepotvrdil — na stránce svítí, aby se nedostal ven jako hotový. */
-function Doplnit({ children }: { children?: React.ReactNode }) {
-  return (
-    <mark className="rounded-md bg-[#FFE08A] px-1.5 py-0.5 text-[0.92em] font-bold text-[#7a4b00]">
-      [DOPLNIT{children ? <>: {children}</> : null}]
-    </mark>
-  );
 }
 
 function VividLogo() {
@@ -48,6 +45,11 @@ function VividLogo() {
 }
 
 type Product = { id: string; name: string; category?: string; image?: string; flipbookLink?: string; note?: string; unpublished?: boolean };
+
+/** Nový titul k pilotování: ještě neveřejný, nebo v katalogu s termínem vydání („Dostupné v březnu 2027“, „Online v prosinci…“). */
+function isNewTitle(p: Product): boolean {
+  return p.unpublished === true || /^(Dostupné|Online)\b/i.test(String(p.note || '').trim());
+}
 
 /** Pilotované řady → které neveřejné produkty z katalogu do nich patří. */
 const SERIES: { key: string; title: string; stage: string; match: (p: Product) => boolean }[] = [
@@ -98,7 +100,7 @@ function SeriesCard({ title, stage, items, all }: { title: string; stage: string
             />
           ))
         ) : (
-          <p className="self-center text-[14px] text-[#001161]/50">Obálky zatím nejsou v katalogu</p>
+          <p className="self-center text-[22px] text-[#001161]/40" style={{ fontFamily: COOPER }}>{title}</p>
         )}
       </div>
       <div className="flex flex-1 flex-col gap-3 p-5">
@@ -118,9 +120,7 @@ function SeriesCard({ title, stage, items, all }: { title: string; stage: string
               </li>
             ))}
           </ul>
-        ) : (
-          <p className="text-[14px]"><Doplnit>tituly řady zatím nejsou v katalogu</Doplnit></p>
-        )}
+        ) : null}
         {sample ? (
           <a href={sample} target="_blank" rel="noreferrer" className="mt-auto inline-flex items-center gap-2 pt-2 text-[14px] font-bold" style={{ color: VIOLET }}>
             <Eye className="h-4 w-4" /> Prolistovat ukázku
@@ -141,7 +141,8 @@ export function pilotSeriesTitleFor(p: Product | null | undefined): string | nul
  * Přihláška do pilotu. Samostatně se používá i v záložce „Pilotáž“ na stránce titulu —
  * tam přijde předvybraná řada (`presetSeries`). Na ročníky se neptáme (Vítek 30. 11. 2026).
  */
-export function PilotSignupForm({ presetSeries }: { presetSeries?: string | null } = {}) {
+export function PilotSignupForm({ presetSeries, seriesTitles }: { presetSeries?: string | null; seriesTitles?: string[] } = {}) {
+  const offered = seriesTitles ? SERIES.filter((s) => seriesTitles.includes(s.title)) : SERIES;
   const [form, setForm] = useState({ school: '', name: '', email: '', why: '', teaching: '', website: '', gdpr: false });
   const [subjects, setSubjects] = useState<string[]>(presetSeries ? [presetSeries] : []);
   const [state, setState] = useState<'idle' | 'sending' | 'done' | 'preview' | 'error'>('idle');
@@ -215,7 +216,7 @@ export function PilotSignupForm({ presetSeries }: { presetSeries?: string | null
       <fieldset className="mt-5">
         <legend className={label}>Které řady chcete pilotovat? *</legend>
         <div className="flex flex-wrap gap-2">
-          {SERIES.map((s) => (
+          {offered.map((s) => (
             <button type="button" key={s.key} aria-pressed={subjects.includes(s.title)} className={chip(subjects.includes(s.title))} onClick={() => toggle(subjects, setSubjects, s.title)}>
               {s.title}
             </button>
@@ -281,17 +282,20 @@ export function PilotProgramPage() {
         ...s,
         items: all
           // digitální učebnice dějepisu a zeměpisu jsou zatím schované (hiddenForNow v ProductsContext)
-          .filter((p) => p?.unpublished === true && !(p as any).hiddenForNow && s.match(p))
+          .filter((p) => p && isNewTitle(p) && !(p as any).hiddenForNow && s.match(p))
           .sort((a, b) => a.name.localeCompare(b.name, 'cs', { numeric: true })),
-      })),
+      })).filter((s) => s.items.length > 0),
     [all],
   );
+  // Ostatní řady (bez Zeměpisu) do obecné přihlášky; dokud se katalog načítá, nabídneme všechny.
+  const otherTitles = (series.length ? series : SERIES).map((s) => s.title).filter((t) => t !== 'Zeměpis');
+  const [signup, setSignup] = useState<'zemepis' | 'ostatni'>('zemepis');
 
   const steps: { title: string; body: React.ReactNode }[] = [
     { title: 'Přihlásíte školu', body: <T>Vyplníte krátký formulář: kdo jste, které řady vás zajímají a proč.</T> },
-    { title: 'Dostanete přístup zdarma', body: <><T>Zřídíme vám přístup do nové aplikace k pilotovaným řadám.</T> Na jak dlouho: <Doplnit>délka pilotu</Doplnit></> },
-    { title: 'Učíte s novou řadou', body: <T>Materiály promítáte v hodině, žáci pracují aktivně. Když si nebudete vědět rady, pomůžeme.</T> },
-    { title: 'Řeknete nám, co zlepšit', body: <>Vaše zpětná vazba: <Doplnit>forma a rozsah (dotazník, rozhovor, kolikrát)</Doplnit></> },
+    { title: 'Dostanete přístup zdarma', body: <T>U Zeměpisu hned po přihlášce: online atlas a Zeměpis v aplikaci až do 30. 9. 2027. U ostatních řad vám přístup zřídíme my.</T> },
+    { title: 'Učíte s novou řadou', body: <T>Lekce vám v aplikaci postupně odemykáme, Zeměpis od ledna 2027. Promítnete je v hodině, nebo si je vytisknete. Když si nebudete vědět rady, pomůžeme.</T> },
+    { title: 'Řeknete nám, co zlepšit', body: <T>Občas se zeptáme, jak to ve třídě šlo: co fungovalo a co máme zlepšit.</T> },
   ];
 
   return (
@@ -359,18 +363,16 @@ export function PilotProgramPage() {
             <div>
               <h2 className="text-[30px] leading-[1.08] tracking-[-0.02em] md:text-[42px]" style={{ fontFamily: COOPER }}>Co dostanete</h2>
               <ul className="mt-6 grid gap-4 text-[16px] leading-relaxed">
-                <li className="flex gap-3"><Check className="mt-1 h-5 w-5 shrink-0 text-[#03CA90]" /><span><b>Přístup do aplikace zdarma</b> <T>k pilotovaným řadám na</T> <a href={APP_URL} className="underline">nove.vividbooks.com</a>. <T>Doba:</T> <Doplnit>délka pilotu</Doplnit></span></li>
-                <li className="flex gap-3"><Check className="mt-1 h-5 w-5 shrink-0 text-[#03CA90]" /><span><b>Tištěné sešity během pilotu:</b> <Doplnit>dostane škola sešity pro žáky, nebo jen ukázkové?</Doplnit></span></li>
-                <li className="flex gap-3"><Check className="mt-1 h-5 w-5 shrink-0 text-[#03CA90]" /><span><b>Podpora:</b> <Doplnit>školení / úvodní webinář / kontaktní osoba</Doplnit></span></li>
+                <li className="flex gap-3"><Check className="mt-1 h-5 w-5 shrink-0 text-[#03CA90]" /><span><b>Přístup do aplikace zdarma</b> <T>k pilotovaným řadám na</T> <a href={APP_URL} className="underline">nove.vividbooks.com</a>. <T>U Zeměpisu i s online atlasem až do 30. 9. 2027. Školy, které Vividbooks zatím nemají, dostanou k tomu měsíc celé aplikace.</T></span></li>
+                <li className="flex gap-3"><Check className="mt-1 h-5 w-5 shrink-0 text-[#03CA90]" /><span><b>Lekce dřív než ostatní:</b> <T>v aplikaci je postupně odemykáme, Zeměpis od ledna 2027. Vytisknete si je a vyzkoušíte v hodině. Kdy vyjde tištěný sešit, vidíte u každého titulu výše.</T></span></li>
+                <li className="flex gap-3"><Check className="mt-1 h-5 w-5 shrink-0 text-[#03CA90]" /><span><b>Webináře s autory zdarma:</b> <Link to="/webinar/predstaveni-zemepisu-od-vividbooks" className="underline">24. 2. 2027</Link> <T>Regionální zeměpis (Adam Čermák) a</T> <Link to="/webinar/predstaveni-obecneho-zemepisu" className="underline">14. 4. 2027</Link> <T>Obecný zeměpis (Tomáš Měkota), vždy v 18:00. S čímkoli dalším pomůžeme na</T> <a href="mailto:hello@vividbooks.com" className="underline">hello@vividbooks.com</a>.</span></li>
               </ul>
             </div>
             <div>
               <h2 className="text-[30px] leading-[1.08] tracking-[-0.02em] md:text-[42px]" style={{ fontFamily: COOPER }}>Co od vás potřebujeme</h2>
               <ul className="mt-6 grid gap-4 text-[16px] leading-relaxed">
-                <li><b>Zpětnou vazbu:</b> <Doplnit>dotazník / rozhovor / jak často</Doplnit></li>
-                <li><b>Rozsah:</b> <Doplnit>minimální počet tříd nebo hodin</Doplnit></li>
-                <li><b>Termín přihlášek:</b> <Doplnit>do kdy</Doplnit></li>
-                <li><b>Počet míst:</b> <Doplnit>kolik škol přijmeme</Doplnit></li>
+                <li><b>Zpětnou vazbu:</b> <T>občas se zeptáme, jak to ve třídě šlo, co fungovalo a co máme zlepšit.</T></li>
+                <li><b>Nic víc:</b> <T>žádné platby ani automatické prodloužení. Po skončení pilotu se přístup sám vypne.</T></li>
               </ul>
             </div>
           </div>
@@ -394,13 +396,38 @@ export function PilotProgramPage() {
             <div className="text-white">
               <h2 className="text-[32px] leading-[1.05] tracking-[-0.02em] md:text-[46px]" style={{ fontFamily: COOPER }}>Přihlaste svou školu</h2>
               <p className="mt-4 max-w-[440px] text-[17px] leading-relaxed text-white/75">
-                <T>Stačí pár údajů. Ozveme se, domluvíme podrobnosti a zřídíme vám přístup.</T>
+                <T>U Zeměpisu vyplníte přihlášku jednou a přístup máte hned. Stačí nechat zaškrtnuté „Chci pilotovat nový Vividbooks Zeměpis“. Pokud už vaše škola Vividbooks má, najdete Atlas a Zeměpis rovnou ve svém účtu.</T>
+              </p>
+              <p className="mt-4 max-w-[440px] text-[15px] leading-relaxed text-white/60">
+                <T>U ostatních řad se vám po přihlášce ozveme a přístup zřídíme.</T>
               </p>
               <p className="mt-6 text-[14px] text-white/60">
                 <T>Dotazy:</T> <a href="mailto:hello@vividbooks.com" className="underline">hello@vividbooks.com</a>
               </p>
             </div>
-            <PilotSignupForm />
+            <div>
+              <div className="mb-4 inline-flex rounded-full bg-white/10 p-1" role="tablist" aria-label="Řada k pilotování">
+                {([['zemepis', 'Zeměpis'], ['ostatni', 'Ostatní řady']] as const).map(([key, text]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    role="tab"
+                    aria-selected={signup === key}
+                    onClick={() => setSignup(key)}
+                    className={`rounded-full px-4 py-2 text-[14px] font-bold transition ${signup === key ? 'bg-white text-[#0F1B6B]' : 'text-white/75 hover:text-white'}`}
+                  >
+                    {text}
+                  </button>
+                ))}
+              </div>
+              {signup === 'zemepis' ? (
+                <Suspense fallback={<div className="rounded-[26px] bg-white p-8 text-[#001161]/60">Načítám přihlášku…</div>}>
+                  <AtlasForm />
+                </Suspense>
+              ) : (
+                <PilotSignupForm seriesTitles={otherTitles} />
+              )}
+            </div>
           </div>
         </section>
       </main>

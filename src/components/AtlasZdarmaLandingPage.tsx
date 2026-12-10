@@ -521,7 +521,7 @@ function ShareLink({ email, name }: { email: string; name: string }) {
   );
 }
 
-function AtlasForm() {
+export function AtlasForm() {
   const referral = useReferralCode();
   const [path, setPath] = useState<null | 'yes' | 'no'>(null);
   const [form, setForm] = useState({ name: '', email: '', phone: '', position: '' });
