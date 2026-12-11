@@ -76,13 +76,14 @@ export function heroHeadingFontSizeClamp(title: string, preset: HeroHeadingPrese
 }
 
 /** Font nadpisu CMS hero slidů (pevné slidery zůstávají u Cooper Light). */
-export type HeroSlideTitleFontId = 'cooper' | 'fenomenSemiBold' | 'visbyRound' | 'vividbooksScript';
+export type HeroSlideTitleFontId = 'cooper' | 'fenomenSemiBold' | 'visbyRound' | 'vividbooksScript' | 'vividbooksScript2026';
 
 export const HERO_TITLE_FONT_OPTIONS: { value: HeroSlideTitleFontId; label: string }[] = [
   { value: 'cooper', label: 'Cooper Light (výchozí)' },
   { value: 'fenomenSemiBold', label: 'Fenomen Sans Semi Bold' },
   { value: 'visbyRound', label: 'Visby Round CF Demi Bold' },
   { value: 'vividbooksScript', label: 'Vividbooks Script One (navazující znaky)' },
+  { value: 'vividbooksScript2026', label: 'Vividbooks Script 2026 (nové vázané písmo Písanek)' },
 ];
 
 export function normalizeHeroSlideTitleFont(raw: unknown): HeroSlideTitleFontId {
@@ -90,6 +91,7 @@ export function normalizeHeroSlideTitleFont(raw: unknown): HeroSlideTitleFontId 
   if (s === 'fenomenSemiBold' || s === 'fenomen-semi-bold') return 'fenomenSemiBold';
   if (s === 'visbyRound' || s === 'visby-round') return 'visbyRound';
   if (s === 'vividbooksScript' || s === 'vividbooks-script') return 'vividbooksScript';
+  if (s === 'vividbooksScript2026' || s === 'vividbooks-script-2026') return 'vividbooksScript2026';
   return 'cooper';
 }
 
@@ -106,6 +108,13 @@ export function heroTitleFontCss(id: HeroSlideTitleFontId): {
     case 'visbyRound':
       /* Když Visby není v bucketu ani v /fonts/, alespoň Fenomen Semi Bold (licenční náhrada). */
       return { fontFamily: "'Visby Round CF', 'Fenomen Sans', sans-serif", fontWeight: 600 };
+    case 'vividbooksScript2026':
+      return {
+        fontFamily: "'Vividbooks Script 2026', 'Vividbooks Script One', 'Cooper Light', cursive",
+        fontWeight: 400,
+        fontFeatureSettings: '"calt" 1, "liga" 1, "clig" 1',
+        fontVariantLigatures: 'common-ligatures contextual',
+      };
     case 'vividbooksScript':
       return {
         fontFamily: "'Vividbooks Script One', 'Cooper Light', cursive",
@@ -121,7 +130,7 @@ export function heroTitleFontCss(id: HeroSlideTitleFontId): {
 
 /** U skriptu nechat větší mezery mezi glyfy — jinak „usekává“ navazování. */
 export function heroTitleFontUseTightTracking(id: HeroSlideTitleFontId): boolean {
-  return id !== 'vividbooksScript';
+  return id !== 'vividbooksScript' && id !== 'vividbooksScript2026';
 }
 
 /** Tailwind třídy pro hlavní `<h1>` hero slidu (tracking podle fontu). */
