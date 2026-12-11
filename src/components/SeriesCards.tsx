@@ -48,7 +48,7 @@ type SeriesDef = {
   about?: string;
   /** Není to jiný formát téhož sešitu (atlasy): nenabízet ve formátech na detailu sešitu. */
   notFormat?: boolean;
-  /** Bez karty na homepage; na stránce předmětu má kartu ve filtru až za hlavními řadami (před digitálem) a vlastní blok sešitů. */
+  /** Bez karty na homepage; na stránce předmětu má kartu ve filtru úplně poslední (až za digitálem) a vlastní blok sešitů. */
   noCard?: boolean;
 };
 
@@ -817,7 +817,14 @@ export function SeriesCards({
     // Stránka předmětu: i řady bez karty na homepage (Přijímací zkoušky), až za hlavními řadami (Vítek 11. 12. 2026).
     ? [...(SERIES_BY_GROUP[mainGroup] ?? []).filter((x) => !x.noCard), ...(SERIES_BY_GROUP[mainGroup] ?? []).filter((x) => x.noCard)]
     : (SERIES_BY_GROUP[mainGroup] ?? []).filter((x) => !x.noCard);
-  const orderedSeries = digitalLast ? [...seriesList.filter((x) => !x.digital), ...seriesList.filter((x) => x.digital)] : seriesList;
+  // Digitál za tištěné řady; řady bez karty na homepage (Přijímací zkoušky) úplně nakonec, až za digitál (Vítek 11. 12. 2026).
+  const orderedSeries = digitalLast
+    ? [
+        ...seriesList.filter((x) => !x.digital && !x.noCard),
+        ...seriesList.filter((x) => x.digital),
+        ...seriesList.filter((x) => !x.digital && x.noCard),
+      ]
+    : seriesList;
   const cards = orderedSeries.map((s) => ({
     ...s,
     covers: s.digital
