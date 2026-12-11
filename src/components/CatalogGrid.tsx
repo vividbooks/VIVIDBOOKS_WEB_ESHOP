@@ -135,6 +135,8 @@ const NEW_TITLES_FYZIKA_SLIDE = {
   }),
 };
 import { HeroBooksFanCovers } from './HeroBooksFanCovers';
+import { HeroRotatingFan } from './HeroRotatingFan';
+import { LaioutPaperCanvas, PAPER_VARIANTS, type PaperVariant } from './LaioutPaperCanvas';
 
 function cmsHeroTitleTiltDeg(raw: unknown): number | undefined {
   const n = typeof raw === 'number' ? raw : Number(String(raw ?? '').replace(',', '.'));
@@ -144,6 +146,32 @@ function cmsHeroTitleTiltDeg(raw: unknown): number | undefined {
 
 function cmsHeroTextColor(raw: unknown): string | undefined {
   return typeof raw === 'string' && raw.startsWith('#') && raw.length >= 4 ? raw : undefined;
+}
+
+/**
+ * Doplňky CMS slidu (prosinec 2026): animované pozadí z hlavičky katalogu (`heroBackdrop` = varianta
+ * LaioutPaperCanvas, např. „obalky“), text nad nadpisem, štítek, obrázek nad textem, barva 2. řádku nadpisu
+ * a plné CTA. Prázdná pole = slide vypadá jako dřív.
+ */
+function cmsHeroExtras(s: any): Record<string, unknown> {
+  const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
+  const hex = (v: unknown) => (typeof v === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(v.trim()) ? v.trim() : '');
+  const backdrop = str(s.heroBackdrop);
+  const out: Record<string, unknown> = {};
+  if (backdrop && backdrop in PAPER_VARIANTS) {
+    out.heroBackdrop = backdrop as PaperVariant;
+    out.textLight = true;
+  }
+  if (s.textLight === true || s.textLight === 'true') out.textLight = true;
+  if (str(s.heroKicker)) out.heroKicker = str(s.heroKicker);
+  if (str(s.heroTag)) out.heroTag = str(s.heroTag);
+  if (hex(s.heroTagColor)) out.heroTagColor = hex(s.heroTagColor);
+  if (hex(s.heroTagBg)) out.heroTagBg = hex(s.heroTagBg);
+  if (str(s.heroTextIcon)) out.heroTextIcon = str(s.heroTextIcon);
+  if (hex(s.titleAccentColor)) out.titleAccentColor = hex(s.titleAccentColor);
+  if (hex(s.ctaFill)) out.ctaFill = hex(s.ctaFill);
+  if (hex(s.ctaTextColor)) out.ctaTextColor = hex(s.ctaTextColor);
+  return out;
 }
 
 /** Okraj IO pro odemykÃ¡nÃ­ obÃ¡lek v Å™Ã¡dku katalogu â€” nejdÅ™Ã­v nahoÅ™e, nÃ­Å¾e aÅ¾ pÅ™i pÅ™iblÃ­Å¾enÃ­ viewportu. */
@@ -190,6 +218,8 @@ function HeroSlideHeading({
     heroTitleSizePct?: number;
     titlePillHighlightColor?: string;
     titlePillHighlightTextColor?: string;
+    /** Barva 2. a dalších řádků nadpisu (CMS `titleAccentColor`). */
+    titleAccentColor?: string;
   };
   preset: HeroHeadingPreset;
   className: string;
@@ -219,6 +249,11 @@ function HeroSlideHeading({
       pillHighlightHex={pillHex}
       pillHighlightTextHex={pillTextHex}
       headingFontScale={headingFontScale}
+      restLinesHex={
+        typeof slide.titleAccentColor === 'string' && slide.titleAccentColor.startsWith('#')
+          ? slide.titleAccentColor
+          : undefined
+      }
     />
   );
 }
@@ -236,7 +271,7 @@ function HeroSlideCtaButton({
   wrapClassName,
   large = false,
 }: {
-  slide: { ctaLabel?: string; ctaLink?: string; link?: string };
+  slide: { ctaLabel?: string; ctaLink?: string; link?: string; ctaFill?: string; ctaTextColor?: string };
   navigate: ReturnType<typeof useNavigate>;
   align: 'left' | 'center';
   isLight?: boolean;
@@ -274,6 +309,23 @@ function HeroSlideCtaButton({
     !isLight && accentHex
       ? ({ borderColor: accentHex, color: accentHex } as React.CSSProperties)
       : undefined;
+  /* Plné tlačítko (CMS `ctaFill` + `ctaTextColor`), např. bílé na tmavém pozadí nebo oranžové u Pilotujte s námi. */
+  const fill = typeof slide.ctaFill === 'string' && slide.ctaFill.startsWith('#') ? slide.ctaFill : '';
+  if (fill) {
+    const fg = typeof slide.ctaTextColor === 'string' && slide.ctaTextColor.startsWith('#') ? slide.ctaTextColor : '#ffffff';
+    return (
+      <div className={wrap}>
+        <button
+          type="button"
+          onClick={onClick}
+          className="inline-flex items-center justify-center rounded-xl px-[20px] py-[11px] text-[15px] md:px-[22px] md:py-[11px] md:text-[16px] font-bold transition hover:brightness-105 active:scale-[0.98] font-['Fenomen_Sans',sans-serif] shadow-[0_10px_26px_rgba(0,0,0,0.18)]"
+          style={{ backgroundColor: fill, color: fg, textShadow: 'none' }}
+        >
+          {label}
+        </button>
+      </div>
+    );
+  }
   return (
     <div className={wrap}>
       <button type="button" onClick={onClick} className={btn} style={accentStyle}>
@@ -644,10 +696,59 @@ function CmsHeroOrderedBlocks({
     }
   };
 
+  /* Volitelná hlavička nad bloky (CMS): obrázek (např. panáček), štítek a menší text nad nadpisem. */
+  const centered =
+    ((variant === 'center' || variant === 'centerBelow') && !heroAlignStart) || liCenter || fiCenter;
+  const selfAlign = centered ? 'self-center' : 'self-start';
+  const iconUrl = typeof slide.heroTextIcon === 'string' ? slide.heroTextIcon.trim() : '';
+  const tag = typeof slide.heroTag === 'string' ? slide.heroTag.trim() : '';
+  const tagHex = typeof slide.heroTagColor === 'string' && slide.heroTagColor.startsWith('#') ? slide.heroTagColor : '#C4461A';
+  const tagBg = typeof slide.heroTagBg === 'string' && slide.heroTagBg.startsWith('#') ? slide.heroTagBg : `${tagHex.slice(0, 7)}24`;
+  const kicker = typeof slide.heroKicker === 'string' ? slide.heroKicker.trim() : '';
+  const hasFan = Array.isArray(slide.heroFanCovers) && slide.heroFanCovers.length > 0;
+  const head =
+    iconUrl || tag || kicker ? (
+      <div className={`flex flex-col ${centered ? 'items-center' : 'items-start'}`} style={{ gap: 6 }}>
+        {iconUrl ? (
+          <img
+            src={iconUrl}
+            alt=""
+            aria-hidden
+            className={`${selfAlign} hidden @min-[720px]:block`}
+            style={{ width: 'clamp(52px, 4.6vw, 76px)', height: 'auto' }}
+          />
+        ) : null}
+        {tag ? (
+          <span
+            className={`${selfAlign} rounded-full px-3 py-[5px] font-['Fenomen_Sans',sans-serif] text-[11px] md:text-[12px] font-semibold uppercase tracking-[0.14em]`}
+            style={{ color: tagHex, backgroundColor: tagBg, textShadow: 'none' }}
+          >
+            {tag}
+          </span>
+        ) : null}
+        {kicker ? (
+          <p
+            className={`font-['Fenomen_Sans',sans-serif] font-semibold leading-tight ${centered ? 'text-center' : 'text-left'}`}
+            style={{ fontSize: 'clamp(17px, 1.6vw, 26px)', margin: 0 }}
+          >
+            {kicker}
+          </p>
+        ) : null}
+      </div>
+    ) : null;
+
   return (
     <div className="flex flex-col" style={{ gap: blockGapPx }}>
+      {head}
       {order.map((id) => (
-        <React.Fragment key={id}>{vis[id] ? renderBlock(id) : null}</React.Fragment>
+        <React.Fragment key={id}>
+          {!vis[id] ? null : id === 'subtitle' && hasFan ? (
+            /* Vějíř pod textem (úzký slide): odstavec by vějíř vytlačil z 400 px výšky → jen nadpis a CTA. */
+            <div className="@max-[719px]:hidden">{renderBlock(id)}</div>
+          ) : (
+            renderBlock(id)
+          )}
+        </React.Fragment>
       ))}
     </div>
   );
@@ -1059,6 +1160,7 @@ export default function CatalogGrid({ variant = 'live' }: { variant?: 'live' | '
         ctaLabel: typeof s.ctaLabel === 'string' ? s.ctaLabel : '',
         ctaLink: typeof s.ctaLink === 'string' ? s.ctaLink : '',
         ...cmsVisual,
+        ...cmsHeroExtras(s),
       };
       if (s.layout === 'aplikace-video') {
         const apklikaceBg =
@@ -1126,6 +1228,7 @@ export default function CatalogGrid({ variant = 'live' }: { variant?: 'live' | '
         ...base,
         layout: simpleLayout,
         image: s.image || '',
+        heroFanCovers: parseHeroBookProductIds(s.heroFanCovers),
         heroLottie: typeof s.heroLottie === 'string' ? s.heroLottie.trim() : '',
         heroLive: typeof s.heroLive === 'string' ? s.heroLive.trim() : '',
         heroBadgeFilled: s.heroBadgeFilled === true || s.heroBadgeFilled === 'true',
@@ -1602,12 +1705,17 @@ export default function CatalogGrid({ variant = 'live' }: { variant?: 'live' | '
               const heroFullImageLayout =
                 slideView.layout === 'hero-full-image' && Boolean((slideView as any).image);
               const apklikaceVideoLayout = slideView.layout === 'aplikace-video';
+              const heroFanCovers: string[] = Array.isArray((slideView as any).heroFanCovers)
+                ? (slideView as any).heroFanCovers
+                : [];
+              const leftImageHasVisual = Boolean((slideView as any).image) || heroFanCovers.length > 0;
               const leftImageBleed =
                 slideView.layout === 'left-image' &&
-                !!(slideView as any).image &&
+                leftImageHasVisual &&
                 !!(slideView as any).imageEdgeToEdge;
               const leftImageWithPhoto =
-                slideView.layout === 'left-image' && Boolean((slideView as any).image);
+                slideView.layout === 'left-image' && leftImageHasVisual;
+              const heroBackdrop = (slideView as any).heroBackdrop as PaperVariant | undefined;
               const leftImageColPct = clampHeroImageColumnPercent((slideView as any).imageColumnPercent);
               const heroAccent = (slideView as any).heroTextColor as string | undefined;
               const heroAlignStart = (slideView as any).heroTextAlign === 'start';
@@ -1689,10 +1797,12 @@ export default function CatalogGrid({ variant = 'live' }: { variant?: 'live' | '
                   else navigate(href);
                 }}
               >
+                {heroBackdrop && !heroPeekPlaceholderOnly ? <LaioutPaperCanvas variant={heroBackdrop} /> : null}
                 <motion.div
                   className={`flex min-h-0 min-w-0 flex-1 flex-col ${
                     slideIsBooksFan || slideIsBooksFanStacked ? 'overflow-visible' : ''
-                  }`}
+                  } ${heroBackdrop ? 'relative z-10' : ''}`}
+                  style={heroBackdrop ? { textShadow: '0 2px 22px rgba(0,0,0,0.55), 0 1px 3px rgba(0,0,0,0.35)' } : undefined}
                   initial={false}
                   animate={heroSlideContentAnimate}
                   transition={{ duration: HERO_CONTENT_FADE_MS / 1000, ease: [0.45, 0, 0.2, 1] }}
@@ -2084,7 +2194,7 @@ export default function CatalogGrid({ variant = 'live' }: { variant?: 'live' | '
                       />
                     </div>
                   </div>
-                ) : slideView.layout === 'left-image' && (slideView as any).image ? (
+                ) : slideView.layout === 'left-image' && leftImageHasVisual ? (
                   heroNarrowViewport ? (
                     /* ÃšzkÃ½ viewport: pÅ™esnÄ› Â½ text (plnÃ¡ barva slidu) + Â½ fotka na Å¡Ã­Å™ku; ve spodnÃ­ zÃ³nÄ› cover se stÅ™edem ve svislÃ© ose â†’ oÅ™ez nahoÅ™e i dole. */
                     <div className="z-10 flex h-full min-h-0 min-w-0 w-full flex-1 flex-col overflow-hidden">
@@ -2109,8 +2219,10 @@ export default function CatalogGrid({ variant = 'live' }: { variant?: 'live' | '
                           <HeroBubblesOverlay bubbles={(slideView as any).heroBubbles} inText />
                         )}
                       </div>
-                      <div className="relative min-h-0 min-w-0 flex-1 basis-0 overflow-hidden">
-                        {!(slideView as any).heroLive ? (
+                      <div className={`relative min-h-0 min-w-0 basis-0 overflow-hidden ${heroFanCovers.length ? 'flex-[0.8]' : 'flex-1'}`}>
+                        {heroFanCovers.length ? (
+                          <HeroRotatingFan covers={heroFanCovers} compact active={idx === heroSlide} priority={heroSlideImagePriority} />
+                        ) : !(slideView as any).heroLive ? (
                           <img
                             src={slideView.image}
                             alt={slideView.title}
@@ -2124,7 +2236,7 @@ export default function CatalogGrid({ variant = 'live' }: { variant?: 'live' | '
                             )}
                           />
                         ) : null}
-                        {(slideView as any).heroLive ? (
+                        {(slideView as any).heroLive && !heroFanCovers.length ? (
                           <HeroLiveImage kind={(slideView as any).heroLive} image={slideView.image} alt={slideView.title} bg={(slideView as any).bg} />
                         ) : null}
                         {typeof (slideView as any).heroLottie === 'string' && (slideView as any).heroLottie.trim() ? (
@@ -2167,7 +2279,9 @@ export default function CatalogGrid({ variant = 'live' }: { variant?: 'live' | '
                           leftImageBleed ? '@min-[720px]:rounded-none' : ''
                         }`}
                       >
-                        {!(slideView as any).heroLive ? (
+                        {heroFanCovers.length ? (
+                          <HeroRotatingFan covers={heroFanCovers} active={idx === heroSlide} priority={heroSlideImagePriority} />
+                        ) : !(slideView as any).heroLive ? (
                           <img
                             src={slideView.image}
                             alt={slideView.title}
@@ -2181,7 +2295,7 @@ export default function CatalogGrid({ variant = 'live' }: { variant?: 'live' | '
                             )}
                           />
                         ) : null}
-                        {(slideView as any).heroLive ? (
+                        {(slideView as any).heroLive && !heroFanCovers.length ? (
                           <HeroLiveImage kind={(slideView as any).heroLive} image={slideView.image} alt={slideView.title} bg={(slideView as any).bg} />
                         ) : null}
                         {typeof (slideView as any).heroLottie === 'string' && (slideView as any).heroLottie.trim() ? (

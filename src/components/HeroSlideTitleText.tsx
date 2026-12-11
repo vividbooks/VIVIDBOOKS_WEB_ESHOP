@@ -110,6 +110,7 @@ export function HeroSlideTitleText({
   pillHighlightTextHex,
   /** Násobek velikosti z clamp() nadpisu (např. 0.7 u „produkty pod“). */
   headingFontScale = 1,
+  restLinesHex,
 }: {
   title?: string;
   titleUnderlineRanges?: [number, number][];
@@ -129,6 +130,8 @@ export function HeroSlideTitleText({
   /** Barva textu uvnitř pill (HEX). Prázdné = dědí z nadpisu. */
   pillHighlightTextHex?: string;
   headingFontScale?: number;
+  /** Barva 2. a dalších řádků (za prvním zalomením), např. oranžové „nové řady Vividbooks“. */
+  restLinesHex?: string;
 }) {
   const t = title || '';
   const merged = mergeHeroUnderlineRanges(t.length, titleUnderlineRanges);
@@ -190,7 +193,16 @@ export function HeroSlideTitleText({
     });
     children = nodes;
   } else if (!merged.length) {
-    children = t;
+    const nl = restLinesHex ? t.indexOf('\n') : -1;
+    children =
+      nl > 0 ? (
+        <>
+          {t.slice(0, nl + 1)}
+          <span style={{ color: restLinesHex }}>{t.slice(nl + 1)}</span>
+        </>
+      ) : (
+        t
+      );
   } else {
     const segs = titleSegments(t, merged);
     children = segs.map((seg, si) => (
