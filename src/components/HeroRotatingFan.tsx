@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 
 /**
  * Vějíř obálek pro hero slide (pole CMS `heroFanCovers`): obálky stojí v oblouku a každé ~2,2 s se celý vějíř
- * pootočí o jednu obálku. Vyplní rodiče (absolute inset-0), spodní část obálek je oříznutá okrajem slidu.
+ * pootočí o jednu obálku. Vyplní rodiče (absolute inset-0), obálky jsou vidět celé.
  * `compact` = úzký telefon (menší obálky, vidět jen ±1 sousední).
  */
 export function HeroRotatingFan({
@@ -55,13 +55,13 @@ export function HeroRotatingFan({
 
   if (!n) return null;
 
-  /* Šířka obálky podle výšky i šířky sloupce (náhled: ~0,71 × výška slidu). */
+  /* Celé obálky ve slidu, nic se neořezává (Vítek 11. 12. 2026: „slider je oříznutý“). Obálka ~1 : 1,41. */
   const bw = compact
-    ? Math.max(90, Math.min(size.h * 0.82, size.w * 0.42))
-    : Math.max(120, Math.min(size.h * 0.71, size.w * 0.62));
+    ? Math.max(70, Math.min(size.h * 0.56, size.w * 0.4))
+    : Math.max(100, Math.min(size.h * 0.52, size.w * 0.42));
   const stepDeg = compact ? 12 : 15;
   const maxSide = compact ? 1 : 2;
-  const bottom = -bw * (compact ? 0.42 : 0.36);
+  const bottom = size.h * (compact ? 0.08 : 0.1);
 
   return (
     <div ref={hostRef} className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
