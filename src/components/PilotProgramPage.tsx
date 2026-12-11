@@ -130,9 +130,10 @@ function SeriesCard({ title, stage, items, all }: { title: string; stage: string
   );
 }
 
-/** Řada pilotáže, do které produkt patří (jen neveřejné tituly); jinak null. */
+/** Řada pilotáže, do které produkt patří (nový titul: neveřejný nebo s poznámkou „Dostupné…“/„Online…“); jinak null.
+ * Vítek 11. 12. 2026: bobánek Pilotujte s námi musí zůstat i u nových titulů, které už jsou v e-shopu (Můj Dějepis 7). */
 export function pilotSeriesTitleFor(p: Product | null | undefined): string | null {
-  if (!p || p.unpublished !== true) return null;
+  if (!p || !isNewTitle(p)) return null;
   return SERIES.find((s) => s.match(p))?.title ?? null;
 }
 
