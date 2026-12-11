@@ -48,6 +48,8 @@ type SeriesDef = {
   about?: string;
   /** Není to jiný formát téhož sešitu (atlasy): nenabízet ve formátech na detailu sešitu. */
   notFormat?: boolean;
+  /** Jen vlastní blok v seznamu sešitů na stránce předmětu, bez karty řady nahoře ani na homepage. */
+  noCard?: boolean;
 };
 
 const MATH_SERIES: SeriesDef[] = [
@@ -62,6 +64,21 @@ const MATH_SERIES: SeriesDef[] = [
     match: (n) => n.includes('krok za krokem'),
     // Skill vividbooks + popisek řady na živé stránce předmětu.
     about: 'Pro učitele, kteří nechají žáky samostatně objevovat. Vede žáky k vlastnímu objevování a procvičení učiva, v sešitě je víc volného místa na řešení.',
+  },
+  {
+    // Vítek 11. 12. 2026: sešit Přijímací zkoušky jako vlastní kategorie, ne v „Další tituly“.
+    // Musí stát před „Pro všechny“, jinak by ho pohltila, kdyby název obsahoval „pro všechny“.
+    key: 'prijimacky',
+    title: 'Přijímací zkoušky',
+    label: 'Pracovní sešit',
+    description: 'Příprava na jednotné přijímací zkoušky',
+    typ: 'prijimacky',
+    bg: '#f8f9fc',
+    noCard: true,
+    notFormat: true,
+    match: (n) => n.includes('přijímací'),
+    // Text z popisu produktu na e-shopu (nic se nevymýšlí).
+    about: 'Příprava na jednotné přijímací zkoušky z matematiky na střední školy podle revidovaných zkoušek. Včetně interaktivní aplikace.',
   },
   {
     key: 'pro-vsechny',
@@ -495,7 +512,13 @@ export function seriesBookBlocks(group: string, books: any[]): { key: string; ti
   const rest = books.filter((p) => !seriesOfBook(group, p));
   // Stránka předmětu: digitální přístup vždy dole (Vítek 28. 11. 2026); na homepage zůstává první.
   const digitalKeys = new Set(series.filter((s) => s.digital).map((s) => s.key));
-  const ordered = [...blocks.filter((b) => !digitalKeys.has(b.key)), ...blocks.filter((b) => digitalKeys.has(b.key))];
+  // Řady bez karty (Přijímací zkoušky) až za hlavními řadami, před digitálním přístupem.
+  const noCardKeys = new Set(series.filter((s) => s.noCard).map((s) => s.key));
+  const ordered = [
+    ...blocks.filter((b) => !digitalKeys.has(b.key) && !noCardKeys.has(b.key)),
+    ...blocks.filter((b) => noCardKeys.has(b.key)),
+    ...blocks.filter((b) => digitalKeys.has(b.key)),
+  ];
   return [...ordered, { key: 'dalsi', title: 'Další tituly', books: rest }].filter((b) => b.books.length > 0);
 }
 
@@ -790,7 +813,7 @@ export function SeriesCards({
       })
     : homeClovek
     ? [...(SERIES_BY_GROUP[mainGroup] ?? []).filter((x) => !x.digital), { ...INFORMATIKA_SERIES[0], key: 'informatika-v-clovek', subject: 'Informatika' }]
-    : SERIES_BY_GROUP[mainGroup] ?? [];
+    : (SERIES_BY_GROUP[mainGroup] ?? []).filter((x) => !x.noCard);
   const orderedSeries = digitalLast ? [...seriesList.filter((x) => !x.digital), ...seriesList.filter((x) => x.digital)] : seriesList;
   const cards = orderedSeries.map((s) => ({
     ...s,
