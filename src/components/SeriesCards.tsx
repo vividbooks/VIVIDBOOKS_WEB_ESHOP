@@ -48,7 +48,7 @@ type SeriesDef = {
   about?: string;
   /** Není to jiný formát téhož sešitu (atlasy): nenabízet ve formátech na detailu sešitu. */
   notFormat?: boolean;
-  /** Jen vlastní blok v seznamu sešitů na stránce předmětu, bez karty řady nahoře ani na homepage. */
+  /** Bez karty na homepage; na stránce předmětu má kartu ve filtru až za hlavními řadami (před digitálem) a vlastní blok sešitů. */
   noCard?: boolean;
 };
 
@@ -813,6 +813,9 @@ export function SeriesCards({
       })
     : homeClovek
     ? [...(SERIES_BY_GROUP[mainGroup] ?? []).filter((x) => !x.digital), { ...INFORMATIKA_SERIES[0], key: 'informatika-v-clovek', subject: 'Informatika' }]
+    : compact
+    // Stránka předmětu: i řady bez karty na homepage (Přijímací zkoušky), až za hlavními řadami (Vítek 11. 12. 2026).
+    ? [...(SERIES_BY_GROUP[mainGroup] ?? []).filter((x) => !x.noCard), ...(SERIES_BY_GROUP[mainGroup] ?? []).filter((x) => x.noCard)]
     : (SERIES_BY_GROUP[mainGroup] ?? []).filter((x) => !x.noCard);
   const orderedSeries = digitalLast ? [...seriesList.filter((x) => !x.digital), ...seriesList.filter((x) => x.digital)] : seriesList;
   const cards = orderedSeries.map((s) => ({
