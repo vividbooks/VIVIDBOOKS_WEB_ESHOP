@@ -709,7 +709,7 @@ function Container30() {
       <Container28 />
       <Container29 />
       <p className="absolute font-['Fenomen_Sans:Book',sans-serif] leading-[28.489px] left-[155.39px] not-italic text-[#001161] text-[18.92px] text-nowrap top-[1367.28px] tracking-[-0.2838px] whitespace-pre">
-        {`Vyberte si jaké pracovní sešity chcete objednat, jejich počet `}
+        {`Vyberte si, jaké pracovní sešity chcete objednat, jejich počet `}
         <br aria-hidden="true" />a odešlete nezávaznou objednávku. Brzy se vám ozveme.
         <br aria-hidden="true" />
         <br aria-hidden="true" />

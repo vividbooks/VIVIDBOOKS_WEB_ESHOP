@@ -54,7 +54,7 @@ export const MATH2_ECOSYSTEM_EXCLUDED_TABS = ['Pracovní sešity'];
 
 export const MATH2_ECOSYSTEM_HEADING = {
   title: 'Učebnice jako ekosystém.',
-  body: 'K pracovním sešitům máte zdarma komplexní digitální přístup pro celou školu, vše co učitelé a žáci potřebují v jedné aplikaci.',
+  body: 'K pracovním sešitům máte zdarma komplexní digitální přístup pro celou školu, vše, co učitelé a žáci potřebují v jedné aplikaci.',
 };
 
 const SYPO_ALGEBRA_TILES_LECTURE_URL =
@@ -77,7 +77,7 @@ export const MATH2_ECOSYSTEM_EXTRA_TABS: SubjectExtraTab[] = [
     tabText: 'Aplikace Algebraické dlaždice',
     contentHeadline: 'Aplikace Algebraické dlaždice',
     contentRichText:
-      'Digitální aplikace Algebraické dlaždice převádí abstraktní matematické výrazy a rovnice do názorné geometrické podoby. Žáci mohou na obrazovce skládat a eliminovat kladné i záporné tvary, což jim pomáhá přirozeně pochopit zjednodušování výrazů, rozklady na součin nebo řešení rovnic. Nástroj nahrazuje memorování pravidel smysluplnou manipulativní hrou.\n\nDoporučujeme přednášku profesorky Naďi Vondrové z projektu SYPO: Algebraické dlaždice jako cesta k pochopení úprav algebraických výrazů.',
+      'Digitální aplikace Algebraické dlaždice převádí abstraktní matematické výrazy a rovnice do názorné geometrické podoby. Žáci mohou na obrazovce skládat a eliminovat kladné i záporné tvary, což jim pomáhá přirozeně pochopit zjednodušování výrazů, rozklady na součin nebo řešení rovnic. Nástroj nahrazuje memorování pravidel smysluplnou manipulativní hrou.\n\nDoporučujeme přednášku profesorky Nadi Vondrové z projektu SYPO: Algebraické dlaždice jako cesta k pochopení úprav algebraických výrazů.',
     contentLinkUrl: SYPO_ALGEBRA_TILES_LECTURE_URL,
     contentLinkLabel: 'Pustit přednášku →',
     contentImage: imgCampaignAlgebraickeDlazdice,

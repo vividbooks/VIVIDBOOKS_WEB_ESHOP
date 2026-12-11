@@ -115,7 +115,7 @@ export const SUBJECT_CONFIGS: Record<string, SubjectConfig> = {
       { value: '30+', label: 'se\u0161it\u016f a u\u010debnic' },
       { value: '6', label: 'ro\u010dn\u00edk\u016f' },
       { value: '1200+', label: 'interaktivn\u00edch aktivit' },
-      { value: 'M\u0160MT', label: 'd\u016fle\u017eka schv\u00e1len\u00ed' },
+      { value: 'M\u0160MT', label: 'dolo\u017eka schv\u00e1len\u00ed' },
     ],
     features: [
       { title: 'Interaktivn\u00ed r\u00fdsov\u00e1n\u00ed', desc: 'Kru\u017enice, \u00fahel, t\u011b\u017enice \u2014 v\u0161e p\u0159\u00edmo na dotykov\u00e9 obrazovce s digit\u00e1ln\u00edm kru\u017e\u00edtkem a prav\u00edtkem.', color: 'bg-[#b8d4f5]', visual: mathSVGGeom },
@@ -172,7 +172,7 @@ export const SUBJECT_CONFIGS: Record<string, SubjectConfig> = {
       { value: '12+', label: 'se\u0161it\u016f' },
       { value: '4', label: 'ro\u010dn\u00edky' },
       { value: '500+', label: 'aktivit' },
-      { value: 'M\u0160MT', label: 'd\u016flo\u017eka' },
+      { value: 'M\u0160MT', label: 'dolo\u017eka' },
     ],
     features: [
       { title: 'Virtu\u00e1ln\u00ed experimenty', desc: 'Pokusy, kter\u00e9 nelze ud\u011blat ve t\u0159\u00edd\u011b \u2014 digit\u00e1ln\u011b a bezpe\u010dn\u011b.', color: 'bg-[#f9c97c]', visual: mathSVGGeom },
@@ -213,7 +213,7 @@ export const SUBJECT_CONFIGS: Record<string, SubjectConfig> = {
       { value: 'MŠMT', label: 'doložka' },
     ],
     features: [
-      { title: 'Interaktivní atlasy', desc: 'Rostliny, živočíšta, minéry — přímo v sešitu s rozpoznáváním.', color: 'bg-[#c9e6c8]', visual: mathSVGGeom },
+      { title: 'Interaktivní atlasy', desc: 'Rostliny, živočichové, minerály — přímo v sešitu s rozpoznáváním.', color: 'bg-[#c9e6c8]', visual: mathSVGGeom },
       { title: 'Videa a animace', desc: 'Biologické procesy vidět naživo — buněčné dělení, fotosyntéza, ekosystémy.', color: 'bg-[#b8d4f5]', visual: mathSVGStats },
       { title: 'Zpětná vazba', desc: 'Testy a kvízy s okamžitým vyhodnocením.', color: 'bg-[#fde8d0]', visual: mathSVGFeedback },
       { title: 'Podle RVP 2025', desc: 'Soulad s novým vzdělávacím programem.', color: 'bg-[#d0eef5]', visual: mathSVGRVP },
@@ -231,7 +231,7 @@ export const SUBJECT_CONFIGS: Record<string, SubjectConfig> = {
     rvpNote: 'P\u0159\u00edrodopis se\u0161ity jsou v souladu s RVP 2025 a rozv\u00edj\u00ed ekologick\u00e9 my\u0161len\u00ed.',
     authorIntroHeading: '\u2013 \u010c\u00edm je p\u0159\u00edrodopis jin\u00fd? \u00davodn\u00ed slovo autora',
     authorIntroBody:
-      'P\u0159\u00edrodopis ve Vividbooks propojuje biologii, ekologii a geologii v jeden srozumiteln\u00fd p\u0159\u00edb\u011bh. Klademe d\u016fraz na souvislosti v p\u0159\u00edrod\u011b a praktickou aplikaci v \u0161kole \u2014 bez zbyte\u010dn\u00e9 encyklopedi\u010dnosti. Tento text si uprav\u00edte v administraci v kolekci P\u0159edm\u011bty.',
+      'P\u0159\u00edrodopis ve Vividbooks propojuje biologii, ekologii a geologii v jeden srozumiteln\u00fd p\u0159\u00edb\u011bh. Klademe d\u016fraz na souvislosti v p\u0159\u00edrod\u011b a praktickou aplikaci ve \u0161kole \u2014 bez zbyte\u010dn\u00e9 encyklopedi\u010dnosti. Tento text si uprav\u00edte v administraci v kolekci P\u0159edm\u011bty.',
   },
   'Chemie': {
     displayName: 'Chemie',
@@ -312,7 +312,7 @@ export const SUBJECT_CONFIGS: Record<string, SubjectConfig> = {
     displayName: '\u010cesk\u00fd jazyk',
     displayNameGenitive: '\u010desk\u00e9ho jazyka',
     heroTeaserOurWord: 'n\u00e1\u0161',
-    tagline: 'Psan\u00ed, \u010dten\u00ed a mluvnice \u2014 s rados\u0165\u00ed a bez strachu.',
+    tagline: 'Psan\u00ed, \u010dten\u00ed a mluvnice \u2014 s radost\u00ed a bez strachu.',
     heroColor: '#fef9e8',
     heroColorDark: '#fff3a4',
     accentColor: '#c4a000',
@@ -327,7 +327,7 @@ export const SUBJECT_CONFIGS: Record<string, SubjectConfig> = {
     features: [
       { title: 'Interaktivn\u00ed dikt\u00e1ty', desc: 'Psan\u00ed s okam\u017eit\u00fdm vyhodnocen\u00edm a n\u00e1pov\u011bdou.', color: 'bg-[#fff3a4]', visual: mathSVGAlgebra },
       { title: '\u010cten\u00ed s porozum\u011bn\u00edm', desc: 'Texty s vestav\u011bn\u00fdmi cvi\u010den\u00edmi a animovan\u00fdmi ilustracemi.', color: 'bg-[#b8d4f5]', visual: mathSVGFeedback },
-      { title: 'Mluvnice p\u0159\u00edstupn\u011b', desc: 'Gramatika vysv\u011btlen\u00e1 jednoduche, s mno\u017estv\u00edm p\u0159\u00edklad\u016f.', color: 'bg-[#c9e6c8]', visual: mathSVGGeom },
+      { title: 'Mluvnice p\u0159\u00edstupn\u011b', desc: 'Gramatika vysv\u011btlen\u00e1 jednoduše, s mno\u017estv\u00edm p\u0159\u00edklad\u016f.', color: 'bg-[#c9e6c8]', visual: mathSVGGeom },
       { title: 'Podle RVP 2025', desc: 'Soulad s nov\u00fdm vzd\u011bl\u00e1vac\u00edm programem.', color: 'bg-[#d0eef5]', visual: mathSVGRVP },
     ],
     topics: [

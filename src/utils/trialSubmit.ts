@@ -118,7 +118,7 @@ export function parseFreeTrialError(data: Record<string, unknown> | null): {
       code: 'email_used_in_school',
       rawReason: reason,
       message:
-        'Tento e-mail je u vaší školy už v systému Vividbooks. Nový přístup z formuláře nezískáte — obraťte se na kolegy ve škole nebo na vášeho obchodního zástupce. Brzy vás bude kontaktovat náš obchodní zástupce a navrhne další postup.',
+        'Tento e-mail je u vaší školy už v systému Vividbooks. Nový přístup z formuláře nezískáte — obraťte se na kolegy ve škole nebo na vašeho obchodního zástupce. Brzy vás bude kontaktovat náš obchodní zástupce a navrhne další postup.',
     };
   }
   if (reason === 'You have active subscription trial yet.') {

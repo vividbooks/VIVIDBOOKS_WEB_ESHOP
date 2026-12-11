@@ -14,7 +14,7 @@ export function BlogSection() {
       <div className="flex items-center gap-3 mb-8 flex-wrap">
         <span className="w-2.5 h-2.5 rounded-full bg-[#5B4FD8] shrink-0 shadow-[0_1px_4px_rgba(91,79,216,0.5)]" />
         <h2 className="font-['Cooper_Light',serif] text-[#001161] text-[28px] md:text-[36px] xl:text-[41px] leading-tight">
-          {'Ze sv\u011bta vzd\u011bl\u00e1v\u00e1n\u00e1'}
+          {'Ze sv\u011bta vzd\u011bl\u00e1v\u00e1n\u00ed'}
         </h2>
         <div className="flex-1 h-px bg-[#001161]/8 hidden md:block" />
       </div>

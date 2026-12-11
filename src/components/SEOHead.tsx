@@ -3,7 +3,7 @@ import { joinUrl } from '../config/publicUrls';
 import { DEFAULT_OG_IMAGE, SITE_URL } from '../utils/ogImage';
 
 const SITE_NAME = 'Vividbooks';
-const DEFAULT_DESCRIPTION = 'Interaktivn\u00ed digit\u00e1ln\u00ed u\u010debnice pro \u010desk\u00e9 z\u00e1kladn\u00ed \u0161koly. Matematika, fyzika, chemie, p\u0159\u00edrodopis a dal\u0161\u00ed p\u0159edm\u011bty o\u017eivuj\u00ed d\u00edky animac\u00edm a interaktivn\u00edm prvk\u016fm.';
+const DEFAULT_DESCRIPTION = 'Interaktivn\u00ed digit\u00e1ln\u00ed u\u010debnice pro \u010desk\u00e9 z\u00e1kladn\u00ed \u0161koly. Matematika, fyzika, chemie, p\u0159\u00edrodopis a dal\u0161\u00ed p\u0159edm\u011bty o\u017e\u00edvaj\u00ed d\u00edky animac\u00edm a interaktivn\u00edm prvk\u016fm.';
 
 interface SEOHeadProps {
   title?: string;

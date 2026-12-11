@@ -126,7 +126,7 @@ function TrialEmailUsedInSchoolPanel({
         <AlertCircle className="w-4 h-4 shrink-0 text-violet-700 mt-0.5" aria-hidden />
         <p style={FF} className="text-[13px] text-[#001161]/85 leading-relaxed m-0">
           {
-            'Tento e-mail je u vaší školy už v systému Vividbooks. Nový přístup z formuláře nezískáte — obraťte se na kolegy ve škole nebo na vášeho obchodního zástupce. Brzy vás bude kontaktovat náš obchodní zástupce a navrhne další postup. Pokud nechcete čekat, ozvěte se mu vy na kontakty níže.'
+            'Tento e-mail je u vaší školy už v systému Vividbooks. Nový přístup z formuláře nezískáte — obraťte se na kolegy ve škole nebo na vašeho obchodního zástupce. Brzy vás bude kontaktovat náš obchodní zástupce a navrhne další postup. Pokud nechcete čekat, ozvěte se mu vy na kontakty níže.'
           }
         </p>
       </div>
@@ -457,7 +457,7 @@ export function SchoolSearch({
                         ? '\u0160kola pr\u00e1v\u011b testuje Vividbooks. Nov\u00e9 p\u0159\u00edstupov\u00e9 k\u00f3dy z tohoto formul\u00e1\u0159e nez\u00edsk\u00e1te \u2014 pot\u0159ebujete-li p\u0159\u00edstup, obra\u0165te se na kolegy v seznamu n\u00ed\u017ee nebo vyu\u017eijte kontakt v kart\u011b.'
                         : isOpenDealProgress
                           ? 'Nov\u00e9 p\u0159\u00edstupov\u00e9 k\u00f3dy z tohoto formul\u00e1\u0159e te\u010f nez\u00edsk\u00e1te. Pokud pot\u0159ebujete pomoct s p\u0159\u00edstupem, obra\u0165te se na kolegy n\u00ed\u017ee nebo napi\u0161te kontaktu z t\u00fdmu Vividbooks v kart\u011b.'
-                          : 'Nov\u00e9 p\u0159\u00edstupov\u00e9 k\u00f3dy z tohoto formul\u00e1\u0159e nez\u00edsk\u00e1te \u2014 \u0161kola u\u017e m\u00e1 aktivn\u00ed p\u0159\u00edstup k u\u010debn\u00edcm.'}
+                          : 'Nov\u00e9 p\u0159\u00edstupov\u00e9 k\u00f3dy z tohoto formul\u00e1\u0159e nez\u00edsk\u00e1te \u2014 \u0161kola u\u017e m\u00e1 aktivn\u00ed p\u0159\u00edstup k u\u010debnic\u00edm.'}
                     </p>
                     <p style={FF} className="text-[13px] text-[#001161]/80 leading-snug m-0">
                       {'Brzy v\u00e1s bude kontaktovat n\u00e1\u0161 obchodn\u00ed z\u00e1stupce a navrhne dal\u0161\u00ed postup. Pokud nechcete \u010dekat, ozv\u011bte se mu vy na kontakty n\u00ed\u017ee.'}
@@ -507,7 +507,7 @@ export function SchoolSearch({
                   {owner && (() => {
                     const mailSubject = encodeURIComponent(`\u017d\u00e1dost o p\u0159\u00edstupov\u00e9 k\u00f3dy Vividbooks \u2013 ${schoolName || ico}`);
                     const mailBody = encodeURIComponent(
-                      `Dobr\u00fd den ${owner.firstName},\n\nz\u00e1d\u00e1m o p\u0159\u00edstupov\u00e9 k\u00f3dy k digit\u00e1ln\u00edm u\u010debnic\u00edm Vividbooks pro na\u0161i \u0161kolu:\n\n\u0160kola: ${schoolName || '\u2013'}\nI\u010cO: ${ico || '\u2013'}\n\nD\u011bkuji za vy\u0159\u00edzen\u00ed.`
+                      `Dobr\u00fd den ${owner.firstName},\n\n\u017e\u00e1d\u00e1m o p\u0159\u00edstupov\u00e9 k\u00f3dy k digit\u00e1ln\u00edm u\u010debnic\u00edm Vividbooks pro na\u0161i \u0161kolu:\n\n\u0160kola: ${schoolName || '\u2013'}\nI\u010cO: ${ico || '\u2013'}\n\nD\u011bkuji za vy\u0159\u00edzen\u00ed.`
                     );
                     return (
                       <div className="bg-white rounded-xl overflow-hidden">

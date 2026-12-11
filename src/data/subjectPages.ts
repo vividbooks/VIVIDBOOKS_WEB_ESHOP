@@ -50,7 +50,7 @@ function subjectFaqs(slug: string, displayName: string, specific: SubjectFaqItem
       answer: FAQ_RVP,
     },
     {
-      question: 'M\u016f\u017eeme si digit\u00e1ln\u00ed v\u00fcku vyzkou\u0161et?',
+      question: 'M\u016f\u017eeme si digit\u00e1ln\u00ed v\u00fduku vyzkou\u0161et?',
       answer: FAQ_TRIAL,
     },
     {
@@ -121,7 +121,7 @@ export const SUBJECT_PAGES: SubjectPageData[] = [
       {
         question: '\u010c\u00edm se li\u0161\u00ed \u0159ada \u201eKrok za krokem\u201c od \u201ePro v\u0161echny\u201c?',
         answer:
-          '\u201eKrok za krokem\u201c je ur\u010dena \u017e\u00e1k\u016fm, kte\u0159\u00ed pot\u0159ebuj\u00ed jemn\u011bj\u0161\u00ed tempo a v\u00edce vod\u011bt. \u201ePro v\u0161echny\u201c pokr\u00fdv\u00e1 standardn\u00ed tempo v\u00fdkladu a procvi\u010dov\u00e1n\u00ed pro b\u011b\u017enou t\u0159\u00eddu. Ob\u011b \u0159ady jsou dostupn\u00e9 jako ti\u0161t\u011bn\u00e9 se\u0161ity i s digit\u00e1ln\u00edmi materi\u00e1ly.',
+          '\u201eKrok za krokem\u201c je ur\u010dena \u017e\u00e1k\u016fm, kte\u0159\u00ed pot\u0159ebuj\u00ed jemn\u011bj\u0161\u00ed tempo a v\u00edce veden\u00ed. \u201ePro v\u0161echny\u201c pokr\u00fdv\u00e1 standardn\u00ed tempo v\u00fdkladu a procvi\u010dov\u00e1n\u00ed pro b\u011b\u017enou t\u0159\u00eddu. Ob\u011b \u0159ady jsou dostupn\u00e9 jako ti\u0161t\u011bn\u00e9 se\u0161ity i s digit\u00e1ln\u00edmi materi\u00e1ly.',
       },
       {
         question: 'Pro kter\u00e9 ro\u010dn\u00edky je matematika u Vividbooks?',
@@ -131,7 +131,7 @@ export const SUBJECT_PAGES: SubjectPageData[] = [
       {
         question: 'Obsahuje digit\u00e1ln\u00ed matematika interaktivn\u00ed r\u00fdsov\u00e1n\u00ed a 3D geometrii?',
         answer:
-          'Ano. Digit\u00e1ln\u00ed u\u010debnice zahrnuj\u00ed mimo jin\u00e9 r\u00fdsov\u00e1n\u00ed na obrazovce, animovan\u00e9 postupy v\u00fdpo\u010dt\u016f a prostorovou geometrii s ot\u00e1\u010deteln\u00fdmi modely.',
+          'Ano. Digit\u00e1ln\u00ed u\u010debnice zahrnuj\u00ed mimo jin\u00e9 r\u00fdsov\u00e1n\u00ed na obrazovce, animovan\u00e9 postupy v\u00fdpo\u010dt\u016f a prostorovou geometrii s ot\u00e1\u010diteln\u00fdmi modely.',
       },
     ]),
     isActive: true,
@@ -174,7 +174,7 @@ export const SUBJECT_PAGES: SubjectPageData[] = [
       {
         question: 'Jsou ve fyzice u Vividbooks virtu\u00e1ln\u00ed experimenty a simulace?',
         answer:
-          'Ano. \u017e\u00e1ci pracuj\u00ed s interaktivn\u00edmi experimenty a grafy, kter\u00e9 dopl\u0148uj\u00ed l\u00e1tku z ti\u0161t\u011bn\u00fdch se\u0161it\u016f \u2014 bezpe\u010dn\u011b a opakovateln\u011b.',
+          'Ano. \u017d\u00e1ci pracuj\u00ed s interaktivn\u00edmi experimenty a grafy, kter\u00e9 dopl\u0148uj\u00ed l\u00e1tku z ti\u0161t\u011bn\u00fdch se\u0161it\u016f \u2014 bezpe\u010dn\u011b a opakovateln\u011b.',
       },
       {
         question: 'Pro kter\u00fd stupe\u0148 je fyzika ur\u010dena?',
@@ -205,8 +205,8 @@ export const SUBJECT_PAGES: SubjectPageData[] = [
       { value: 'M\u0160MT', label: 'd\u016flo\u017eka' },
     ],
     features: [
-      { title: 'Interaktivn\u00ed atlasy', desc: 'Rostliny, \u017eivo\u010dich\u00e9, miner\u00e1ly \u2014 p\u0159\u00edmo v se\u0161it\u011b s rozpozn\u00e1v\u00e1n\u00edm.', color: 'bg-[#c9e6c8]', visualKey: 'geom' },
-      { title: 'Videa a animace', desc: 'Biologick\u00e9 procesy vid\u011bt na\u017eivo \u2014 bun\u011b\u010dn\u00e9 d\u011blen\u00ed, fotosynteza, ekosyst\u00e9my.', color: 'bg-[#b8d4f5]', visualKey: 'stats' },
+      { title: 'Interaktivn\u00ed atlasy', desc: 'Rostliny, \u017eivo\u010dichov\u00e9, miner\u00e1ly \u2014 p\u0159\u00edmo v se\u0161it\u011b s rozpozn\u00e1v\u00e1n\u00edm.', color: 'bg-[#c9e6c8]', visualKey: 'geom' },
+      { title: 'Videa a animace', desc: 'Biologick\u00e9 procesy vid\u011bt na\u017eivo \u2014 bun\u011b\u010dn\u00e9 d\u011blen\u00ed, fotosyntéza, ekosyst\u00e9my.', color: 'bg-[#b8d4f5]', visualKey: 'stats' },
       { title: 'Zp\u011btn\u00e1 vazba', desc: 'Testy a kv\u00edzy s okam\u017eit\u00fdm vyhodnocen\u00edm.', color: 'bg-[#fde8d0]', visualKey: 'feedback' },
       { title: 'Podle RVP 2025', desc: 'Soulad s nov\u00fdm vzd\u011bl\u00e1vac\u00edm programem.', color: 'bg-[#d0eef5]', visualKey: 'rvp' },
     ],
@@ -228,7 +228,7 @@ export const SUBJECT_PAGES: SubjectPageData[] = [
       {
         question: 'Co znamenaj\u00ed \u201e3D modely\u201c a badatelsk\u00e9 listy u p\u0159\u00edrodopisu?',
         answer:
-          '\u017d\u00e1ci pracuj\u00ed s interaktivn\u00edmi modely organism\u016f a jev\u016f a s listy, kter\u00e9 vedou k pozorov\u00e1n\u00ed, hypot\u00e9ze a z\u00e1v\u011bru \u2014 v duchu badatelsky orientovan\u00e9 v\u00fdky.',
+          '\u017d\u00e1ci pracuj\u00ed s interaktivn\u00edmi modely organism\u016f a jev\u016f a s listy, kter\u00e9 vedou k pozorov\u00e1n\u00ed, hypot\u00e9ze a z\u00e1v\u011bru \u2014 v duchu badatelsky orientovan\u00e9 v\u00fduky.',
       },
       {
         question: 'Je p\u0159\u00edrodopis vhodn\u00fd pro kombinaci ti\u0161t\u011bn\u00e9ho se\u0161itu a tabule?',
@@ -335,7 +335,7 @@ export const SUBJECT_PAGES: SubjectPageData[] = [
       {
         question: 'Co v prvouce najdu krom\u011b p\u0159\u00edrody?',
         answer:
-          'Zahrnujeme t\u00e9mata \u010dlov\u011bka ve spole\u010dnosti, bezpe\u010dnosti a orientace v okol\u016f \u0161koly a obce.',
+          'Zahrnujeme t\u00e9mata \u010dlov\u011bka ve spole\u010dnosti, bezpe\u010dnosti a orientace v okol\u00ed \u0161koly a obce.',
       },
       {
         question: 'Maj\u00ed se\u0161ity okam\u017eitou zp\u011btnou vazbu?',
@@ -389,7 +389,7 @@ export const SUBJECT_PAGES: SubjectPageData[] = [
         answer: 'Nab\u00edz\u00edme p\u00edsanky a pracovn\u00ed se\u0161ity od 1. ro\u010dn\u00edku v\u010detn\u011b pokra\u010dov\u00e1n\u00ed pro vy\u0161\u0161\u00ed ro\u010dn\u00edky 1. stupn\u011b.',
       },
       {
-        question: 'Je vhodn\u00fd \u010desk\u00fd jazyk pro diferenciaci v t\u0159\u00edd\u011b?',
+        question: 'Je vhodn\u00fd \u010desk\u00fd jazyk pro diferenciaci ve t\u0159\u00edd\u011b?',
         answer:
           'Ano. Kombinace ti\u0161t\u011bn\u00fdch se\u0161it\u016f a digit\u00e1ln\u00edch aktivit umo\u017e\u0148uje u\u010ditel\u016fm p\u0159izp\u016fsobit tempo a obt\u00ed\u017enost.',
       },

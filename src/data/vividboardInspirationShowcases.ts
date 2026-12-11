@@ -87,7 +87,7 @@ export const VIVIDBOARD_SHOWCASES: VividboardShowcase[] = [
     categoryLabel: 'Učební materiály a prezentace',
     intro: INTRO_MATERIALY,
     structureParagraphs: [
-      'Materiál systematicky prochází rovnoběžky, různoběžky a kolčí vztah. **Definice a příklady** jsou doplněné interaktivními úkoly přímo ve slidech.',
+      'Materiál systematicky prochází rovnoběžky, různoběžky a kolmost. **Definice a příklady** jsou doplněné interaktivními úkoly přímo ve slidech.',
       'Pro procvičení přidejte sadu úloh s různou obtížností a nechte žáky pracovat samostatně nebo ve dvojicích.',
     ],
   },

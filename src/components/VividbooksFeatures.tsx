@@ -309,7 +309,7 @@ export function VividbooksFeatures({ className = '', grade }: VividbooksFeatures
                 className="text-[#001161]/30 text-[13px] py-8"
                 style={{ fontFamily: "'Fenomen Sans', sans-serif" }}
               >
-                Naítání obsahu…
+                Načítání obsahu…
               </p>
             )}
             <div className="w-4 shrink-0" />

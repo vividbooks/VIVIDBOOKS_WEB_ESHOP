@@ -258,7 +258,7 @@ export function WebinarPostSurvey({
             ? 'Dotazn\u00edk na serveru nenalezen \u2014 nasa\u010fte pros\u00edm edge funkci make-server-93a20b6f (webinar-survey-submit) nebo zkuste pozd\u011bji.'
             : !res.ok
               ? `Server (${res.status}): ${rawText.slice(0, 200)}`
-              : 'Neplatn\u00e1 odpov\u011b\u0111 serveru',
+              : 'Neplatn\u00e1 odpov\u011b\u010f serveru',
         );
       }
       if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
@@ -372,7 +372,7 @@ export function WebinarPostSurvey({
         }
       >
         <p style={FF} className="text-[13px] text-[#001161]/70">
-          {'D\u011bkujeme za odpov\u011bdi \u2014 pom\u016fh\u00e1 n\u00e1m to p\u0159ipravit obsah.'}
+          {'D\u011bkujeme za odpov\u011bdi \u2014 pom\u00e1h\u00e1 n\u00e1m to p\u0159ipravit obsah.'}
         </p>
       </motion.div>
     );
