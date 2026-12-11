@@ -58,10 +58,10 @@ export function HeroRotatingFan({
   /* Celé obálky ve slidu, nic se neořezává (Vítek 11. 12. 2026: „slider je oříznutý“). Obálka ~1 : 1,41. */
   const bw = compact
     ? Math.max(70, Math.min(size.h * 0.56, size.w * 0.4))
-    : Math.max(100, Math.min(size.h * 0.52, size.w * 0.42));
+    : Math.max(100, Math.min(size.h * 0.45, size.w * 0.38));
   const stepDeg = compact ? 12 : 15;
   const maxSide = compact ? 1 : 2;
-  const bottom = size.h * (compact ? 0.08 : 0.1);
+  const bottom = size.h * (compact ? 0.1 : 0.21);
 
   return (
     <div ref={hostRef} className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
