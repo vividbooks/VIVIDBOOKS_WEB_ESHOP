@@ -6,6 +6,9 @@
  *   POST /request  → POST  …/api/registr/hooks/web/trial-request  (založení / prodloužení trialu)
  *   POST /request-atlas → totéž pro kampaň Atlas zeměpisu zdarma (/atlas-zdarma): stejný trial z webu
  *                    (se všemi ochranami) a k němu pilot Zeměpisu do září 2027 (`campaign: 'atlas-zemepis'`)
+ *   POST /request-pilot → totéž pro přihlášku k pilotování kterékoli nové řady (/pilotujte-s-nami, T-451):
+ *                    trial z webu + pilot Zeměpisu a Dějepisu do září 2027 (`campaign: 'pilot-titulu'`)
+ *                    a k tomu zápis přihlášky s vybranými řadami (jako /pilot-signup)
  *   GET  /check    → GET   …/api/registr/hooks/web/trial-check     (jen stav školy)
  *   POST /pilot-signup → POST …/api/registr/hooks/web/pilot-signup  (přihláška k pilotování nových titulů,
  *                    jen zápis; admin ji vidí v Mozku → Pilotování)
@@ -115,6 +118,41 @@ Deno.serve(async (req) => {
   // Cesta za názvem funkce: /functions/v1/kabinet-trial/<akce>
   const action = url.pathname.replace(/^.*\/kabinet-trial\/?/, '').replace(/\/+$/, '');
 
+  if (req.method === 'POST' && action === 'request-pilot') {
+    let body: unknown = {};
+    try {
+      body = await req.json();
+    } catch {
+      return json({ ok: false, status: 'rejected', code: 'INVALID', message: 'Tělo musí být JSON.' }, 400, origin);
+    }
+    const record = body && typeof body === 'object' ? (body as Record<string, unknown>) : {};
+    const { campaign: _campaign, pilot: rawPilot, ...rest } = record;
+    const pilot = rawPilot && typeof rawPilot === 'object' ? (rawPilot as Record<string, unknown>) : {};
+    const rady = Array.isArray(pilot.series) ? pilot.series.map((s) => String(s)).filter(Boolean).slice(0, 12) : [];
+    if (!rady.length) return json({ ok: false, status: 'rejected', code: 'INVALID', message: 'Vyberte aspoň jednu řadu.' }, 400, origin);
+    const payload = { ...rest, reason: 'web', campaign: 'pilot-titulu', override: false, dryRun: record.dryRun === true };
+    const trial = await forward('/trial-request', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) }, origin);
+    if (record.dryRun !== true) {
+      // Přihlášku s řadami zapíšeme vždy (admin ji vidí v Mozku → Pilotování); chyba zápisu neshodí odpověď trialu.
+      const signup = {
+        school: rest.schoolName,
+        name: rest.fullName,
+        email: rest.email,
+        subjects: rady,
+        why: pilot.why,
+        teaching: pilot.teaching,
+        source: pilot.source || '/pilotujte-s-nami',
+      };
+      try {
+        const r = await forward('/pilot-signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(signup) }, origin);
+        if (!r.ok) console.error('[kabinet-trial] pilot-signup zápis selhal:', r.status, await r.text());
+      } catch (error) {
+        console.error('[kabinet-trial] pilot-signup zápis selhal:', error instanceof Error ? error.message : error);
+      }
+    }
+    return trial;
+  }
+
   if (req.method === 'POST' && (action === 'request' || action === 'request-atlas')) {
     let body: unknown = {};
     try {
@@ -168,5 +206,5 @@ Deno.serve(async (req) => {
     return forward(`/trial-check?${params.toString()}`, { method: 'GET' }, origin);
   }
 
-  return json({ ok: false, message: 'Neznámá akce. Použij POST /request, POST /request-atlas nebo GET /check.' }, 404, origin);
+  return json({ ok: false, message: 'Neznámá akce. Použij POST /request, POST /request-atlas, POST /request-pilot nebo GET /check.' }, 404, origin);
 });
