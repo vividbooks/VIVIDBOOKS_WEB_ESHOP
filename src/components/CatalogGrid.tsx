@@ -1280,7 +1280,8 @@ export default function CatalogGrid({ variant = 'live' }: { variant?: 'live' | '
         textLight: true,
       }] : []),
       // Nová verze homepage (test / localhost): slide nových titulů, zatím mimo CMS.
-      ...(isTestVariant ? [mapCmsSlide(NEW_TITLES_FYZIKA_SLIDE)] : []),
+      /* Slide Fyziky KzK vyřazen 11. 12. 2026: pořadí hera řídí jen CMS (Vítek: 1) Mraky nových titulů 2) Pilotujte s námi 3) Revize RVP 4) Hledáte inspiraci 5) Přijímací zkoušky). */
+      ...(false && isTestVariant ? [mapCmsSlide(NEW_TITLES_FYZIKA_SLIDE)] : []),
       ...cmsHeroSlides
         .filter((s: any) => !(isTestVariant && HIDDEN_ON_NEW_HOMEPAGE.has(String(s.id))))
         .map(mapCmsSlide),
