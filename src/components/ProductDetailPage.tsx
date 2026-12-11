@@ -691,9 +691,6 @@ export function ProductDetailPage({
   isDistributorMode = false,
   onProductSelect,
 }: ProductDetailPageProps) {
-  const [flipbookOpen, setFlipbookOpen] = useState(false);
-  /** Myš nad obálkou sešitu → zvýraznit tlačítko „Prolistovat ukázku“ pod ní. */
-  const [bookCoverHover, setBookCoverHover] = useState(false);
   const flipbookSectionRef = useRef<HTMLDivElement | null>(null);
   /**
    * Varianta stránky sešitu se záložkami (Vítek 29. 11. 2026): na localhostu výchozí pro všechny sešity,
@@ -723,19 +720,6 @@ export function ProductDetailPage({
   const mainCtaRef = useRef<HTMLDivElement | null>(null);
   const [mainCtaOutOfView, setMainCtaOutOfView] = useState(false);
   const [videoPreviewOpen, setVideoPreviewOpen] = useState(false);
-  /** Lightbox ukázky: stránka pod ním se nesmí posouvat (ani když se v iframe něco scrolluje do pohledu). */
-  useEffect(() => {
-    if (!flipbookOpen) return;
-    const html = document.documentElement;
-    const prevHtml = html.style.overflow;
-    const prevBody = document.body.style.overflow;
-    html.style.overflow = 'hidden';
-    document.body.style.overflow = 'hidden';
-    return () => {
-      html.style.overflow = prevHtml;
-      document.body.style.overflow = prevBody;
-    };
-  }, [flipbookOpen]);
 
   useEffect(() => {
     // Lišta jen když jsou tlačítka nad horním okrajem (už odscrollovaná), ne před nimi.
@@ -852,7 +836,8 @@ export function ProductDetailPage({
       section.scrollIntoView({ behavior: 'smooth', block: 'start' });
       return;
     }
-    setFlipbookOpen(true);
+    /** Vyskakovací listování je pryč (Vítek 11. 12. 2026) — kde vložená ukázka není, otevře se v novém okně. */
+    if (flipbookUrl) window.open(flipbookUrl, '_blank', 'noopener,noreferrer');
   };
   const catColors = CATEGORY_COLORS[product.category] || CATEGORY_COLORS['default'];
   const categoryBaseForMsmt = (product.category || '').replace(/\s+\d+\.\s*stupe.*$/i, '').trim();
@@ -2898,8 +2883,7 @@ export function ProductDetailPage({
                           key={heroDisplaySrc}
                           src={heroDisplaySrc}
                           alt={product.name}
-                          onOpen={hasFlipbook ? openFlipbook : undefined}
-                          onOpenChange={setBookCoverHover}
+                          /* Obálka se neotevírá (Vítek 11. 12. 2026: listovací pop-up úplně pryč). */
                           imgClassName="w-auto max-w-[min(88vw,276px)] object-contain max-h-[min(58vw,232px)] sm:max-w-[min(331px,60vw)] sm:max-h-[242px] md:max-h-[270px] lg:max-h-[304px]"
                           onLoad={(e: React.SyntheticEvent<HTMLImageElement>) => {
                             const img = e.currentTarget;
@@ -2974,11 +2958,7 @@ export function ProductDetailPage({
                       <button
                         type="button"
                         onClick={openFlipbook}
-                        className={`${imagePanelActionBtnClass} ${
-                          bookCoverHover
-                            ? '!border-[#001161] !bg-[#001161] !text-white scale-[1.03] shadow-[0_8px_22px_rgba(0,17,97,0.3)]'
-                            : ''
-                        }`}
+                        className={imagePanelActionBtnClass}
                       >
                         <BookOpen className="h-3.5 w-3.5 shrink-0" />
                         {'Prolistovat uk\u00e1zku'}
@@ -3581,78 +3561,6 @@ export function ProductDetailPage({
 
       {isDigitalPresentation && relatedSectionEl}
 
-      {/* ── Flipbook modal — rendered via portal to escape transform contexts ── */}
-      {createPortal(
-        <AnimatePresence>
-          {flipbookOpen && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              className="fixed inset-0 z-[9999] flex items-center justify-center p-4 sm:p-8"
-              onClick={() => setFlipbookOpen(false)}
-            >
-              {/* Backdrop */}
-              <div className="absolute inset-0 bg-black/75 backdrop-blur-sm" />
-
-              {/* Lightbox container */}
-              <motion.div
-                initial={{ opacity: 0, scale: 0.94, y: 16 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.94, y: 16 }}
-                transition={{ duration: 0.25, ease: [0.32, 0.72, 0, 1] }}
-                className="relative z-10 flex flex-col bg-white rounded-[24px] overflow-hidden shadow-2xl w-full max-w-5xl"
-                style={{ height: 'min(82vh, 780px)' }}
-                onClick={(e) => e.stopPropagation()}
-              >
-                {/* Header */}
-                <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 bg-white shrink-0">
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-xl bg-[#001161]/5 flex items-center justify-center">
-                      <BookOpen className="w-4 h-4 text-[#001161]" />
-                    </div>
-                    <div>
-                      <p className="text-[14px] font-bold text-[#001161] font-['Fenomen_Sans',sans-serif] leading-tight">{product.name}</p>
-                      <p className="text-[11px] text-gray-400">{'Uk\u00e1zka publikace'}</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <a
-                      href={flipbookUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center gap-1.5 px-3 py-1.5 text-[12px] text-gray-500 hover:text-[#001161] hover:bg-gray-50 rounded-lg transition-colors font-medium"
-                    >
-                      <ExternalLink className="w-3.5 h-3.5" />
-                      {'Otev\u0159\u00edt v okn\u011b'}
-                    </a>
-                    <button
-                      onClick={() => setFlipbookOpen(false)}
-                      className="w-8 h-8 flex items-center justify-center rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-500 hover:text-gray-800 transition-all cursor-pointer"
-                    >
-                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                      </svg>
-                    </button>
-                  </div>
-                </div>
-
-                {/* iframe */}
-                <div className="flex-1 overflow-hidden bg-gray-50">
-                  <iframe
-                    src={flipbookFrameUrl}
-                    className="w-full h-full border-none"
-                    title="Flipbook"
-                    allow="fullscreen; clipboard-read; clipboard-write; gyroscope; encrypted-media; picture-in-picture"
-                  />
-                </div>
-              </motion.div>
-            </motion.div>
-          )}
-        </AnimatePresence>,
-        document.body
-      )}
 
       {typeof document !== 'undefined' &&
         createPortal(
