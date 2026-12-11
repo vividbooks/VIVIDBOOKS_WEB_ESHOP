@@ -353,7 +353,7 @@ export const CESKY_JAZYK_PRINCIPLY: SubjectMethodPrinciple[] = [
   },
   {
     visualId: 3,
-    title: 'Postupné náročnější úlohy',
+    title: 'Postupně náročnější úlohy',
     body:
       'Od jednoduchých cvičení k delším textům — vždy s jasnou návazností a podporou.',
   },

@@ -323,7 +323,7 @@ export function DvppVideoDetailPage() {
       <div className="min-h-screen flex items-center justify-center">
         <div className="flex flex-col items-center gap-4 text-[#001161]/40">
           <div className="w-10 h-10 rounded-full border-2 border-[#001161]/20 border-t-[#001161]/60 animate-spin" />
-          <p className="text-[14px]" style={{ fontFamily: ff }}>{'Ověřujeme přístup ke záznamu...'}</p>
+          <p className="text-[14px]" style={{ fontFamily: ff }}>{'Ověřujeme přístup k záznamu...'}</p>
         </div>
       </div>
     );

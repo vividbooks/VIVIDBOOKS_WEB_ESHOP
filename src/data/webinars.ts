@@ -170,7 +170,7 @@ export const WEBINARS: Webinar[] = [
     description:
       'Na webin\u00e1\u0159i se zam\u011b\u0159\u00edme na zm\u011bny, kter\u00e9 p\u0159in\u00e1\u0161\u00ed do v\u00fduky matematiky nov\u00fd RVP. Pod\u00edv\u00e1me se na glob\u00e1ln\u00ed referen\u010dn\u00ed r\u00e1mec, nov\u00e1 t\u00e9mata a na jejich konkr\u00e9tn\u00ed zpracov\u00e1n\u00ed v pracovn\u00edch se\u0161itech Vividbooks Matematika.',
     perks:
-      '\u00da\u010dastn\u00edci webin\u00e1\u0159e z\u00edsk\u00e1 p\u0159\u00edstup do aplikace Vividbooks zcela zdarma. Obdr\u017e\u00ed tak\u00e9 DVPP certifik\u00e1t.',
+      '\u00da\u010dastn\u00edci webin\u00e1\u0159e z\u00edskaj\u00ed p\u0159\u00edstup do aplikace Vividbooks zcela zdarma. Obdr\u017e\u00ed tak\u00e9 DVPP certifik\u00e1t.',
     targetAudience: 'Pro u\u010ditele matematiky',
     thumbnailVariant: 1,
     isPast: true,
@@ -232,7 +232,7 @@ export const WEBINARS: Webinar[] = [
     highlightQuote:
       'Geometrii na 1. stupni m\u016f\u017eete vyu\u010dovat hrav\u011b a s porozum\u011bn\u00edm \u2014 ne jen jako opakovac\u00ed blok.',
     description:
-      'Geometrie na 1. stupni b\u00fdv\u00e1 \u010dasto opa\u010dovanou \u010d\u00e1st\u00ed u\u010debn\u00edho pl\u00e1nu. Uk\u00e1\u017eeme si, jak ji zasadit do kontextu a vyu\u010dovat ji hrav\u011b a s\u00a0porozum\u011bn\u00edm.',
+      'Geometrie na 1. stupni b\u00fdv\u00e1 \u010dasto opom\u00edjenou \u010d\u00e1st\u00ed u\u010debn\u00edho pl\u00e1nu. Uk\u00e1\u017eeme si, jak ji zasadit do kontextu a vyu\u010dovat ji hrav\u011b a s\u00a0porozum\u011bn\u00edm.',
     perks:
       '\u00da\u010dastn\u00edci webin\u00e1\u0159e z\u00edsk\u00e1 p\u0159\u00edstup do aplikace Vividbooks zcela zdarma. Obdr\u017e\u00ed tak\u00e9 DVPP certifik\u00e1t.',
     targetAudience: 'Pro u\u010ditele 1.\u00a0stupn\u011b',

@@ -18,7 +18,7 @@ function p(text: string): string {
 function cta(href: string, label: string): string {
   return `<p style="margin:6px 0 18px;"><a href="${href}" style="display:inline-block;background:#F06632;color:#ffffff;font-weight:800;font-size:15px;padding:13px 26px;border-radius:100px;text-decoration:none;">${label}</a></p>`;
 }
-const hi = 'Dobrý den {{first_name|učiteli}},';
+const hi = 'Dobrý den, {{first_name|učiteli}},';
 /** Engine inline HTML kroků neobaluje — brand šablonu přidáme tady (stejná jako u webinářů). */
 function wrap(subtitle: string, body: string): string {
   return buildVividbooksBrandShell({ title: 'DVPP zdarma', headerSubtitle: subtitle, content: body, headExtra: EMAIL_FORCE_LIGHT_HEAD });

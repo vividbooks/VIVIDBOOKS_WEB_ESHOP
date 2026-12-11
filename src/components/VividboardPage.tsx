@@ -467,7 +467,7 @@ export function VividboardPage() {
       {/* Vytvořit materiály… */}
       <SectionShell className="bg-[#f5f7fb] text-center">
         <h2 className={`${cooper} text-[#001161] text-[24px] md:text-[32px] mb-8 md:mb-10 max-w-[560px] mx-auto leading-tight`}>
-          Vytvořit materiály ve Vividboard zvládne každý!
+          Vytvořit materiály ve Vividboardu zvládne každý!
         </h2>
         <div className="max-w-[920px] mx-auto rounded-2xl overflow-hidden border border-[#001161]/10 shadow-[0_20px_50px_-20px_rgba(0,17,97,0.18)] bg-white">
           <img

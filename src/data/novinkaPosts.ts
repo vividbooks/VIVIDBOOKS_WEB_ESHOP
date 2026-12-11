@@ -46,7 +46,7 @@ export const NOVINKA_POSTS: NovinkaPost[] = [
     slug: 'vividboard-aktualizace-jaro-2026',
     title: 'Vividboard: velk\u00e1 aktualizace na jaro 2026',
     excerpt:
-      'Vividboard z\u00edskal \u0159adu nov\u00fdch funkc\u00ed \u2014 sd\u00edlen\u00ed tabule v re\u00e1ln\u00e9m \u010dase, nov\u00e9 \u0161ablony pro matematiku a p\u0159\u00edrodov\u011bdn\u00e9 p\u0159edm\u011bty a vylep\u0161en\u00e9 export do PDF.',
+      'Vividboard z\u00edskal \u0159adu nov\u00fdch funkc\u00ed \u2014 sd\u00edlen\u00ed tabule v re\u00e1ln\u00e9m \u010dase, nov\u00e9 \u0161ablony pro matematiku a p\u0159\u00edrodov\u011bdn\u00e9 p\u0159edm\u011bty a vylep\u0161en\u00fd export do PDF.',
     author: 'Produktov\u00fd t\u00fdm',
     date: '20. \u00fanora 2026',
     readTime: 4,
@@ -76,7 +76,7 @@ export const NOVINKA_POSTS: NovinkaPost[] = [
       { type: 'paragraph', text: 'Otev\u00edr\u00e1me registrace na DVPP webin\u00e1\u0159e pro jarn\u00ed s\u00e9rii 2026. Webin\u00e1\u0159e jsou akreditovan\u00e9 M\u0160MT a jsou zdarma pro u\u010ditele, kte\u0159\u00ed vyu\u017e\u00edvaj\u00ed produkty Vividbooks.' },
       { type: 'heading', text: 'Pl\u00e1novan\u00e1 t\u00e9mata' },
       { type: 'paragraph', text: 'Bude se konat p\u011bt webin\u00e1\u0159\u016f: Interaktivn\u00ed v\u00fduka s Vividbooks, Pr\u00e1ce s digit\u00e1ln\u00edm obsahem, Motivace \u017e\u00e1k\u016f, Hodnocen\u00ed v digit\u00e1ln\u00ed dob\u011b a Sp\u00e1nek a koncentrace \u017e\u00e1k\u016f. Ka\u017ed\u00fd webin\u00e1\u0159 trv\u00e1 90 minut.' },
-      { type: 'quote', text: 'Webin\u00e1\u0159e Vividbooks jsou praktick\u00e9, ne te\u00f3rie. Odnesu si v\u017edy n\u011bco, co hned vyu\u017eiji.', author: 'U\u010ditelka Z\u0160 Praha' },
+      { type: 'quote', text: 'Webin\u00e1\u0159e Vividbooks jsou praktick\u00e9, ne teorie. Odnesu si v\u017edy n\u011bco, co hned vyu\u017eiji.', author: 'U\u010ditelka Z\u0160 Praha' },
     ],
   },
   {
@@ -84,7 +84,7 @@ export const NOVINKA_POSTS: NovinkaPost[] = [
     slug: 'spoluprace-s-ministerstvem',
     title: 'Vividbooks spolupracuje s Ministerstvem \u0161kolstv\u00ed na digit\u00e1ln\u00ed transformaci',
     excerpt:
-      'Vividbooks se stalo jednou z partnerskych organizac\u00ed projektu digit\u00e1ln\u00ed transformace z\u00e1kladn\u00edch \u0161kol. V r\u00e1mci projektu z\u00edsk\u00e1 v\u00edce ne\u017e 500 \u0161kol bezplatn\u00fd p\u0159\u00edstup k na\u0161im u\u010debnic\u00edm.',
+      'Vividbooks se stalo jednou z partnerských organizac\u00ed projektu digit\u00e1ln\u00ed transformace z\u00e1kladn\u00edch \u0161kol. V r\u00e1mci projektu z\u00edsk\u00e1 v\u00edce ne\u017e 500 \u0161kol bezplatn\u00fd p\u0159\u00edstup k na\u0161im u\u010debnic\u00edm.',
     author: 'Vividbooks t\u00fdm',
     date: '3. \u00fanora 2026',
     readTime: 3,

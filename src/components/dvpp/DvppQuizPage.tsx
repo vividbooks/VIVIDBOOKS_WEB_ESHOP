@@ -39,7 +39,7 @@ const QUESTIONS: Q[] = [
 ];
 
 const TYPES: Record<string, { title: string; text: string }> = {
-  badatel: { title: 'Badatel', text: 'Necháte děti přijít na věci samy. Vyberali jsme vám záznamy s pokusy, aktivitami a otázkami, které rozjedou hodinu.' },
+  badatel: { title: 'Badatel', text: 'Necháte děti přijít na věci samy. Vybrali jsme vám záznamy s pokusy, aktivitami a otázkami, které rozjedou hodinu.' },
   trener: { title: 'Trenér', text: 'Věříte, že dovednost dělá opakování. Doporučíme diferenciaci, procvičování a hodnocení, které nezabere večer.' },
   vypravec: { title: 'Vypravěč', text: 'Umíte děti vtáhnout. Doporučíme záznamy o motivaci, výkladu s příběhem a interaktivní tabuli.' },
   architekt: { title: 'Architekt', text: 'Máte rádi plán a strukturu. Doporučíme ŠVP, nové RVP, AI v přípravě a systém hodnocení.' },

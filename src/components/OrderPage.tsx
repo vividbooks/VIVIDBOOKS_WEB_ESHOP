@@ -2744,7 +2744,7 @@ export function OrderPage() {
                         <motion.div key="vividboard" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.22 }} className="overflow-hidden">
                           <div id="order-field-step2-vividboard" className="bg-[#FEE2E2] rounded-[20px] p-4 sm:p-6">
                             <h2 className="font-['Fenomen_Sans',sans-serif] font-black text-[#991B1B] text-[18px] sm:text-[22px] mb-2">{'Nástroj Vividboard'}</h2>
-                            <p style={FF} className="text-[#991B1B]/70 text-[13px] mb-5">{'Interaktivní tabule pro učitele — počet tříd nebo učitelského účtu.'}</p>
+                            <p style={FF} className="text-[#991B1B]/70 text-[13px] mb-5">{'Interaktivní tabule pro učitele — počet tříd nebo učitelských účtů.'}</p>
                             <div className="flex flex-col gap-3 rounded-[12px] bg-white/60 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5 sm:py-3">
                               <span style={FF} className="text-[#991B1B] text-[14px] font-semibold min-w-0 pr-2">{'Počet licencí'}</span>
                               <OrderStepper value={vividboardCount} onChange={setVividboardCount} min={1} />

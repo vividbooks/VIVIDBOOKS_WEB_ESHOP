@@ -2040,7 +2040,7 @@ export default function CatalogGrid({ variant = 'live' }: { variant?: 'live' | '
                               typeof (slideView as any).ctaLabel === 'string' &&
                               (slideView as any).ctaLabel.trim()
                                 ? (slideView as any).ctaLabel.trim()
-                                : 'Dozvědět se co je nového',
+                                : 'Dozvědět se, co je nového',
                             ctaLink: (slideView as any).ctaLink,
                             link: (slideView as any).link || '/aplikace',
                           }}

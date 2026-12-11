@@ -545,9 +545,9 @@ const getDescription = (p: any): string => {
   const descMap: Record<string, string> = {
     'Matematika': 'Pracovn\u00ed se\u0161it pln\u00fd p\u0159\u00edklad\u016f, kter\u00e9 vedou \u017e\u00e1ky k systematick\u00e9mu pochopen\u00ed matematiky krok za krokem.',
     'Anglick\u00fd jazyk': 'Modern\u00ed pracovn\u00ed se\u0161it pro v\u00fduku angli\u010dtiny, kter\u00fd kombinuje gramatiku, slovn\u00ed z\u00e1sobu a komunika\u010dn\u00ed dovednosti.',
-    'Fyzika': 'Se\u0161it propojuje teorii s praxemi pokusy a \u00falohami z b\u011b\u017en\u00e9ho \u017eivota.',
-    'Chemie': 'Pracovn\u00ed se\u0161it pokr\u00fdv\u00e1 cel\u00e9 spektrum gymn\u00e1zi\u00e1ln\u00ed i z\u00e1kladn\u00ed chemie s d\u016erazem na pochopen\u00ed.',
-    'P\u0159\u00edrodopis': 'Komplexn\u00ed pr\u016fvodce p\u0159\u00edrodop\u00edsem s kresleny\u0304mi ilustracemi a interaktivn\u00edmi \u00falohami.',
+    'Fyzika': 'Se\u0161it propojuje teorii s praxí, pokusy a \u00falohami z b\u011b\u017en\u00e9ho \u017eivota.',
+    'Chemie': 'Pracovn\u00ed se\u0161it pokr\u00fdv\u00e1 cel\u00e9 spektrum gymnazi\u00e1ln\u00ed i z\u00e1kladn\u00ed chemie s d\u016frazem na pochopen\u00ed.',
+    'P\u0159\u00edrodopis': 'Komplexn\u00ed pr\u016fvodce p\u0159\u00edrodopisem s kreslen\u00fdmi ilustracemi a interaktivn\u00edmi \u00falohami.',
   };
   const cat = p.category || '';
   return descMap[cat] || '';

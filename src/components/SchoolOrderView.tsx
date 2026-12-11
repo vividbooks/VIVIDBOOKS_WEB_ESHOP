@@ -220,7 +220,7 @@ export function SchoolOrderView({
   /* ── submit ── */
   const handleSubmitOrder = async () => {
     if (!schoolInfo.fullName || !schoolInfo.email || !schoolInfo.phone || !schoolInfo.vat) {
-      alert('Pros\u00edm vypln\u011bte v\u0161echna povinn\u00e1 pole ozna\u010den\u00e1 hv\u011bzdi\u010dkou.');
+      alert('Pros\u00edm, vypl\u0148te v\u0161echna povinn\u00e1 pole ozna\u010den\u00e1 hv\u011bzdi\u010dkou.');
       return;
     }
     setIsSubmitting(true);
@@ -432,7 +432,7 @@ export function SchoolOrderView({
             </select>
             <div className="relative">
               <Input
-                placeholder={'\u00cd\u010c \u0161koly (8 nebo 10 \u010d\u00edslic) *'}
+                placeholder={'I\u010c \u0161koly (8 nebo 10 \u010d\u00edslic) *'}
                 value={schoolInfo.vat}
                 onChange={e => handleVatChange(e.target.value)}
                 className="bg-white pr-10 font-['Fenomen_Sans',sans-serif] text-[16px] h-[50px]"

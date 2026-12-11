@@ -446,7 +446,7 @@ function CatalogHero() {
         <Badge inverse={is2027}>{'Podle RVP'}</Badge>
       </div>
       <p className="mt-7 text-[22px] font-normal md:text-[24px]" style={{ fontFamily: FF }}>
-        {'Děkujeme že s námi učíte!'}
+        {'Děkujeme, že s námi učíte!'}
       </p>
       </div>
     </section>

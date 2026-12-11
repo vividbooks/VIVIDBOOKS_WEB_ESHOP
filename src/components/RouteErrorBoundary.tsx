@@ -39,7 +39,7 @@ export function RouteErrorBoundary() {
     >
       <h1 className="text-lg font-bold text-[#001161]">Něco se pokazilo</h1>
       <p className="max-w-md text-[14px] leading-relaxed text-slate-600">
-        Zkuste obnovit stránku. Pokud se chyba opakuje, napište nám prosím, co jste dělali před tím.
+        Zkuste obnovit stránku. Pokud se chyba opakuje, napište nám prosím, co jste dělali předtím.
       </p>
       {import.meta.env.DEV ? (
         <pre className="max-w-full overflow-x-auto rounded-lg bg-slate-100 p-3 text-left text-[11px] text-slate-700">

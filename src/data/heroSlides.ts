@@ -587,7 +587,7 @@ export type HeroBooksFanArrangement = 'grid' | 'row' | 'fan';
 export function normalizeHeroBooksFanArrangement(raw: unknown): HeroBooksFanArrangement {
   const s = typeof raw === 'string' ? raw.trim().toLowerCase() : '';
   if (s === 'row' || s === 'rada' || s === 'řada') return 'row';
-  if (s === 'fan' || s === 'vejir' || s === 'vějíř' || s === 'vejír') return 'fan';
+  if (s === 'fan' || s === 'vejir' || s === 'vějíř' || s === 'vějíř') return 'fan';
   if (s === 'grid' || s === 'mrizka' || s === 'mřížka') return 'grid';
   return 'grid';
 }
@@ -1022,7 +1022,7 @@ export const HERO_SLIDES: HeroSlide[] = [
     id: 'slide-4',
     bg: '#c9e6c8',
     title: '\u0160koln\u00ed rok 2026/27',
-    subtitle: 'Nov\u00e9 tituly, roz\u0161\u00ed\u0159en\u00e1 \u0159ada Matematika 2. stup\u0148e a P\u0159\u00edrodopis',
+    subtitle: 'Nov\u00e9 tituly, roz\u0161\u00ed\u0159en\u00e1 \u0159ada Matematika 2. stupn\u011b a P\u0159\u00edrodopis',
     badges: ['Novinky', 'Aktu\u00e1ln\u00ed RVP'],
     bottom: 'Objednejte v\u010das!',
     order: 4,
