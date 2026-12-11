@@ -262,6 +262,7 @@ const SERIES_RANKS: Array<[RegExp, number, string]> = [
   [/pisanka pro nevazane/, 6, 'Písanky pro vázané a nevázané písmo'],
   [/pisanka velkych/, 7, 'Písanka velkých písmen'],
   [/cteni o/, 8, 'Čtení'],
+  [/prijimaci zkousk/, 95, 'Přijímací zkoušky'],
   [/atlas/, 90, 'Školní atlasy'],
   [/muj zemepis regionalni|moj[ei] zemepis regionalni/, 31, 'Můj Zeměpis regionální – Učebnice / portfolio'],
   [/zemepis regionalni/, 30, 'Zeměpis regionální – Pracovní sešit'],
