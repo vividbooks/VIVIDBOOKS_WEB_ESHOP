@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
-import { ArrowLeft, Loader2, Minus, Package, Plus, ShoppingCart } from 'lucide-react';
+import { ArrowLeft, Check, Gift, Loader2, Minus, Package, Plus, ShoppingCart } from 'lucide-react';
 import { projectId, publicAnonKey } from '../utils/supabase/info';
 import { useProducts } from '../contexts/ProductsContext';
 import { useCart } from '../contexts/CartContext';
@@ -15,6 +15,15 @@ import {
   subjectBundleQuantitiesRawCatalogSumHaler,
   subjectBundleSelectionPaidListSumHaler,
   bundleIsNxPlusOneSubject,
+  allocateBundleUnitPrices,
+  buildBundleOrderCartLines,
+  bundlesUntilNextFree,
+  bundleVariantCombos,
+  normalizeBundleChoiceGroups,
+  normalizeFreeEveryN,
+  readBundleOrderFromCart,
+  summarizeBundleOrder,
+  type BundleOrderCounts,
   type ProductBundleRecord,
 } from '../utils/bundlePricing';
 import { getProductUnitPriceInHaler } from './cartUpsellUtils';
@@ -37,6 +46,101 @@ function formatKc(haler: number): string {
   })} Kč`;
 }
 
+/** 1 balíček, 2–4 balíčky, 5+ balíčků (0 balíčků). */
+export function balickyText(n: number): string {
+  const abs = Math.abs(n);
+  if (abs === 1) return `${n} balíček`;
+  if (abs >= 2 && abs <= 4) return `${n} balíčky`;
+  return `${n} balíčků`;
+}
+
+function titulyText(n: number): string {
+  if (n === 1) return '1 titul';
+  if (n >= 2 && n <= 4) return `${n} tituly`;
+  return `${n} titulů`;
+}
+
+/** Nápověda k pravidlu „každý N-tý balíček zdarma“ podle aktuálního počtu. */
+export function freeHintText(total: number, free: number, n: number): string {
+  if (n < 2) return '';
+  if (total <= 0) return `Každý ${n}. balíček máte zdarma.`;
+  const missing = bundlesUntilNextFree(total, n);
+  if (free <= 0) return `Přidejte ještě ${balickyText(missing)} a ${n}. balíček máte zdarma.`;
+  if (missing === n) return `Máte ${balickyText(free)} zdarma.`;
+  return `Máte ${balickyText(free)} zdarma. Přidejte ještě ${balickyText(missing)} a další balíček máte zdarma.`;
+}
+
+function freeEveryNBadgeText(n: number): string {
+  return `${n}. balíček zdarma`;
+}
+
+function QtyStepper({
+  value,
+  onChange,
+  label,
+}: {
+  value: number;
+  onChange: (next: number) => void;
+  label: string;
+}) {
+  return (
+    <div className="shrink-0 flex items-center gap-1.5">
+      <button
+        type="button"
+        aria-label={`Ubrat — ${label}`}
+        disabled={value <= 0}
+        onClick={() => onChange(Math.max(0, value - 1))}
+        className="inline-flex h-10 w-10 items-center justify-center rounded-[12px] border border-[#001161]/15 bg-white text-[#001161] disabled:opacity-30 hover:bg-[#001161]/05 cursor-pointer touch-manipulation"
+      >
+        <Minus className="w-4 h-4" />
+      </button>
+      <input
+        type="text"
+        inputMode="numeric"
+        pattern="[0-9]*"
+        aria-label={`Počet balíčků — ${label}`}
+        value={value > 0 ? String(value) : ''}
+        placeholder="0"
+        onChange={(e) => {
+          const digits = e.target.value.replace(/\D/g, '').slice(0, 4);
+          onChange(digits ? Math.max(0, Number.parseInt(digits, 10)) : 0);
+        }}
+        className="h-10 w-14 shrink-0 rounded-[12px] border border-[#001161]/15 bg-white px-1 text-center text-[16px] font-bold text-[#001161] tabular-nums outline-none placeholder:text-[#001161]/25 focus-visible:ring-2 focus-visible:ring-[#001161]/25"
+      />
+      <button
+        type="button"
+        aria-label={`Přidat — ${label}`}
+        onClick={() => onChange(value + 1)}
+        className="inline-flex h-10 w-10 items-center justify-center rounded-[12px] bg-[#001161] text-white hover:bg-[#000a3d] cursor-pointer touch-manipulation"
+      >
+        <Plus className="w-4 h-4" />
+      </button>
+    </div>
+  );
+}
+
+function StepHeading({ n, title, subtitle }: { n: number; title: string; subtitle?: string }) {
+  return (
+    <div className="flex items-start gap-3 mb-5">
+      <span
+        aria-hidden
+        className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#001161] text-white font-['Fenomen_Sans',sans-serif] text-[15px] font-bold"
+      >
+        {n}
+      </span>
+      <div className="min-w-0">
+        <p className="text-[11px] uppercase tracking-wide text-[#001161]/40 font-bold m-0">{`Krok ${n}`}</p>
+        <h2 className="font-['Cooper_Light',serif] text-[#001161] text-[24px] md:text-[26px] leading-tight m-0">
+          {title}
+        </h2>
+        {subtitle ? (
+          <p className="font-['Fenomen_Sans',sans-serif] text-[14px] text-[#001161]/60 leading-snug mt-1 m-0">{subtitle}</p>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
 function uzavreneSadyText(pocetSad: number): string {
   if (pocetSad <= 0) return '';
   if (pocetSad === 1) return '1× uzavřená sada';
@@ -48,7 +152,7 @@ export function BundlePage() {
   const { bundleId } = useParams<{ bundleId: string }>();
   const navigate = useNavigate();
   const { products, isLoading: productsLoading } = useProducts();
-  const { addItem, openCart } = useCart();
+  const { openCart, items: cartItems, replaceBundleOrder } = useCart();
 
   const [bundles, setBundles] = useState<ProductBundleRecord[]>([]);
   const [fetchError, setFetchError] = useState<string | null>(null);
@@ -56,6 +160,10 @@ export function BundlePage() {
   const [adding, setAdding] = useState(false);
   /** Počty kusů u `nx_plus_one_subject` (productId → ks). */
   const [subjectQtyById, setSubjectQtyById] = useState<Record<string, number>>({});
+  /** Standardní balíček: počty balíčků podle varianty (comboKey → ks), T-512. */
+  const [orderCounts, setOrderCounts] = useState<BundleOrderCounts>({});
+  const [countsInitFor, setCountsInitFor] = useState<string | null>(null);
+  const [savedFlash, setSavedFlash] = useState(false);
 
   const loadBundles = useCallback(async () => {
     setLoading(true);
@@ -101,6 +209,75 @@ export function BundlePage() {
       .map((id) => products.find((p) => String(p.id) === String(id)))
       .filter(Boolean) as any[];
   }, [bundle, products]);
+
+  const variantCombos = useMemo(
+    () => (bundle && !isSubjectBundle ? bundleVariantCombos(bundle) : []),
+    [bundle, isSubjectBundle],
+  );
+  const choiceGroups = useMemo(
+    () => (bundle && !isSubjectBundle ? normalizeBundleChoiceGroups(bundle) : []),
+    [bundle, isSubjectBundle],
+  );
+  const freeEveryN = bundle && !isSubjectBundle ? normalizeFreeEveryN(bundle) : 0;
+  const replacedIdSet = useMemo(
+    () => new Set(choiceGroups.flatMap((g) => g.replaces)),
+    [choiceGroups],
+  );
+  const cartOrder = useMemo(
+    () => (bundle && !isSubjectBundle ? readBundleOrderFromCart(cartItems, bundle) : null),
+    [bundle, isSubjectBundle, cartItems],
+  );
+  const orderSummary = useMemo(
+    () => (bundle && !isSubjectBundle ? summarizeBundleOrder(bundle, orderCounts, products, variantCombos) : null),
+    [bundle, isSubjectBundle, orderCounts, products, variantCombos],
+  );
+
+  const availableComboKeys = useMemo(() => {
+    const out = new Set<string>();
+    if (!bundle) return out;
+    for (const c of variantCombos) {
+      if (allocateBundleUnitPrices(products, c.productIds, bundle.bundlePriceHaler).length === c.productIds.length) {
+        out.add(c.key);
+      }
+    }
+    return out;
+  }, [bundle, variantCombos, products]);
+  const fixedIdSet = useMemo(
+    () => new Set((bundle?.productIds || []).filter((id) => !replacedIdSet.has(String(id))).map(String)),
+    [bundle, replacedIdSet],
+  );
+  const countsMatchCart = useMemo(() => {
+    if (!cartOrder || cartOrder.totalSets <= 0) return false;
+    const keys = new Set([...Object.keys(cartOrder.counts), ...Object.keys(orderCounts)]);
+    for (const k of keys) {
+      if ((cartOrder.counts[k] ?? 0) !== (orderCounts[k] ?? 0)) return false;
+    }
+    return true;
+  }, [cartOrder, orderCounts]);
+
+  /** Výchozí počty: co už je v košíku (úprava), jinak 1 balíček výchozí varianty. */
+  useEffect(() => {
+    if (!bundle || isSubjectBundle || variantCombos.length === 0) return;
+    if (countsInitFor === bundle.id) return;
+    if (cartOrder && cartOrder.totalSets > 0) {
+      setOrderCounts({ ...cartOrder.counts });
+    } else {
+      const def = variantCombos.find((c) => c.isDefault) ?? variantCombos[0];
+      setOrderCounts({ [def.key]: 1 });
+    }
+    setCountsInitFor(bundle.id);
+  }, [bundle, isSubjectBundle, variantCombos, cartOrder, countsInitFor]);
+
+  const setComboCount = (key: string, next: number) => {
+    setSavedFlash(false);
+    setOrderCounts((prev) => {
+      const copy = { ...prev };
+      const n = Math.max(0, Math.floor(next));
+      if (n <= 0) delete copy[key];
+      else copy[key] = n;
+      return copy;
+    });
+  };
 
   const eligibleSubjectProducts = useMemo(() => {
     if (!bundle || !isSubjectBundle) return [];
@@ -205,15 +382,20 @@ export function BundlePage() {
     }
     setAdding(true);
     try {
-      const instanceId =
+      const baseId =
         typeof crypto !== 'undefined' && crypto.randomUUID
           ? crypto.randomUUID()
           : `bi-${Date.now()}`;
-      const lines = buildBundleCartLines(products, bundle, instanceId);
-      if (lines.length === 0) return;
-      for (const line of lines) {
-        addItem(line);
+      const total = orderSummary?.totalSets ?? 0;
+      if (total <= 0) {
+        /** Úprava na 0 = odebrat objednávku balíčku z košíku. */
+        if (cartOrder?.hasLines) replaceBundleOrder(bundle.id, []);
+        return;
       }
+      const lines = buildBundleOrderCartLines(products, bundle, baseId, orderCounts);
+      if (lines.length === 0) return;
+      replaceBundleOrder(bundle.id, lines);
+      setSavedFlash(true);
       openCart();
     } finally {
       setAdding(false);
@@ -228,7 +410,8 @@ export function BundlePage() {
     && bundle
     && !isSubjectBundle
     && resolvedProducts.length > 0
-    && resolvedProducts.length === (bundle.productIds || []).length;
+    && resolvedProducts.length === (bundle.productIds || []).length
+    && buildBundleCartLines(products, bundle, 'probe').length === (bundle.productIds || []).length;
 
   const readySubject =
     !loading
@@ -283,6 +466,14 @@ export function BundlePage() {
         </div>
       ) : (
         <>
+          {freeEveryN > 0 && (
+            <div className="mb-3">
+              <span className="inline-flex items-center gap-1.5 rounded-[8px] bg-[#ff2e43] px-3 py-1.5 font-['Fenomen_Sans',sans-serif] text-[11px] md:text-[12px] font-bold uppercase tracking-wide text-white shadow-md ring-1 ring-white/50">
+                <Gift className="w-3.5 h-3.5" aria-hidden />
+                {freeEveryNBadgeText(freeEveryN)}
+              </span>
+            </div>
+          )}
           <h1 className="font-['Cooper_Light',serif] text-[#001161] text-[32px] md:text-[40px] leading-tight mb-3">
             {bundle.title}
           </h1>
@@ -292,6 +483,7 @@ export function BundlePage() {
             </p>
           )}
 
+          {isSubjectBundle ? (
           <div className="rounded-[24px] border border-[#001161]/10 bg-white p-5 md:p-6 mb-8">
             <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
               <div>
@@ -561,6 +753,255 @@ export function BundlePage() {
               </ul>
             )}
           </div>
+          ) : (
+            <>
+              <section className="rounded-[24px] border border-[#001161]/10 bg-white p-5 md:p-7 mb-5">
+                <StepHeading
+                  n={1}
+                  title="Co je v balíčku"
+                  subtitle={`V jednom balíčku je ${titulyText((bundle.productIds || []).length)}.`}
+                />
+                <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1 rounded-[18px] bg-[#f8f9fc] px-4 py-3.5 mb-6">
+                  <div>
+                    <p className="text-[11px] uppercase tracking-wide text-[#001161]/40 font-bold m-0">Cena za 1 balíček</p>
+                    <p className="font-['Fenomen_Sans'] m-0 flex flex-wrap items-baseline gap-x-2">
+                      <span className="text-[26px] font-bold text-[#001161]">{formatKc(bundle.bundlePriceHaler || 0)}</span>
+                      {listTotalHaler > (bundle.bundlePriceHaler || 0) && (
+                        <span className="text-[15px] text-[#001161]/40 line-through">{formatKc(listTotalHaler)}</span>
+                      )}
+                    </p>
+                  </div>
+                  {listTotalHaler > (bundle.bundlePriceHaler || 0) && (
+                    <p className="text-[13px] text-emerald-700 font-semibold m-0 pb-1">
+                      {`Ušetříte ${formatKc(listTotalHaler - (bundle.bundlePriceHaler || 0))} na každém balíčku`}
+                    </p>
+                  )}
+                  <a
+                    href="#krok-2"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      document.getElementById('krok-2')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }}
+                    className="basis-full mt-2 inline-flex items-center gap-1 text-[13px] font-bold text-[#001161] underline underline-offset-2"
+                  >
+                    {choiceGroups.length === 1
+                      ? `${choiceGroups[0].label} a počet balíčků ↓`
+                      : choiceGroups.length > 1 ? 'Vyberte varianty a počet balíčků ↓' : 'Vyberte počet balíčků ↓'}
+                  </a>
+                </div>
+
+                {!readyFixed && !productsLoading && (
+                  <p className="text-[13px] text-amber-800 bg-amber-50 border border-amber-100 rounded-xl px-4 py-3 mb-4">
+                    Některé produkty z balíčku nejsou v katalogu nebo nejdou objednat. Zkuste obnovit stránku za chvíli.
+                  </p>
+                )}
+
+                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4 list-none p-0 m-0">
+                  {resolvedProducts.map((p) => {
+                    const choosable = replacedIdSet.has(String(p.id));
+                    return (
+                      <li key={String(p.id)} className="flex gap-3 items-start min-w-0">
+                        <BookCoverThumb imageUrl={p.image || p.imageUrl} alt={p.name || ''} size="sm" />
+                        <div className="min-w-0 flex-1 pt-0.5">
+                          <Link
+                            to={productDetailPath(p, products)}
+                            className="font-['Fenomen_Sans'] text-[14px] font-bold text-[#001161] hover:underline leading-snug"
+                          >
+                            {p.name || p.title}
+                          </Link>
+                          <p className="text-[12px] text-[#001161]/50 mt-0.5 m-0">
+                            {`Katalog: ${formatKc(getProductUnitPriceInHaler(p))}`}
+                          </p>
+                          {choosable && (
+                            <span className="mt-1.5 inline-flex items-center rounded-full bg-[#eef2ff] px-2 py-0.5 text-[11px] font-bold text-[#001161]/75">
+                              Typ vyberete v kroku 2
+                            </span>
+                          )}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+
+              <section id="krok-2" className="scroll-mt-24 rounded-[24px] border border-[#001161]/10 bg-white p-5 md:p-7 mb-5">
+                {choiceGroups.length > 0 ? (
+                  <>
+                    <StepHeading
+                      n={2}
+                      title={choiceGroups.length === 1 ? choiceGroups[0].label : 'Vyberte varianty'}
+                      subtitle={
+                        variantCombos.some((c) => /lev[aá]k/i.test(c.label))
+                          ? 'Zadejte, kolik balíčků chcete s kterou variantou. Varianty můžete kombinovat – třeba pro třídu, kde jsou i leváci.'
+                          : 'Zadejte, kolik balíčků chcete s kterou variantou. Varianty můžete v jedné objednávce kombinovat.'
+                      }
+                    />
+                    <ul className="flex flex-col gap-2.5 list-none p-0 m-0">
+                      {variantCombos.map((c) => {
+                        const qty = orderCounts[c.key] ?? 0;
+                        const available = availableComboKeys.has(c.key);
+                        const coverId = c.productIds.find((id) => !fixedIdSet.has(id));
+                        const cover = coverId ? products.find((x) => String(x.id) === coverId) : undefined;
+                        return (
+                          <li
+                            key={c.key}
+                            className={`rounded-[18px] border px-3.5 py-3 sm:px-4 flex items-center gap-3 transition-colors ${
+                              qty > 0 ? 'border-[#001161]/40 bg-[#f3f6ff]' : 'border-[#001161]/10 bg-white'
+                            }`}
+                          >
+                            <div className="hidden min-[360px]:block">
+                              <BookCoverThumb imageUrl={cover?.image || cover?.imageUrl} alt={cover?.name || c.label} size="sm" />
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <p className="font-['Fenomen_Sans'] text-[15px] md:text-[16px] font-bold text-[#001161] leading-snug m-0 flex items-center gap-1.5">
+                                {qty > 0 && <Check className="w-4 h-4 text-emerald-700 shrink-0" aria-hidden />}
+                                {c.label}
+                              </p>
+                              {c.hint && (
+                                <p className="font-['Fenomen_Sans'] text-[13px] text-[#001161]/60 leading-snug mt-0.5 m-0">{c.hint}</p>
+                              )}
+                              {!available && !productsLoading && (
+                                <p className="text-[12px] text-amber-800 mt-1 m-0">Tuto variantu teď nejde objednat.</p>
+                              )}
+                              <div className="mt-2.5 sm:hidden">
+                                <QtyStepper value={qty} label={c.label} onChange={(n) => setComboCount(c.key, available ? n : 0)} />
+                              </div>
+                            </div>
+                            <div className="hidden sm:block">
+                              <QtyStepper value={qty} label={c.label} onChange={(n) => setComboCount(c.key, available ? n : 0)} />
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </>
+                ) : (
+                  <>
+                    <StepHeading n={2} title="Kolik balíčků?" subtitle="Objednáváte pro celou třídu? Zadejte počet žáků." />
+                    {variantCombos[0] && (
+                      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[18px] border border-[#001161]/10 px-4 py-3">
+                        <p className="font-['Fenomen_Sans'] text-[15px] font-bold text-[#001161] m-0">Počet balíčků</p>
+                        <QtyStepper
+                          value={orderCounts[variantCombos[0].key] ?? 0}
+                          label="balíček"
+                          onChange={(n) => setComboCount(variantCombos[0].key, n)}
+                        />
+                      </div>
+                    )}
+                  </>
+                )}
+              </section>
+
+              {orderSummary && (
+                <section className="rounded-[24px] border-2 border-[#001161]/80 bg-white p-5 md:p-7 mb-8">
+                  <StepHeading n={3} title="Souhrn objednávky" />
+                  {choiceGroups.length > 0 && orderSummary.totalSets > 0 && (
+                    <ul className="list-none p-0 m-0 mb-4 divide-y divide-[#001161]/08">
+                      {variantCombos.filter((c) => (orderCounts[c.key] ?? 0) > 0).map((c) => {
+                        const qty = orderCounts[c.key] ?? 0;
+                        const free = orderSummary.freeByCombo[c.key] ?? 0;
+                        return (
+                          <li key={c.key} className="flex items-baseline justify-between gap-3 py-2">
+                            <span className="font-['Fenomen_Sans'] text-[14px] text-[#001161] min-w-0">
+                              <span className="font-bold tabular-nums">{`${qty}×`}</span>
+                              {` ${c.label}`}
+                            </span>
+                            {free > 0 && (
+                              <span className="shrink-0 text-[13px] font-semibold text-emerald-700">{`z toho ${free} zdarma`}</span>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                  <div className={`grid grid-cols-2 gap-2.5 mb-4 ${freeEveryN > 0 ? 'sm:grid-cols-3' : ''}`}>
+                    <div className="rounded-[18px] bg-[#f8f9fc] px-4 py-3">
+                      <p className="text-[11px] uppercase tracking-wide text-[#001161]/45 font-bold m-0">Celkem balíčků</p>
+                      <p className="font-['Fenomen_Sans'] text-[28px] font-bold text-[#001161] tabular-nums leading-tight m-0">
+                        {orderSummary.totalSets}
+                      </p>
+                    </div>
+                    {freeEveryN > 0 && (
+                    <div className={`rounded-[18px] px-4 py-3 ${orderSummary.freeSets > 0 ? 'bg-emerald-50 border border-emerald-200/80' : 'bg-[#f8f9fc]'}`}>
+                      <p className="text-[11px] uppercase tracking-wide text-[#065f46]/80 font-bold m-0">Z toho zdarma</p>
+                      <p className={`font-['Fenomen_Sans'] text-[28px] font-bold tabular-nums leading-tight m-0 ${orderSummary.freeSets > 0 ? 'text-emerald-800' : 'text-[#001161]/30'}`}>
+                        {orderSummary.freeSets}
+                      </p>
+                    </div>
+                    )}
+                    <div className={`${freeEveryN > 0 ? 'col-span-2 sm:col-span-1' : ''} rounded-[18px] bg-[#001161] px-4 py-3 text-white`}>
+                      <p className="text-[11px] uppercase tracking-wide text-white/60 font-bold m-0">K úhradě</p>
+                      <p className="font-['Fenomen_Sans'] text-[24px] font-bold tabular-nums leading-tight m-0 whitespace-nowrap">
+                        {formatKc(orderSummary.payHaler)}
+                      </p>
+                      {orderSummary.paidSets > 0 && (
+                        <p className="text-[12px] text-white/65 m-0">{`${orderSummary.paidSets} × ${formatKc(bundle.bundlePriceHaler || 0)}`}</p>
+                      )}
+                    </div>
+                  </div>
+
+                  {orderSummary.catalogHaler > orderSummary.payHaler && orderSummary.totalSets > 0 && (
+                    <p className="text-[14px] text-emerald-700 font-semibold m-0 mb-3">
+                      {`Ušetříte ${formatKc(orderSummary.catalogHaler - orderSummary.payHaler)} oproti katalogovým cenám.`}
+                    </p>
+                  )}
+
+                  {freeEveryN > 0 && (
+                    <p className="flex items-start gap-2 rounded-[14px] bg-[#fff4e5] border border-[#f5c97a]/60 px-3.5 py-2.5 text-[14px] text-[#7a4a00] m-0 mb-4">
+                      <Gift className="w-4 h-4 mt-0.5 shrink-0" aria-hidden />
+                      <span>{freeHintText(orderSummary.totalSets, orderSummary.freeSets, freeEveryN)}</span>
+                    </p>
+                  )}
+
+                  {cartOrder && cartOrder.totalSets > 0 && !countsMatchCart && (
+                    <p className="text-[13px] text-[#001161]/60 m-0 mb-3">
+                      {`V košíku teď máte ${balickyText(cartOrder.totalSets)}. Uložením je nahradíte tímto výběrem.`}
+                    </p>
+                  )}
+
+                  {cartOrder && cartOrder.totalSets > 0 && countsMatchCart && (
+                    <p className="flex items-center gap-1.5 text-[14px] font-semibold text-emerald-700 m-0 mb-3">
+                      <Check className="w-4 h-4" aria-hidden />
+                      {savedFlash ? 'Uloženo v košíku.' : 'Tento výběr už máte v košíku.'}
+                    </p>
+                  )}
+
+                  {cartOrder && cartOrder.totalSets > 0 && countsMatchCart ? (
+                    <button
+                      type="button"
+                      onClick={openCart}
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-[16px] border-2 border-[#001161] bg-white text-[#001161] font-['Fenomen_Sans'] text-[15px] font-bold cursor-pointer hover:bg-[#f3f6ff]"
+                    >
+                      <ShoppingCart className="w-4 h-4" />
+                      Otevřít košík
+                    </button>
+                  ) : orderSummary.totalSets === 0 && cartOrder?.hasLines ? (
+                    <button
+                      type="button"
+                      onClick={handleAddBundle}
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-[16px] border-2 border-red-200 bg-white text-red-700 font-['Fenomen_Sans'] text-[15px] font-bold cursor-pointer hover:bg-red-50"
+                    >
+                      Odebrat balíček z košíku
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={!ready || adding || orderSummary.totalSets === 0}
+                      onClick={handleAddBundle}
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-[16px] bg-[#001161] hover:bg-[#000a3d] disabled:opacity-50 disabled:cursor-not-allowed text-white font-['Fenomen_Sans'] text-[15px] font-bold transition-all cursor-pointer shadow-[0_8px_24px_rgba(0,17,97,0.2)]"
+                    >
+                      {adding ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShoppingCart className="w-4 h-4" />}
+                      {cartOrder && cartOrder.totalSets > 0
+                        ? 'Uložit změny v košíku'
+                        : orderSummary.totalSets > 1
+                          ? `Přidat ${balickyText(orderSummary.totalSets)} do košíku`
+                          : 'Přidat balíček do košíku'}
+                    </button>
+                  )}
+                </section>
+              )}
+            </>
+          )}
         </>
       )}
     </div>

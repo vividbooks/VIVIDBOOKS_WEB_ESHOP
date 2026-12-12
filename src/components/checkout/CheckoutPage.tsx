@@ -25,6 +25,7 @@ import { projectId, publicAnonKey } from '../../utils/supabase/info';
 import { getMarketingAnonId } from '../../utils/marketingTouchpoints';
 import { InternalCartUpsellSection } from './InternalCartUpsellSection';
 import { BookCoverThumb } from './BookCoverThumb';
+import { BundleCartGroup, groupCartItemsForDisplay } from './BundleCartGroup';
 import { CheckoutSummaryCard } from './CheckoutSummaryCard';
 import { formatPrice } from './formatPrice';
 import { PaymentMethodSection } from './PaymentMethodCards';
@@ -229,7 +230,11 @@ export function CheckoutPage() {
   const { publishableKey, stripePromise, stripePkLoading } = useStripePublishableKey();
   const { packetaApiKey, packetaKeyLoading, ensurePacketaApiKey } = usePacketaApiKey();
   const { products } = useProducts();
-  const { items, subtotal, itemCount, updateQuantity, removeItem, replaceUnitPrice } = useCart();
+  const { items, subtotal, itemCount, updateQuantity, removeItem, replaceUnitPrice, removeBundleOrder } = useCart();
+  const cartDisplayEntries = useMemo(
+    () => groupCartItemsForDisplay(items, (item) => getCartLineKey(item.productId, item.variantId, item.bundleInstanceId)),
+    [items],
+  );
   const [currentStep, setCurrentStep] = useState<CheckoutStep>(() => checkoutStepFromUrl());
   const [customerType, setCustomerType] = useState<CustomerType>('school');
   const [customer, setCustomer] = useState<CustomerFormState>(INITIAL_CUSTOMER);
@@ -802,6 +807,9 @@ export function CheckoutPage() {
         ...(item.variantName?.trim() ? { variant: item.variantName.trim() } : {}),
         ...(item.bundleId?.trim() ? { bundleId: item.bundleId.trim() } : {}),
         ...(item.bundleTitle?.trim() ? { bundleTitle: item.bundleTitle.trim() } : {}),
+        ...(item.bundleId?.trim() && item.bundleInstanceId?.trim()
+          ? { bundleInstanceId: item.bundleInstanceId.trim() }
+          : {}),
         ...(item.posterMerch ? { posterMerch: true } : {}),
       })),
       shipping: {
@@ -976,6 +984,9 @@ export function CheckoutPage() {
           ...(item.variantName?.trim() ? { variant: item.variantName.trim() } : {}),
           ...(item.bundleId?.trim() ? { bundleId: item.bundleId.trim() } : {}),
           ...(item.bundleTitle?.trim() ? { bundleTitle: item.bundleTitle.trim() } : {}),
+          ...(item.bundleId?.trim() && item.bundleInstanceId?.trim()
+            ? { bundleInstanceId: item.bundleInstanceId.trim() }
+            : {}),
           ...(item.posterMerch ? { posterMerch: true } : {}),
         })),
         shipping: {
@@ -1448,9 +1459,21 @@ export function CheckoutPage() {
                     </div>
                   ) : (
                     <div className="space-y-3 mt-2">
-                      {items.map((item) => (
+                      {cartDisplayEntries.map((entry) => {
+                        if (entry.kind === 'bundle') {
+                          return (
+                            <BundleCartGroup
+                              key={entry.key}
+                              entry={entry}
+                              variant="page"
+                              onRemove={() => removeBundleOrder(entry.instanceId)}
+                            />
+                          );
+                        }
+                        const item = entry.item;
+                        return (
                         <div
-                          key={getCartLineKey(item.productId, item.variantId, item.bundleInstanceId)}
+                          key={entry.key}
                           className="flex items-start gap-3 sm:gap-4 rounded-[18px] border border-[#001161]/8 p-3 sm:p-4"
                         >
                           <BookCoverThumb imageUrl={item.imageUrl} alt={item.productName} size="md" />
@@ -1472,7 +1495,7 @@ export function CheckoutPage() {
                               <div className="flex items-center gap-1 bg-[#f1f3f8] rounded-[12px] p-1">
                                 <button
                                   type="button"
-                                  onClick={() => updateQuantity(item.productId, item.variantId, item.quantity - 1)}
+                                  onClick={() => updateQuantity(item.productId, item.variantId, item.quantity - 1, item.bundleInstanceId)}
                                   className="w-8 h-8 flex items-center justify-center rounded-[10px] hover:bg-white transition-colors text-[#001161] cursor-pointer"
                                   aria-label="Snížit počet"
                                 >
@@ -1483,7 +1506,7 @@ export function CheckoutPage() {
                                 </span>
                                 <button
                                   type="button"
-                                  onClick={() => updateQuantity(item.productId, item.variantId, item.quantity + 1)}
+                                  onClick={() => updateQuantity(item.productId, item.variantId, item.quantity + 1, item.bundleInstanceId)}
                                   className="w-8 h-8 flex items-center justify-center rounded-[10px] hover:bg-white transition-colors text-[#001161] cursor-pointer"
                                   aria-label="Zvýšit počet"
                                 >
@@ -1506,7 +1529,8 @@ export function CheckoutPage() {
                             </div>
                           </div>
                         </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   )}
                 </div>

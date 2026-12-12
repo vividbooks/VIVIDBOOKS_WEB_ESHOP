@@ -1,5 +1,6 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { pushAddToCart } from '../utils/dataLayerEcommerce';
+import { bundleInstanceBase } from '../../supabase/functions/_shared/bundle-choices.ts';
 
 export interface CartItem {
   productId: string;
@@ -16,6 +17,8 @@ export interface CartItem {
   bundleTitle?: string;
   /** Jedna instance přidání balíčku — odděluje řádky od běžného nákupu stejného produktu. */
   bundleInstanceId?: string;
+  /** Zvolená varianta balíčku pro zobrazení (např. „Vázané písmo pro leváky“), T-512. */
+  bundleVariantLabel?: string;
   /** Plakáty / merch „na objednávku“ — objednávka jen z těchto řádků nejde do Base.com. */
   posterMerch?: boolean;
 }
@@ -27,6 +30,10 @@ interface CartContextValue {
   updateQuantity: (productId: string, variantId: string | undefined, quantity: number, bundleInstanceId?: string) => void;
   replaceUnitPrice: (productId: string, variantId: string | undefined, unitPrice: number, bundleInstanceId?: string) => void;
   removeBundleInstance: (bundleInstanceId: string) => void;
+  /** Smaže celou objednávku balíčku = všechny instance se stejným základem id (část před `#`). */
+  removeBundleOrder: (bundleInstanceId: string) => void;
+  /** Nahradí všechny řádky daného balíčku novými (přidání / úprava ze stránky balíčku). */
+  replaceBundleOrder: (bundleId: string, lines: CartItem[]) => void;
   clearCart: () => void;
   itemCount: number;
   subtotal: number;
@@ -84,6 +91,8 @@ function loadStoredCart(): CartItem[] {
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>(loadStoredCart);
   const [isCartOpen, setIsCartOpen] = useState(false);
+  const itemsRef = useRef(items);
+  itemsRef.current = items;
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -177,6 +186,27 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     setItems((prev) => prev.filter((item) => item.bundleInstanceId !== bundleInstanceId));
   }, []);
 
+  const removeBundleOrder = useCallback((bundleInstanceId: string) => {
+    const base = bundleInstanceBase(bundleInstanceId);
+    if (!base) return;
+    setItems((prev) => prev.filter(
+      (item) => !item.bundleInstanceId || bundleInstanceBase(item.bundleInstanceId) !== base,
+    ));
+  }, []);
+
+  const replaceBundleOrder = useCallback((bundleId: string, lines: CartItem[]) => {
+    if (!bundleId) return;
+    const normalized = lines.map((item) => ({
+      ...item,
+      quantity: Math.max(1, Math.floor(item.quantity || 1)),
+      unitPrice: Math.max(0, Math.round(item.unitPrice)),
+    }));
+    /** Měření: add_to_cart jen při prvním přidání, ne při úpravě počtů. */
+    const hadBefore = itemsRef.current.some((item) => item.bundleId === bundleId);
+    if (!hadBefore) normalized.forEach((item) => pushAddToCart(item));
+    setItems((prev) => [...prev.filter((item) => item.bundleId !== bundleId), ...normalized]);
+  }, []);
+
   const clearCart = useCallback(() => {
     setItems([]);
   }, []);
@@ -202,6 +232,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     updateQuantity,
     replaceUnitPrice,
     removeBundleInstance,
+    removeBundleOrder,
+    replaceBundleOrder,
     clearCart,
     itemCount,
     subtotal,
@@ -217,6 +249,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     updateQuantity,
     replaceUnitPrice,
     removeBundleInstance,
+    removeBundleOrder,
+    replaceBundleOrder,
     clearCart,
     itemCount,
     subtotal,
