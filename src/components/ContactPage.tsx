@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect, lazy, Suspense } from 'react';
 import { SEOHead } from './SEOHead';
 import { ImageWithFallback } from './figma/ImageWithFallback';
-import { Send, Mail, Sparkles, MessageCircle } from 'lucide-react';
+import { Send, Mail, Sparkles, MessageCircle, Phone, Check } from 'lucide-react';
 import imgVitekSkop from '../assets/team/vitek-skop.png';
 import imgFrantisekCab from '../assets/team/frantisek-cab.png';
 import { CONTACT_REPRESENTATIVES } from '../data/contactRepresentatives';
@@ -252,16 +252,21 @@ function DistributorCard({ dist }: { dist: typeof DISTRIBUTORS[0] }) {
 }
 
 /* ─── Chat podpory (T-401) ───────────────────────────────────────────
- * Návštěvník píše týmu: každý rozhovor je vlákno ve Slacku (#chat-z-webu) přes Pošťáka
- * (vividbooks-ultra, Edge funkce postar, routy /web-chat/*). Odpověď kolegy z vlákna se tu
- * ukáže do pár sekund. Když do 2 minut nikdo neodpoví, odpoví asistent (AI) s celou
- * historií rozhovoru a znalostmi z webu. Rozhovor se pamatuje v prohlížeči (localStorage).
+ * Každý rozhovor je vlákno ve Slacku (#chat-z-webu) přes Pošťáka (vividbooks-ultra, Edge funkce
+ * postar, routy /web-chat/*). Asistent (AI) odpovídá hned (T-518) s aktuálními daty webu; pod jeho
+ * poslední odpovědí je bobánek s telefonem a polem na e-mail pro živého člověka (POST /email
+ * s clovek:true → zpráva do vlákna). Odpověď kolegy z vlákna se tu ukáže do pár sekund.
+ * Rozhovor se pamatuje v prohlížeči (localStorage).
  */
 const ff = "'Fenomen Sans', sans-serif";
 const CHAT_API = 'https://qypiuvqglsmxdsnyazih.supabase.co/functions/v1/postar/web-chat';
 const CHAT_SID_KEY = 'vb-web-chat-sid';
 const CHAT_EMAIL_KEY = 'vb-web-chat-email';
+const CHAT_HUMAN_KEY = 'vb-web-chat-clovek';
+const PHONE = '+420 602 227 674';
+const PHONE_HREF = 'tel:+420602227674';
 const POLL_MS = 4000;
+const POLL_WAITING_MS = 2000;
 const POLL_STOP_MS = 30 * 60 * 1000;
 
 interface ChatMessage {
@@ -354,6 +359,68 @@ function MessageText({ text }: { text: string }) {
   );
 }
 
+/** Bobánek pod odpovědí asistenta: odkaz na živého člověka (telefon nebo e-mail). */
+function HumanHandoff({
+  emailSaved,
+  done,
+  onSubmit,
+}: {
+  emailSaved: string;
+  done: boolean;
+  onSubmit: (email: string) => Promise<boolean>;
+}) {
+  const [value, setValue] = useState(emailSaved);
+  const [busy, setBusy] = useState(false);
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    await onSubmit(value.trim());
+    setBusy(false);
+  };
+  return (
+    <div
+      className="ml-[42px] mr-1 sm:mr-8 -mt-1 bg-white rounded-2xl px-4 py-3 text-[13px] leading-snug text-[#001161]/75"
+      style={{ fontFamily: ff, boxShadow: '0 1px 4px rgba(0,17,97,0.07)' }}
+      data-testid="chat-handoff"
+    >
+      <p>
+        {'Toto je automatická odpověď. Chcete mluvit s živým člověkem? Zavolejte na '}
+        <a href={PHONE_HREF} className="inline-flex items-center gap-1 font-bold text-[#4B48CC] whitespace-nowrap hover:underline">
+          <Phone className="w-3.5 h-3.5" aria-hidden />
+          {PHONE}
+        </a>
+        {', nebo nám nechte e-mail a ozveme se.'}
+      </p>
+      {done ? (
+        <p className="mt-2 flex items-center gap-1.5 text-[#1a7f4b] font-bold">
+          <Check className="w-4 h-4 flex-shrink-0" aria-hidden />
+          {`Díky, kolegové se vám ozvou na ${emailSaved}.`}
+        </p>
+      ) : (
+        <form onSubmit={submit} className="mt-2 flex flex-wrap items-center gap-2">
+          <input
+            type="email"
+            required
+            value={value}
+            onChange={e => setValue(e.target.value)}
+            placeholder={'váš@e-mail.cz'}
+            aria-label={'Váš e-mail'}
+            className="flex-1 min-w-[150px] bg-[#F7F8FC] rounded-[8px] px-3 py-2 text-[13px] text-[#001161] placeholder:text-[#001161]/30 border border-[#001161]/8 focus:border-[#4B48CC] focus:outline-none"
+          />
+          <button
+            type="submit"
+            disabled={busy || !value.trim()}
+            className="px-3.5 py-2 rounded-[8px] bg-[#4B48CC] hover:bg-[#3d3ab5] disabled:opacity-40 text-white text-[13px] font-bold cursor-pointer whitespace-nowrap"
+          >
+            {busy ? 'Odesílám…' : 'Ozvěte se mi'}
+          </button>
+        </form>
+      )}
+    </div>
+  );
+}
+
 function AiChat() {
   const [sid] = useState(chatSid);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -366,6 +433,10 @@ function AiChat() {
   const [emailSaved, setEmailSaved] = useState<string>(() => {
     try { return localStorage.getItem(CHAT_EMAIL_KEY) || ''; } catch { return ''; }
   });
+  const [humanDone, setHumanDone] = useState<boolean>(() => {
+    try { return localStorage.getItem(CHAT_HUMAN_KEY) === sid; } catch { return false; }
+  });
+  const waitingRef = useRef(false);
   const lastActivity = useRef(Date.now());
   const inputRef = useRef<HTMLInputElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -384,7 +455,7 @@ function AiChat() {
         return fresh.length ? [...prev.filter(m => !m.pending), ...fresh] : prev;
       });
     }
-    if (typeof data.ceka === 'boolean') setWaiting(data.ceka);
+    if (typeof data.ceka === 'boolean') { setWaiting(data.ceka); waitingRef.current = data.ceka; }
     setAiInS(typeof data.ai_za_s === 'number' ? data.ai_za_s : null);
   };
 
@@ -398,14 +469,17 @@ function AiChat() {
     }
   };
 
-  // Načíst rozhovor z minula, pak se ptát na nové zprávy, dokud je co čekat.
+  // Načíst rozhovor z minula, pak se ptát na nové zprávy; když čekáme na odpověď, častěji.
   useEffect(() => {
     poll();
+    let last = Date.now();
     const t = window.setInterval(() => {
       if (document.hidden) return;
       if (Date.now() - lastActivity.current > POLL_STOP_MS) return;
+      if (Date.now() - last < (waitingRef.current ? POLL_WAITING_MS : POLL_MS) - 100) return;
+      last = Date.now();
       poll();
-    }, POLL_MS);
+    }, 500);
     return () => window.clearInterval(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sid]);
@@ -419,6 +493,7 @@ function AiChat() {
     lastActivity.current = Date.now();
     setMessages(prev => [...prev, { id: `tmp-${Date.now()}`, kdo: 'navstevnik', text: q, kdy: new Date().toISOString(), pending: true }]);
     setWaiting(true);
+    waitingRef.current = true;
     try {
       const res = await fetch(`${CHAT_API}/zprava`, {
         method: 'POST',
@@ -427,11 +502,12 @@ function AiChat() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.ok) throw new Error(data.error || 'Zprávu se nepodařilo odeslat.');
-      applyServer({ zpravy: data.zpravy, ceka: true, ai_za_s: 120 });
+      applyServer({ zpravy: data.zpravy, ceka: true, ai_za_s: typeof data.ai_za_s === 'number' ? data.ai_za_s : 0 });
     } catch (e: unknown) {
       setMessages(prev => prev.filter(m => !m.pending));
       setInput(q);
       setWaiting(false);
+      waitingRef.current = false;
       setError(e instanceof Error ? e.message : 'Zprávu se nepodařilo odeslat.');
     } finally {
       setSending(false);
@@ -459,6 +535,28 @@ function AiChat() {
     }
   };
 
+  /** Bobánek „Chcete mluvit s živým člověkem?“: e-mail do rozhovoru, kolegové dostanou upozornění ve vlákně. */
+  const requestHuman = async (v: string): Promise<boolean> => {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) { setError('Zkontrolujte prosím e-mail.'); return false; }
+    try {
+      const res = await fetch(`${CHAT_API}/email`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sid, email: v, clovek: true }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) throw new Error(data.error || 'E-mail se nepodařilo uložit.');
+      setEmailSaved(v);
+      setHumanDone(true);
+      setError('');
+      try { localStorage.setItem(CHAT_EMAIL_KEY, v); localStorage.setItem(CHAT_HUMAN_KEY, sid); } catch { /* nevadí */ }
+      return true;
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'E-mail se nepodařilo uložit.');
+      return false;
+    }
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     send(input);
@@ -466,6 +564,7 @@ function AiChat() {
 
   const aiTyping = waiting && aiInS === 0;
   const hasVisitorMsg = messages.some(m => m.kdo === 'navstevnik');
+  const lastAiId = [...messages].reverse().find(m => m.kdo === 'ai')?.id;
 
   return (
     <div className="bg-white rounded-[24px] overflow-hidden" style={{ boxShadow: '0 4px 32px rgba(0,17,97,0.10)', border: '1px solid rgba(0,17,97,0.07)' }}>
@@ -479,7 +578,7 @@ function AiChat() {
           <div className="flex items-center gap-1.5 mt-0.5">
             <span className="w-2 h-2 rounded-full bg-[#4ade80]" />
             <span className="text-[#001161]/45 text-[12px]" style={{ fontFamily: ff }}>
-              {'Píšete přímo nám. Když nikdo neodpoví do 2 minut, odpoví asistent (AI).'}
+              {'Odpoví vám hned asistent (AI). Kolegové rozhovor vidí a mohou se připojit.'}
             </span>
           </div>
         </div>
@@ -491,7 +590,7 @@ function AiChat() {
           <div className="flex flex-col gap-1 max-w-[75%]">
             <span className="text-[11px] text-[#001161]/40 ml-1" style={{ fontFamily: ff }}>Tým Vividbooks</span>
             <div className="bg-white px-4 py-3 rounded-2xl rounded-bl-sm text-[14px] text-[#001161] leading-relaxed" style={{ fontFamily: ff, boxShadow: '0 1px 4px rgba(0,17,97,0.07)' }}>
-              {'Dobrý den! 👋 Napište nám, s čím potřebujete pomoct. Zpráva přijde rovnou nám do týmu.'}
+              {'Dobrý den! 👋 Napište, s čím potřebujete pomoct. Hned vám odpoví asistent (AI) a kolegové z týmu rozhovor vidí.'}
             </div>
           </div>
         </div>
@@ -515,7 +614,8 @@ function AiChat() {
         {messages.map(msg => {
           const mine = msg.kdo === 'navstevnik';
           return (
-            <div key={msg.id} className={`flex gap-2.5 items-end ${mine ? 'flex-row-reverse' : 'flex-row'}`}>
+            <React.Fragment key={msg.id}>
+            <div className={`flex gap-2.5 items-end ${mine ? 'flex-row-reverse' : 'flex-row'}`}>
               {!mine && <Avatar msg={msg} />}
               <div className={`flex flex-col gap-1 max-w-[75%] ${mine ? 'items-end' : 'items-start'}`}>
                 {!mine && (
@@ -537,6 +637,10 @@ function AiChat() {
                 </div>
               </div>
             </div>
+            {msg.id === lastAiId && (
+              <HumanHandoff emailSaved={emailSaved} done={humanDone} onSubmit={requestHuman} />
+            )}
+            </React.Fragment>
           );
         })}
 
@@ -560,7 +664,8 @@ function AiChat() {
         )}
       </div>
 
-      {hasVisitorMsg && (
+      {/* Dole jen když asistent ještě neodpověděl (jinak e-mail nabízí bobánek pod odpovědí). */}
+      {hasVisitorMsg && !lastAiId && (
         emailSaved ? (
           <p className="px-5 py-2 text-[12px] text-[#001161]/50 border-t border-[#001161]/7 bg-white" style={{ fontFamily: ff }}>
             {`Kolegové vám mohou odpovědět i na ${emailSaved}.`}
