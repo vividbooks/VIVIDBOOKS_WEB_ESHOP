@@ -2779,6 +2779,10 @@ const T512_PRODUCTS = ([
   ['sb-pisanka-left-pcj1520-1785832715151', 'Český jazyk – Písanka pro nevázané písmo – pro leváky / 1.díl', '39,-', 'PCJ1520'],
   ['sb-pisanka-left-pcj1620-1785832716120', 'Český jazyk – Písanka pro nevázané písmo – pro leváky / 2.díl', '39,-', 'PCJ1620'],
   ['sb-pisanka-left-pcj1720-1785832717082', 'Český jazyk – Písanka pro nevázané písmo – pro leváky / 3.díl', '39,-', 'PCJ1720'],
+  ['6978dd91cb54fc1c0716667c', 'Český jazyk – Čáranka pro nevázané písmo', '65,-', 'PCJ1400'],
+  ['sb-pisanka-velka-pcj1530-1785998656827', 'Český jazyk – Písanka velkých písmen / 1.díl', '39,-', 'PCJ1530'],
+  ['sb-pisanka-velka-pcj1630-1785998657565', 'Český jazyk – Písanka velkých písmen / 2.díl', '39,-', 'PCJ1630'],
+  ['sb-pisanka-velka-pcj1730-1785998658341', 'Český jazyk – Písanka velkých písmen / 3.díl', '39,-', 'PCJ1730'],
 ] as const).map(([id, name, price, sku]) => ({ id, name, price, shoptetId: sku, type: 'workbook', category: 'Český jazyk' }));
 
 const T512_VAZANA = ['6978d9a8fc84d8cb8d96e127', '6978d9d045e81826883d44f5', '6978d9ec4dc561fa9684c48a'];
@@ -2812,14 +2816,32 @@ function t512ToCheckout(lines: ReturnType<typeof buildBundleOrderCartLines>, wit
 registerTest('T-512 bundle-choices: varianty Písanek a výchozí varianta', () => {
   const groups = normalizeBundleChoiceGroups(T512_BUNDLE);
   assert.equal(groups.length, 1);
-  assert.equal(groups[0].options.length, 4);
+  assert.equal(groups[0].options.length, 5);
   const combos = bundleVariantCombos(T512_BUNDLE);
-  assert.deepEqual(combos.map((c) => c.key), ['vazana', 'nevazana', 'vazana-levaci', 'nevazana-levaci']);
+  assert.deepEqual(combos.map((c) => c.key), ['vazana', 'nevazana', 'vazana-levaci', 'nevazana-levaci', 'velka']);
   assert.equal(combos.find((c) => c.isDefault)?.key, 'vazana');
   const lev = combos.find((c) => c.key === 'vazana-levaci')!;
   assert.equal(lev.productIds.length, 15);
-  assert.deepEqual(lev.productIds.slice(5, 8), T512_LEVACI, 'leváci na místě původních Písanek');
+  assert.deepEqual(lev.productIds.slice(4, 7), T512_LEVACI, 'leváci na místě původních Písanek');
   assert.ok(!lev.productIds.some((id) => T512_VAZANA.includes(id)));
+  // Čáranka podle písma: vázané (i leváci) → pro vázané, nevázané (i leváci) a velká písmena → pro nevázané
+  const CV = '6978d5ec11a51e62aaf9e233';
+  const CN = '6978dd91cb54fc1c0716667c';
+  for (const c of combos) {
+    assert.equal(c.productIds.length, 15, c.key);
+    assert.equal(new Set(c.productIds).size, 15, c.key);
+    const want = c.key === 'vazana' || c.key === 'vazana-levaci' ? CV : CN;
+    const other = want === CV ? CN : CV;
+    assert.ok(c.productIds.includes(want) && !c.productIds.includes(other), `Čáranka u ${c.key}`);
+  }
+  const velka = combos.find((c) => c.key === 'velka')!;
+  assert.ok(velka.productIds.includes('sb-pisanka-velka-pcj1530-1785998656827'));
+  assert.ok(!velka.productIds.some((id) => T512_VAZANA.includes(id)));
+  // katalogová cena sady je u všech variant stejná (941 Kč)
+  for (const c of combos) {
+    const sum = c.productIds.reduce((a, id) => a + Number(String(T512_PRODUCTS.find((p) => p.id === id)!.price).replace(/[^0-9]/g, '')), 0);
+    assert.equal(sum, 941, c.key);
+  }
   // bez choiceGroups jediná základní varianta = dnešní obsah
   const plain = bundleVariantCombos({ ...T512_BUNDLE, choiceGroups: undefined });
   assert.equal(plain.length, 1);
