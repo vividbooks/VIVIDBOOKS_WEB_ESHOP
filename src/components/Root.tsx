@@ -19,6 +19,7 @@ import { WebflowLegacyRedirect } from './WebflowLegacyRedirect';
 import { EshopHostRedirect } from './EshopHostRedirect';
 import { IdentifiedWebEventTracker } from './IdentifiedWebEventTracker';
 import { installWebAnalytics, trackPageView } from '../utils/webAnalytics';
+import { jeNahledAsistenta } from '../utils/nahledAsistenta';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -43,6 +44,8 @@ function WebAnalyticsTracker() {
 function RootInner() {
   const { fetchProducts } = useProducts();
   const navigate = useNavigate();
+  // Náhled v panelu Asistenta: bez lišty s cookies a vyskakovacích oken, jen obsah stránky.
+  const nahled = jeNahledAsistenta();
   const showAdminAccess = typeof window !== 'undefined'
     && new URLSearchParams(window.location.search).get('admin') === 'true';
 
@@ -72,8 +75,8 @@ function RootInner() {
       )}
       <CartDrawer />
       {/* Popup Manager renderer */}
-      <PopupRenderer />
-      <CookieConsentBar />
+      {!nahled && <PopupRenderer />}
+      {!nahled && <CookieConsentBar />}
       <GoogleConsentBridge />
       <Outlet />
     </>
