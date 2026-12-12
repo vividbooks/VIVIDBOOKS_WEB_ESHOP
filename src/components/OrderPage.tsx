@@ -41,6 +41,10 @@ import {
   allocateSubjectBundleQuantities,
   bundleIsNxPlusOneSubject,
   bundleWorkbookSlotCountForSchoolOrder,
+  bundlesUntilNextFree,
+  freeBundleCount,
+  normalizeBundleChoiceGroups,
+  normalizeFreeEveryN,
   subjectBundleQtySummary,
   subjectBundleSelectionPaidListSumHaler,
   type ProductBundleRecord,
@@ -1057,7 +1061,9 @@ export function OrderPage() {
       const oneSetHaler = sel ? subjectBundleSelectionPaidListSumHaler(products, b, sel) : 0;
       return sum + oneSetHaler * qty;
     }
-    return sum + Math.max(0, Math.round(b.bundlePriceHaler)) * qty;
+    /** Každý N-tý balíček zdarma (T-512) — platí se jen placené sady. */
+    const paidSets = qty - freeBundleCount(qty, normalizeFreeEveryN(b));
+    return sum + Math.max(0, Math.round(b.bundlePriceHaler)) * paidSets;
   }, 0);
   const workbookBundlePcs = Object.entries(schoolBundleQtyById).reduce((s, [bundleId, qty]) => {
     if (!qty) return s;
@@ -1306,13 +1312,17 @@ export function OrderPage() {
               : (b.productIds || [])
                 .map((pid) => products.find((x) => String(x.id) === String(pid))?.name)
                 .filter(Boolean) as string[];
+            const freeSets = bundleIsNxPlusOneSubject(b) ? 0 : freeBundleCount(quantity, normalizeFreeEveryN(b));
+            const freeNote = freeSets > 0
+              ? ` (z toho ${freeSets} zdarma – každý ${normalizeFreeEveryN(b)}. balíček)`
+              : '';
             const name = bundleIsNxPlusOneSubject(b)
               ? (breakdown.length
                 ? `${b.title} — ${breakdown.join('; ')}`
                 : `${b.title} (${b.paidItemCount ?? '?'}+${b.freeItemCount ?? '?'})`)
               : breakdown.length
-                ? `${b.title} — ${breakdown.join('; ')}`
-                : b.title;
+                ? `${b.title}${freeNote} — ${breakdown.join('; ')}`
+                : `${b.title}${freeNote}`;
             return {
               id: `bundle:${bundleId}`,
               name,
@@ -1346,11 +1356,13 @@ export function OrderPage() {
           const oneSetHaler = bundleIsNxPlusOneSubject(b) && sel
             ? subjectBundleSelectionPaidListSumHaler(products, b, sel)
             : Math.max(0, Math.round(b.bundlePriceHaler));
+          const freeSets = bundleIsNxPlusOneSubject(b) ? 0 : freeBundleCount(quantity, normalizeFreeEveryN(b));
           return {
             bundleId,
             title: b.title,
             quantity,
             bundlePriceHaler: oneSetHaler,
+            ...(freeSets > 0 ? { freeQuantity: freeSets } : {}),
             lines: breakdown,
           };
         })
@@ -1448,7 +1460,7 @@ export function OrderPage() {
           const unitPrice = bundleIsNxPlusOneSubject(b) && sel
             ? Math.max(1, subjectBundleSelectionPaidListSumHaler(products, b, sel))
             : Math.max(1, Math.round(b.bundlePriceHaler));
-          return {
+          const row = {
             productId: `bundle:${bundleId}`,
             productName: b.title,
             quantity,
@@ -1456,8 +1468,16 @@ export function OrderPage() {
             bundleId: b.id,
             bundleTitle: b.title,
           };
+          /** Každý N-tý balíček zdarma (T-512): placené sady + samostatný řádek zdarma s cenou 0. */
+          const freeSets = bundleIsNxPlusOneSubject(b) ? 0 : freeBundleCount(quantity, normalizeFreeEveryN(b));
+          if (freeSets <= 0) return [row];
+          return [
+            { ...row, quantity: quantity - freeSets },
+            { ...row, productName: `${b.title} – zdarma`, quantity: freeSets, unitPrice: 0 },
+          ];
         })
-        .filter((row): row is NonNullable<typeof row> => row != null),
+        .filter((rows): rows is NonNullable<typeof rows> => rows != null)
+        .flat(),
     ];
 
     if (paymentItems.length === 0) {
@@ -2405,7 +2425,12 @@ export function OrderPage() {
                                           }
                                           return 1;
                                         })();
-                                        const lineTotalKc = unitKc * qty;
+                                        const schoolFreeEveryN = bundle && !isSubjectBundle ? normalizeFreeEveryN(bundle) : 0;
+                                        const schoolFreeSets = freeBundleCount(qty, schoolFreeEveryN);
+                                        const schoolHasChoices = bundle && !isSubjectBundle
+                                          ? normalizeBundleChoiceGroups(bundle).length > 0
+                                          : false;
+                                        const lineTotalKc = unitKc * (qty - schoolFreeSets);
                                         const lineKs = qty * nInBundle;
                                         const lineTotalFmt = String(lineTotalKc).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
                                         const subjectAggSel =
@@ -2488,6 +2513,26 @@ export function OrderPage() {
                                                     {bundle ? 'Načítám názvy tiskovin…' : 'Balíček se načítá z katalogu…'}
                                                   </p>
                                                 )}
+                                                {schoolFreeEveryN > 0 && (
+                                                  <p style={FF} className="mt-2 text-[12.5px] leading-snug text-[#7a4a00] font-semibold">
+                                                    {schoolFreeSets > 0
+                                                      ? `Každý ${schoolFreeEveryN}. balíček zdarma: máte ${schoolFreeSets}× zdarma.`
+                                                      : (() => {
+                                                        const k = bundlesUntilNextFree(qty, schoolFreeEveryN);
+                                                        const noun = k === 1 ? 'balíček' : k >= 2 && k <= 4 ? 'balíčky' : 'balíčků';
+                                                        return `Přidejte ještě ${k} ${noun} a ${schoolFreeEveryN}. balíček máte zdarma.`;
+                                                      })()}
+                                                  </p>
+                                                )}
+                                                {schoolHasChoices && bundle && (
+                                                  <p style={FF} className="mt-1.5 text-[12px] leading-snug text-[#001161]/60">
+                                                    {'Písanky pro nevázané písmo nebo pro leváky vyberete na '}
+                                                    <Link to={`/balicek/${encodeURIComponent(bundle.slug || bundle.id)}`} className="underline font-semibold text-[#001161]">
+                                                      {'stránce balíčku'}
+                                                    </Link>
+                                                    {' (objednávka přes košík).'}
+                                                  </p>
+                                                )}
                                               </div>
                                               <div className="flex w-full min-w-0 gap-2 sm:w-auto sm:shrink-0">
                                               <div className={`w-[min(104px,32%)] shrink-0 rounded-[8px] px-2 py-3 flex flex-col items-center justify-center sm:w-[80px] ${active ? 'bg-[#c8d7f7]' : 'bg-white/80'}`}>
@@ -2558,7 +2603,14 @@ export function OrderPage() {
                                                       ) : null}
                                                     </p>
                                                   ) : (
-                                                    <p style={FF} className="text-[#001161] text-[13px]">{lineKs}{' ks'}</p>
+                                                    <p style={FF} className="text-[#001161] text-[13px]">
+                                                      {lineKs}{' ks'}
+                                                      {schoolFreeSets > 0 ? (
+                                                        <span className="font-semibold text-emerald-800">
+                                                          {` · ${schoolFreeSets}× balíček zdarma`}
+                                                        </span>
+                                                      ) : null}
+                                                    </p>
                                                   )}
                                                 </div>
                                               </div>

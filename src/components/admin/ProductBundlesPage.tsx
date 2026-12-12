@@ -7,6 +7,7 @@ import { getProductImage, getProductVariantId, getProductUnitPriceInHaler } from
 import { BookCoverThumb } from '../checkout/BookCoverThumb';
 import {
   allocateBundleUnitPrices,
+  normalizeBundleChoiceGroups,
   productBundleSubjectLabel,
   type ProductBundleKind,
   type ProductBundleRecord,
@@ -131,6 +132,9 @@ export default function ProductBundlesPage() {
   const [formPaidItemCount, setFormPaidItemCount] = useState(10);
   const [formProductCardBadgeEnabled, setFormProductCardBadgeEnabled] = useState(false);
   const [formProductCardBadgeText, setFormProductCardBadgeText] = useState('');
+  /** Jen `standard` (T-512): výběr variant uvnitř balíčku jako JSON a „každý N-tý zdarma“. */
+  const [formChoiceGroupsJson, setFormChoiceGroupsJson] = useState('');
+  const [formFreeEveryN, setFormFreeEveryN] = useState('');
 
   const loadAll = useCallback(async (options?: { showLoading?: boolean }): Promise<ProductBundleRecord[]> => {
     const showLoading = options?.showLoading !== false;
@@ -213,6 +217,8 @@ export default function ProductBundlesPage() {
     setFormPaidItemCount(10);
     setFormProductCardBadgeEnabled(false);
     setFormProductCardBadgeText('');
+    setFormChoiceGroupsJson('');
+    setFormFreeEveryN('');
     setEditingId(null);
     setCreating(false);
     setSubjectFilters([]);
@@ -259,7 +265,38 @@ export default function ProductBundlesPage() {
     }
     setFormProductCardBadgeEnabled(Boolean(b.productCardBadgeEnabled));
     setFormProductCardBadgeText(typeof b.productCardBadgeText === 'string' ? b.productCardBadgeText : '');
+    setFormChoiceGroupsJson(
+      Array.isArray(b.choiceGroups) && b.choiceGroups.length > 0 ? JSON.stringify(b.choiceGroups, null, 2) : '',
+    );
+    setFormFreeEveryN(typeof b.freeEveryN === 'number' && b.freeEveryN >= 2 ? String(b.freeEveryN) : '');
   };
+
+  /** Rozbor JSON výběru variant: chyba syntaxe, nebo kolik skupin/možností po kontrole zůstane. */
+  const choiceGroupsParsed = useMemo(() => {
+    const raw = formChoiceGroupsJson.trim();
+    if (!raw) return { value: null as unknown[] | null, error: null as string | null, valid: 0, total: 0, preview: [] as string[] };
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(raw);
+    } catch (e) {
+      return { value: null, error: `Neplatný JSON: ${e instanceof Error ? e.message : String(e)}`, valid: 0, total: 0, preview: [] };
+    }
+    if (!Array.isArray(parsed)) {
+      return { value: null, error: 'Výběr variant musí být pole skupin ([ { key, label, replaces, options } ]).', valid: 0, total: 0, preview: [] };
+    }
+    const groups = normalizeBundleChoiceGroups({ productIds: formProductIds, choiceGroups: parsed });
+    const nameOf = (id: string) => products.find((x) => String(x.id) === id)?.name || `${id} (není v katalogu)`;
+    const preview = groups.flatMap((g) => g.options.map((o) => `${g.label} → ${o.label}: ${o.productIds.map(nameOf).join(', ')}`));
+    return { value: parsed, error: null, valid: groups.length, total: parsed.length, preview };
+  }, [formChoiceGroupsJson, formProductIds, products]);
+
+  const freeEveryNParsed = useMemo(() => {
+    const raw = formFreeEveryN.trim();
+    if (!raw) return { value: null as number | null, error: null as string | null };
+    const n = Number(raw);
+    if (!Number.isInteger(n) || n < 2) return { value: null, error: 'Každý N-tý zdarma: zadejte celé číslo od 2 (např. 15), nebo nechte prázdné.' };
+    return { value: n, error: null };
+  }, [formFreeEveryN]);
 
   const nxSlices = useMemo(() => {
     if (formBundleKind === 'nx_plus_one_subject') {
@@ -312,6 +349,7 @@ export default function ProductBundlesPage() {
 
   const saveDisabled =
     !formTitle.trim()
+    || (formBundleKind === 'standard' && (!!choiceGroupsParsed.error || !!freeEveryNParsed.error))
     || nxBonusInvalid
     || (formProductCardBadgeEnabled && !formProductCardBadgeText.trim())
     || (formBundleKind === 'standard' && (previewSum.targetHaler <= 0 || formProductIds.length === 0))
@@ -331,6 +369,8 @@ export default function ProductBundlesPage() {
       if (formPaidItemCount < 1) return 'Zadejte počet placených položek (např. 10).';
       if (formFreeItemCount < 1) return 'Zadejte počet zdarma (např. 1).';
     }
+    if (formBundleKind === 'standard' && choiceGroupsParsed.error) return choiceGroupsParsed.error;
+    if (formBundleKind === 'standard' && freeEveryNParsed.error) return freeEveryNParsed.error;
     if (formBundleKind === 'standard' && previewSum.alloc.length !== nxSlices.paidIds.length) {
       return `Nelze uložit: ${previewSum.alloc.length} z ${nxSlices.paidIds.length} placených produktů má variantu pro e-shop. Zkontrolujte výběr.`;
     }
@@ -348,6 +388,8 @@ export default function ProductBundlesPage() {
     nxSlices.paidIds.length,
     formProductCardBadgeEnabled,
     formProductCardBadgeText,
+    choiceGroupsParsed.error,
+    freeEveryNParsed.error,
   ]);
 
   const handleSave = async () => {
@@ -375,7 +417,11 @@ export default function ProductBundlesPage() {
       payload.freeItemCount = null;
       payload.bundleSubjectLabels = null;
       payload.paidItemCount = null;
+      payload.choiceGroups = choiceGroupsParsed.value && choiceGroupsParsed.value.length > 0 ? choiceGroupsParsed.value : null;
+      payload.freeEveryN = freeEveryNParsed.value;
     } else {
+      payload.choiceGroups = null;
+      payload.freeEveryN = null;
       payload.productIds = [];
       payload.bundleSubjectLabels = formBundleSubjects;
       payload.paidItemCount = Math.max(1, Math.floor(formPaidItemCount));
@@ -717,6 +763,48 @@ export default function ProductBundlesPage() {
                     {previewSum.listSum > 0 && previewSum.targetHaler > previewSum.listSum && (
                       <p className="text-[11px] text-amber-700 mt-1">Cena balíčku je vyšší než součet katalogu.</p>
                     )}
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Každý N-tý balíček zdarma (volitelné)</Label>
+                    <Input
+                      value={formFreeEveryN}
+                      onChange={(e) => setFormFreeEveryN(e.target.value.replace(/[^0-9]/g, ''))}
+                      placeholder="např. 15"
+                      inputMode="numeric"
+                    />
+                    {freeEveryNParsed.error ? (
+                      <p className="text-[11px] text-red-600">{freeEveryNParsed.error}</p>
+                    ) : freeEveryNParsed.value ? (
+                      <p className="text-[11px] text-gray-500">
+                        {`Při ${freeEveryNParsed.value} ks zaplatí zákazník ${freeEveryNParsed.value - 1}, při ${freeEveryNParsed.value * 2} ks ${freeEveryNParsed.value * 2 - 2}. Na stránce balíčku se ukáže štítek „${freeEveryNParsed.value}. balíček zdarma“.`}
+                      </p>
+                    ) : null}
+                  </div>
+                  <div className="space-y-2 sm:col-span-2">
+                    <Label>Výběr variant uvnitř balíčku – JSON (volitelné)</Label>
+                    <textarea
+                      value={formChoiceGroupsJson}
+                      onChange={(e) => setFormChoiceGroupsJson(e.target.value)}
+                      rows={formChoiceGroupsJson ? 10 : 3}
+                      spellCheck={false}
+                      placeholder='[{"key":"pisanka","label":"Vyberte písanku","replaces":["id1","id2"],"options":[{"key":"vazana","label":"Vázané písmo","hint":"…","productIds":["id1","id2"]}]}]'
+                      className="w-full rounded-md border border-gray-200 bg-white px-3 py-2 font-mono text-[12px] text-[#001161]"
+                    />
+                    <p className="text-[11px] text-gray-500">
+                      {'„replaces“ = id produktů z balíčku, které se nahradí produkty zvolené možnosti. Výchozí je možnost, jejíž produkty v balíčku už jsou. Klíče jen písmena, číslice, - a _.'}
+                    </p>
+                    {choiceGroupsParsed.error ? (
+                      <p className="text-[11px] text-red-600">{choiceGroupsParsed.error}</p>
+                    ) : choiceGroupsParsed.total > 0 ? (
+                      <div className="text-[11px] text-gray-600 space-y-0.5">
+                        {choiceGroupsParsed.valid < choiceGroupsParsed.total && (
+                          <p className="text-amber-700 font-semibold">
+                            {`Platné skupiny: ${choiceGroupsParsed.valid} z ${choiceGroupsParsed.total} – zbytek se na webu ignoruje (nahrazovaná id musí být v produktech balíčku).`}
+                          </p>
+                        )}
+                        {choiceGroupsParsed.preview.map((line) => <p key={line} className="m-0">{line}</p>)}
+                      </div>
+                    ) : null}
                   </div>
                 </div>
               )}

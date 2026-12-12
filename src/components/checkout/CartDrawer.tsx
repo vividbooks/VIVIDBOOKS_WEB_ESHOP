@@ -7,6 +7,7 @@ import { useProducts } from '../../contexts/ProductsContext';
 import { getProductUnitPriceInHaler } from '../cartUpsellUtils';
 import { BookCoverThumb } from './BookCoverThumb';
 import { MathInteractiveMeter, isMathWorkbookCartLine } from '../MathInteractiveIncluded';
+import { BundleCartGroup, groupCartItemsForDisplay } from './BundleCartGroup';
 
 function formatPrice(amountInHaler: number): string {
   return `${(amountInHaler / 100).toLocaleString('cs-CZ', {
@@ -117,7 +118,11 @@ export function CartDrawer() {
   const navigate = useNavigate();
   const location = useLocation();
   const { products } = useProducts();
-  const { items, itemCount, subtotal, isCartOpen, closeCart, replaceUnitPrice } = useCart();
+  const { items, itemCount, subtotal, isCartOpen, closeCart, replaceUnitPrice, removeBundleOrder } = useCart();
+  const displayEntries = React.useMemo(
+    () => groupCartItemsForDisplay(items, (item) => getCartLineKey(item.productId, item.variantId, item.bundleInstanceId)),
+    [items],
+  );
 
   /** Overlay košíku (z-[90]) by jinak mohla zůstat přes celou pokladnu při zvláštním toku navigace. */
   useEffect(() => {
@@ -193,11 +198,18 @@ export function CartDrawer() {
               <>
                 <div className="flex-1 overflow-y-auto">
                   <div className="px-5 py-1.5">
-                    {items.map((item) => (
-                      <CartRow
-                        key={getCartLineKey(item.productId, item.variantId, item.bundleInstanceId)}
-                        {...item}
-                      />
+                    {displayEntries.map((entry) => (
+                      entry.kind === 'bundle' ? (
+                        <BundleCartGroup
+                          key={entry.key}
+                          entry={entry}
+                          variant="drawer"
+                          onRemove={() => removeBundleOrder(entry.instanceId)}
+                          onEdit={closeCart}
+                        />
+                      ) : (
+                        <CartRow key={entry.key} {...entry.item} />
+                      )
                     ))}
                   </div>
                 </div>

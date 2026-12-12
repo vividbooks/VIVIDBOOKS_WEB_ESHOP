@@ -7,6 +7,32 @@ import {
   parseSubject,
   pGrade,
 } from '../components/cartUpsellUtils';
+import {
+  BUNDLE_FREE_MARK,
+  BUNDLE_PAID_MARK,
+  bundleInstanceBase,
+  bundleVariantCombos,
+  distributeFreeBundles,
+  freeBundleCount,
+  isFreeBundleInstanceId,
+  matchBundleCombo,
+  normalizeFreeEveryN,
+  type BundleChoiceGroup,
+  type BundleVariantCombo,
+} from '../../supabase/functions/_shared/bundle-choices.ts';
+
+export {
+  bundleInstanceBase,
+  bundlesUntilNextFree,
+  bundleVariantCombos,
+  freeBundleCount,
+  isFreeBundleInstanceId,
+  normalizeBundleChoiceGroups,
+  normalizeFreeEveryN,
+  type BundleChoiceGroup,
+  type BundleChoiceOption,
+  type BundleVariantCombo,
+} from '../../supabase/functions/_shared/bundle-choices.ts';
 
 /**
  * `standard` — jedna cena balíčku se rozdělí mezi vybrané produkty.
@@ -154,6 +180,13 @@ export type ProductBundleRecord = {
   productCardBadgeEnabled?: boolean;
   /** Text v bobánku (např. „Akce 10+1“). */
   productCardBadgeText?: string;
+  /**
+   * Jen `standard`: volitelné varianty uvnitř balíčku (např. typ Písanek). `replaces` = id
+   * z `productIds`, která se nahradí `productIds` zvolené možnosti. Viz `bundle-choices.ts`.
+   */
+  choiceGroups?: BundleChoiceGroup[];
+  /** Jen `standard`: každý N-tý balíček zdarma (např. 15). */
+  freeEveryN?: number;
 };
 
 /** Stejná logika platnosti jako na serveru u veřejného GET /product-bundles. */
@@ -586,4 +619,141 @@ export function buildBundleCartLines(
   const paidRows = allocateBundleUnitPrices(products, ids, bundle.bundlePriceHaler);
   if (paidRows.length !== ids.length) return [];
   return cartRowsFromPaidFreeRows(paidRows, [], bundle, bundleInstanceId);
+}
+
+/** Počty balíčků podle varianty (comboKey → počet sad včetně zdarma). */
+export type BundleOrderCounts = Record<string, number>;
+
+export type BundleOrderSummary = {
+  totalSets: number;
+  freeSets: number;
+  paidSets: number;
+  freeEveryN: number;
+  /** comboKey → kolik z jeho sad je zdarma. */
+  freeByCombo: Record<string, number>;
+  payHaler: number;
+  /** Katalogová cena všech sad (bez balíčkové slevy a bez zdarma). */
+  catalogHaler: number;
+};
+
+/** Součet katalogových cen jedné sady dané varianty. */
+export function bundleComboCatalogSumHaler(combo: BundleVariantCombo, catalog: any[]): number {
+  return combo.productIds.reduce((sum, rawId) => {
+    const p = catalog.find((x) => String(x.id) === String(rawId));
+    return sum + (p ? getProductUnitPriceInHaler(p) : 0);
+  }, 0);
+}
+
+/** Souhrn objednávky standardního balíčku: kolik sad, kolik zdarma, kolik zaplatit. */
+export function summarizeBundleOrder(
+  bundle: ProductBundleRecord,
+  counts: BundleOrderCounts,
+  catalog: any[] = [],
+  combos: BundleVariantCombo[] = bundleVariantCombos(bundle),
+): BundleOrderSummary {
+  const n = normalizeFreeEveryN(bundle);
+  const list = combos.map((c) => ({ key: c.key, qty: Math.max(0, Math.floor(Number(counts[c.key]) || 0)) }));
+  const totalSets = list.reduce((s, c) => s + c.qty, 0);
+  const freeSets = freeBundleCount(totalSets, n);
+  const price = Math.max(0, Math.round(bundle.bundlePriceHaler || 0));
+  const catalogHaler = combos.reduce(
+    (s, c, i) => s + list[i].qty * bundleComboCatalogSumHaler(c, catalog),
+    0,
+  );
+  return {
+    totalSets,
+    freeSets,
+    paidSets: totalSets - freeSets,
+    freeEveryN: n,
+    freeByCombo: distributeFreeBundles(list, freeSets),
+    payHaler: (totalSets - freeSets) * price,
+    catalogHaler,
+  };
+}
+
+/**
+ * Řádky košíku pro jednu objednávku standardního balíčku (T-512).
+ * Pro každou variantu s počtem q: instance `${base}#paid:${combo}` s řádky po (q − zdarma) ks
+ * za rozdělené ceny a případně `${base}#free:${combo}` s cenou 0. Prázdné pole = nejde sestavit
+ * (chybí produkt nebo varianta v katalogu).
+ */
+export function buildBundleOrderCartLines(
+  products: any[],
+  bundle: ProductBundleRecord,
+  baseInstanceId: string,
+  counts: BundleOrderCounts,
+): CartItem[] {
+  if (bundleIsNxPlusOneSubject(bundle)) return [];
+  const combos = bundleVariantCombos(bundle);
+  const summary = summarizeBundleOrder(bundle, counts, products, combos);
+  if (summary.totalSets <= 0) return [];
+  const base = bundleInstanceBase(baseInstanceId) || baseInstanceId;
+  const out: CartItem[] = [];
+  for (const combo of combos) {
+    const qty = Math.max(0, Math.floor(Number(counts[combo.key]) || 0));
+    if (qty <= 0) continue;
+    const allocated = allocateBundleUnitPrices(products, combo.productIds, bundle.bundlePriceHaler);
+    if (allocated.length !== combo.productIds.length || allocated.length === 0) return [];
+    const freeQty = summary.freeByCombo[combo.key] ?? 0;
+    const paidQty = qty - freeQty;
+    const variantLabel = combo.label || undefined;
+    const push = (q: number, free: boolean) => {
+      if (q <= 0) return;
+      for (const row of allocated) {
+        out.push({
+          productId: row.productId,
+          productName: row.productName,
+          variantId: row.variantId,
+          variantName: row.variantName,
+          quantity: q,
+          unitPrice: free ? 0 : row.unitPrice,
+          imageUrl: row.imageUrl,
+          bundleId: bundle.id,
+          bundleTitle: bundle.title,
+          bundleInstanceId: `${base}${free ? BUNDLE_FREE_MARK : BUNDLE_PAID_MARK}${combo.key}`,
+          ...(variantLabel ? { bundleVariantLabel: variantLabel } : {}),
+        });
+      }
+    };
+    push(paidQty, false);
+    push(freeQty, true);
+  }
+  return out;
+}
+
+/**
+ * Přečte z košíku, kolik sad balíčku a jakých variant v něm už je (všechny instance daného
+ * `bundleId`, i starší bez `#`). Instance s neznámou sestavou se přeskočí.
+ */
+export function readBundleOrderFromCart(
+  items: readonly CartItem[],
+  bundle: ProductBundleRecord,
+): { counts: BundleOrderCounts; totalSets: number; hasLines: boolean } {
+  const combos = bundleVariantCombos(bundle);
+  const byInstance = new Map<string, CartItem[]>();
+  let hasLines = false;
+  for (const it of items) {
+    if (String(it.bundleId || '') !== String(bundle.id)) continue;
+    hasLines = true;
+    const key = it.bundleInstanceId || '';
+    const arr = byInstance.get(key) ?? [];
+    arr.push(it);
+    byInstance.set(key, arr);
+  }
+  const counts: BundleOrderCounts = {};
+  let totalSets = 0;
+  for (const [, lines] of byInstance) {
+    const combo = matchBundleCombo(combos, lines.map((l) => String(l.productId)));
+    if (!combo) continue;
+    const k = Math.max(0, Math.floor(Math.min(...lines.map((l) => l.quantity))));
+    if (k <= 0) continue;
+    counts[combo.key] = (counts[combo.key] ?? 0) + k;
+    totalSets += k;
+  }
+  return { counts, totalSets, hasLines };
+}
+
+/** Řádek košíku patří k sadě zdarma (instance `#free:`). */
+export function isFreeBundleCartLine(item: Pick<CartItem, 'bundleInstanceId'>): boolean {
+  return isFreeBundleInstanceId(item.bundleInstanceId);
 }

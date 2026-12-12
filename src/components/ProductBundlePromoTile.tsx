@@ -8,6 +8,7 @@ import {
   bundleCatalogListSumHaler,
   bundleSlotTotalCount,
   getNxPlusSubjectSlotCounts,
+  normalizeFreeEveryN,
   productMatchesBundleSubjectLabels,
   productsEligibleForSubjectBundle,
   bundleIsNxPlusOneSubject,
@@ -181,6 +182,7 @@ export function ProductBundlePromoTile({
   const packHaler = Math.max(0, Math.round(bundle.bundlePriceHaler || 0));
   const isSubjectBundle = bundleIsNxPlusOneSubject(bundle);
   const subjectSlots = getNxPlusSubjectSlotCounts(bundle);
+  const freeEveryN = isSubjectBundle ? 0 : normalizeFreeEveryN(bundle);
   const showListStrike = !isSubjectBundle && listHaler > 0 && listHaler > packHaler;
   const instanceProbe = anchorProduct ? 'pdp-bundle-probe' : 'akce-bundle-probe';
   const linesOk = !isSubjectBundle
@@ -238,6 +240,11 @@ export function ProductBundlePromoTile({
       <span className="font-['Fenomen_Sans',sans-serif] text-[10px] sm:text-[11px] uppercase tracking-wide text-[#92400e] font-normal">
         {'cena bal\u00ed\u010dku'}
       </span>
+      {freeEveryN > 0 && (
+        <span className="inline-flex items-center rounded-[8px] bg-[#ff2e43] px-2 py-0.5 font-['Fenomen_Sans',sans-serif] text-[10px] font-bold uppercase tracking-wide text-white shadow-sm">
+          {`${freeEveryN}. bal\u00ed\u010dek zdarma`}
+        </span>
+      )}
     </>
   );
 
