@@ -575,8 +575,8 @@ function AiChat() {
           <p className="text-[#001161] text-[15px] font-bold leading-tight" style={{ fontFamily: ff }}>
             {'Tým Vividbooks'}
           </p>
-          <div className="flex items-center gap-1.5 mt-0.5">
-            <span className="w-2 h-2 rounded-full bg-[#4ade80]" />
+          <div className="flex items-start gap-1.5 mt-0.5">
+            <span className="w-2 h-2 mt-[5px] flex-shrink-0 rounded-full bg-[#4ade80]" />
             <span className="text-[#001161]/45 text-[12px]" style={{ fontFamily: ff }}>
               {'Odpoví vám hned asistent (AI). Kolegové rozhovor vidí a mohou se připojit.'}
             </span>
