@@ -1,5 +1,12 @@
 import { getProductUnitPriceInHaler, parsePriceTextToKc } from './product-price.ts';
 import { isPlaceholderStockSku } from './stock-quantity.ts';
+import {
+  bundleVariantCombos,
+  freeBundleCount,
+  isFreeBundleInstanceId,
+  matchBundleCombo,
+  normalizeFreeEveryN,
+} from './bundle-choices.ts';
 
 /**
  * Ověření cen košíku oproti katalogu (make-server /products + /product-bundles).
@@ -14,6 +21,11 @@ export type CheckoutItemInput = {
   variant?: string;
   bundleId?: string;
   bundleTitle?: string;
+  /**
+   * Instance balíčku z košíku (T-512). `${base}#paid:…` = placené sady, `${base}#free:…` = sady
+   * zdarma. Starší klient ji neposílá → ověření jako dřív (po `bundleId`).
+   */
+  bundleInstanceId?: string;
   posterMerch?: boolean;
 };
 
@@ -26,6 +38,10 @@ export type ProductBundleRecord = {
   freeItemCount?: number;
   paidItemCount?: number;
   bundleSubjectLabels?: string[];
+  /** Volitelné varianty (např. typ Písanek) — viz `bundle-choices.ts`. */
+  choiceGroups?: unknown;
+  /** Každý N-tý balíček zdarma. */
+  freeEveryN?: number;
 };
 
 const PRICE_TOLERANCE_HALER = 5;
@@ -338,6 +354,74 @@ function allocateBundleUnitPrices(
 }
 
 /**
+ * Ověří řádky standardního balíčku po instancích (T-512). Každá instance = k stejných sad:
+ * - produkty instance = produkty balíčku s právě jednou možností v každé skupině výběru;
+ * - všechny řádky instance mají stejný počet kusů;
+ * - placená instance: ceny = rozdělení ceny balíčku mezi skutečné produkty sady;
+ * - instance zdarma (`#free:`): všechny ceny 0.
+ * Vrací text chyby nebo počty placených a zdarma sad.
+ */
+function validateStandardBundleInstances(
+  rows: CheckoutItemInput[],
+  bundle: ProductBundleRecord,
+  products: any[],
+): string | { paidSets: number; freeSets: number } {
+  const combos = bundleVariantCombos(bundle);
+  const byInstance = new Map<string, CheckoutItemInput[]>();
+  for (const line of rows) {
+    const key = String(line.bundleInstanceId).trim();
+    const arr = byInstance.get(key) ?? [];
+    arr.push(line);
+    byInstance.set(key, arr);
+  }
+
+  let paidSets = 0;
+  let freeSets = 0;
+  for (const [instanceId, lines] of byInstance) {
+    const combo = matchBundleCombo(combos, lines.map((l) => String(l.productId)));
+    if (!combo) {
+      return 'Košík neodpovídá aktuálnímu balíčku. Obnovte stránku.';
+    }
+    const k = lines[0]?.quantity;
+    if (!Number.isInteger(k) || k < 1) {
+      return 'Neplatné množství v balíčku.';
+    }
+    if (!lines.every((l) => l.quantity === k)) {
+      return 'Balíček má nekonzistentní množství. Obnovte stránku.';
+    }
+
+    if (isFreeBundleInstanceId(instanceId)) {
+      if (!lines.every((l) => l.unitPrice === 0)) {
+        return 'Neplatné položky v balíčku. Obnovte stránku.';
+      }
+      freeSets += k;
+      continue;
+    }
+
+    const allocated = allocateBundleUnitPrices(products, combo.productIds, bundle.bundlePriceHaler);
+    if (allocated.length !== combo.productIds.length) {
+      return 'Košík neodpovídá aktuálnímu balíčku. Obnovte stránku.';
+    }
+    const expectedByProduct = new Map(allocated.map((a) => [a.productId, a.unitPrice]));
+    const setTotal = lines.reduce((s, l) => s + l.unitPrice, 0);
+    if (Math.abs(setTotal - bundle.bundlePriceHaler) > BUNDLE_TOTAL_TOLERANCE_HALER) {
+      return 'Cena balíčku neodpovídá ceníku. Obnovte stránku a zkuste znovu.';
+    }
+    for (const line of lines) {
+      const exp = expectedByProduct.get(String(line.productId));
+      if (exp === undefined) {
+        return 'Neplatné položky v balíčku. Obnovte stránku.';
+      }
+      if (Math.abs(line.unitPrice - exp) > PRICE_TOLERANCE_HALER) {
+        return 'Rozdělení ceny balíčku neodpovídá ceníku. Obnovte stránku.';
+      }
+    }
+    paidSets += k;
+  }
+  return { paidSets, freeSets };
+}
+
+/**
  * Vrátí `null` pokud OK, jinak text chyby.
  */
 export function validateCheckoutPricing(
@@ -410,35 +494,78 @@ export function validateCheckoutPricing(
     if (ids.length === 0) {
       return 'Neplatná definice balíčku.';
     }
-    const allocated = allocateBundleUnitPrices(products, ids, bundle.bundlePriceHaler);
-    if (allocated.length !== ids.length) {
-      return 'Košík neodpovídá aktuálnímu balíčku. Obnovte stránku.';
-    }
 
-    const expectedByProduct = new Map(allocated.map((a) => [a.productId, a.unitPrice]));
+    const freeEveryN = normalizeFreeEveryN(bundle);
+    let paidSets = 0;
+    let freeSets = 0;
 
-    const k0 = group[0]?.quantity;
-    if (!Number.isInteger(k0) || k0 < 1) {
-      return 'Neplatné množství v balíčku.';
-    }
-    if (!group.every((l) => l.quantity === k0)) {
-      return 'Balíček má nekonzistentní množství. Obnovte stránku.';
-    }
-
-    const groupTotal = group.reduce((s, l) => s + l.unitPrice * l.quantity, 0);
-    const expectedBundleSum = k0 * bundle.bundlePriceHaler;
-    if (Math.abs(groupTotal - expectedBundleSum) > BUNDLE_TOTAL_TOLERANCE_HALER) {
-      return 'Cena balíčku neodpovídá ceníku. Obnovte stránku a zkuste znovu.';
-    }
-
-    for (const line of group) {
-      const exp = expectedByProduct.get(String(line.productId));
-      if (exp === undefined) {
-        return 'Neplatné položky v balíčku. Obnovte stránku.';
+    /**
+     * Školní objednávka (OrderPage) posílá balíček jako jeden řádek `bundle:<id>` × počet sad.
+     * Cena za sadu = cena balíčku, sady zdarma (každý N-tý) jako samostatný řádek s cenou 0.
+     */
+    const schoolRowId = `bundle:${bundle.id}`;
+    const schoolRows = group.filter((l) => String(l.productId) === schoolRowId);
+    const cartRows = group.filter((l) => String(l.productId) !== schoolRowId);
+    for (const line of schoolRows) {
+      if (!Number.isInteger(line.quantity) || line.quantity < 1) {
+        return 'Neplatné množství v balíčku.';
       }
-      if (Math.abs(line.unitPrice - exp) > PRICE_TOLERANCE_HALER) {
-        return 'Rozdělení ceny balíčku neodpovídá ceníku. Obnovte stránku.';
+      if (line.unitPrice === 0) {
+        freeSets += line.quantity;
+      } else if (Math.abs(line.unitPrice - bundle.bundlePriceHaler) <= PRICE_TOLERANCE_HALER) {
+        paidSets += line.quantity;
+      } else {
+        return 'Cena balíčku neodpovídá ceníku. Obnovte stránku a zkuste znovu.';
       }
+    }
+
+    const legacyRows = cartRows.filter((l) => !l.bundleInstanceId?.trim());
+    const instanceRows = cartRows.filter((l) => !!l.bundleInstanceId?.trim());
+
+    if (legacyRows.length > 0) {
+      /** Starý klient (bez `bundleInstanceId`) — beze změny proti dřívějšku. */
+      const allocated = allocateBundleUnitPrices(products, ids, bundle.bundlePriceHaler);
+      if (allocated.length !== ids.length) {
+        return 'Košík neodpovídá aktuálnímu balíčku. Obnovte stránku.';
+      }
+
+      const expectedByProduct = new Map(allocated.map((a) => [a.productId, a.unitPrice]));
+
+      const k0 = legacyRows[0]?.quantity;
+      if (!Number.isInteger(k0) || k0 < 1) {
+        return 'Neplatné množství v balíčku.';
+      }
+      if (!legacyRows.every((l) => l.quantity === k0)) {
+        return 'Balíček má nekonzistentní množství. Obnovte stránku.';
+      }
+
+      const groupTotal = legacyRows.reduce((s, l) => s + l.unitPrice * l.quantity, 0);
+      const expectedBundleSum = k0 * bundle.bundlePriceHaler;
+      if (Math.abs(groupTotal - expectedBundleSum) > BUNDLE_TOTAL_TOLERANCE_HALER) {
+        return 'Cena balíčku neodpovídá ceníku. Obnovte stránku a zkuste znovu.';
+      }
+
+      for (const line of legacyRows) {
+        const exp = expectedByProduct.get(String(line.productId));
+        if (exp === undefined) {
+          return 'Neplatné položky v balíčku. Obnovte stránku.';
+        }
+        if (Math.abs(line.unitPrice - exp) > PRICE_TOLERANCE_HALER) {
+          return 'Rozdělení ceny balíčku neodpovídá ceníku. Obnovte stránku.';
+        }
+      }
+      paidSets += k0;
+    }
+
+    if (instanceRows.length > 0) {
+      const instErr = validateStandardBundleInstances(instanceRows, bundle, products);
+      if (typeof instErr === 'string') return instErr;
+      paidSets += instErr.paidSets;
+      freeSets += instErr.freeSets;
+    }
+
+    if (freeSets > freeBundleCount(paidSets + freeSets, freeEveryN)) {
+      return 'Počet balíčků zdarma neodpovídá akci. Obnovte stránku a zkuste znovu.';
     }
   }
 

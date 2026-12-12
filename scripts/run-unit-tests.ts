@@ -85,10 +85,22 @@ import {
 } from '../supabase/functions/_shared/school-inquiry-pipedrive-items.ts';
 import {
   allocateSubjectBundleQuantities,
+  buildBundleOrderCartLines,
+  bundleVariantCombos,
+  readBundleOrderFromCart,
   subjectBundleQtySummary,
   subjectBundleSelectionPaidListSumHaler,
+  summarizeBundleOrder,
   type ProductBundleRecord,
 } from '../src/utils/bundlePricing.ts';
+import {
+  bundleInstanceBase,
+  bundlesUntilNextFree,
+  distributeFreeBundles,
+  freeBundleCount,
+  normalizeBundleChoiceGroups,
+} from '../supabase/functions/_shared/bundle-choices.ts';
+import { validateCheckoutPricing, type CheckoutItemInput } from '../supabase/functions/_shared/checkout-pricing.ts';
 import {
   computeEffectiveStockQuantity,
   extractVariantStockMaps,
@@ -2738,6 +2750,204 @@ registerTest('lecturerLabel: štítek před jménem lektora podle počtu a rodu 
   assert.equal(lecturerLabel('Jana Krejčí', 'Lektorka'), 'Lektorka');
   assert.equal(lecturerLabel('František Cáb', ' Host: '), 'Host');
   assert.equal(lecturerLabel('František Cáb', '   '), 'Lektor');
+});
+
+/* ── T-512: Balíček prvňáčka — výběr Písanek a každý 15. balíček zdarma ── */
+
+const T512_PRODUCTS = ([
+  ['sb-1793632670127', 'Český jazyk 1. ročník / 1. díl', '75,-', '978-80-88558-85-9'],
+  ['sb-1793632671263', 'Český jazyk 1. ročník / 2. díl', '75,-', '978-80-88558-86-6'],
+  ['sb-1793632672419', 'Český jazyk 1. ročník / 3. díl', '75,-', '978-80-88558-87-3'],
+  ['sb-1793632698619', 'Český jazyk – Čtení pro prvňáčky', '65,-', '978-80-88558-95-8'],
+  ['6978d5ec11a51e62aaf9e233', 'Český jazyk – Čáranka pro vázané písmo', '65,-', 'PCJ1000'],
+  ['6978d9a8fc84d8cb8d96e127', 'Český jazyk – Písanka pro vázané písmo / 1.díl', '39,-', 'PCJ1100'],
+  ['6978d9d045e81826883d44f5', 'Český jazyk – Písanka pro vázané písmo / 2.díl', '39,-', 'PCJ1200'],
+  ['6978d9ec4dc561fa9684c48a', 'Český jazyk – Písanka pro vázané písmo / 3.díl', '39,-', 'PCJ1300'],
+  ['6772863ca77c64039e9a74db', 'Matematika 1. ročník / 1. díl', '75,-', 'PM1100'],
+  ['677286689739a3a8d35d91a0', 'Matematika 1. ročník / 2. díl', '75,-', 'PM1200'],
+  ['67728683a77c64039e9ac98b', 'Matematika 1. ročník / 3. díl', '75,-', 'PM1300'],
+  ['6978f66398562191b68d249f', 'Matematika 1. ročník / Početníček', '65,-', 'PM1400'],
+  ['67152e3886dc60b7c0e2360f', 'Prvouka 1. ročník / 1. díl', '75,-', 'PP1100'],
+  ['67152e59b2423ee7483174e7', 'Prvouka 1. ročník / 2. díl', '75,-', 'PP1200'],
+  ['shoptet-p-397', 'Žákovská knížka pro 1. ročník', '29 Kč', 'ZK1000'],
+  ['6978da503c0ff6a73143f95e', 'Český jazyk – Písanka pro nevázané písmo / 1.díl', '39,-', 'PCJ1500'],
+  ['6978da7ac5fd606c776ed17d', 'Český jazyk – Písanka pro nevázané písmo / 2.díl', '39,-', 'PCJ1600'],
+  ['6978da93905234d001014e47', 'Český jazyk – Písanka pro nevázané písmo / 3.díl', '39,-', 'PCJ1700'],
+  ['sb-pisanka-left-pcj1120-1785832709204', 'Český jazyk – Písanka pro vázané písmo – pro leváky / 1.díl', '39,-', 'PCJ1120'],
+  ['sb-pisanka-left-pcj1220-1785832709929', 'Český jazyk – Písanka pro vázané písmo – pro leváky / 2.díl', '39,-', 'PCJ1220'],
+  ['sb-pisanka-left-pcj1320-1785832714338', 'Český jazyk – Písanka pro vázané písmo – pro leváky / 3.díl', '39,-', 'PCJ1320'],
+  ['sb-pisanka-left-pcj1520-1785832715151', 'Český jazyk – Písanka pro nevázané písmo – pro leváky / 1.díl', '39,-', 'PCJ1520'],
+  ['sb-pisanka-left-pcj1620-1785832716120', 'Český jazyk – Písanka pro nevázané písmo – pro leváky / 2.díl', '39,-', 'PCJ1620'],
+  ['sb-pisanka-left-pcj1720-1785832717082', 'Český jazyk – Písanka pro nevázané písmo – pro leváky / 3.díl', '39,-', 'PCJ1720'],
+] as const).map(([id, name, price, sku]) => ({ id, name, price, shoptetId: sku, type: 'workbook', category: 'Český jazyk' }));
+
+const T512_VAZANA = ['6978d9a8fc84d8cb8d96e127', '6978d9d045e81826883d44f5', '6978d9ec4dc561fa9684c48a'];
+const T512_LEVACI = ['sb-pisanka-left-pcj1120-1785832709204', 'sb-pisanka-left-pcj1220-1785832709929', 'sb-pisanka-left-pcj1320-1785832714338'];
+
+/** Stejná data jako připravený příkaz `web.sh uprav balicky …` (T-512). */
+const T512_UPDATE = JSON.parse(readFileSync(resolve(dirname(new URL(import.meta.url).pathname), 'fixtures/t512-balicek-prvnacka.json'), 'utf8'));
+
+const T512_BUNDLE: ProductBundleRecord = {
+  id: 'bundle-ukazka-pocetnicek-prvouka',
+  title: 'Balíček prvňáčka',
+  bundleKind: 'standard',
+  bundlePriceHaler: 84900,
+  productIds: T512_PRODUCTS.slice(0, 15).map((p) => p.id),
+  choiceGroups: T512_UPDATE.choiceGroups,
+  freeEveryN: T512_UPDATE.freeEveryN,
+};
+
+function t512ToCheckout(lines: ReturnType<typeof buildBundleOrderCartLines>, withInstance = true): CheckoutItemInput[] {
+  return lines.map((l) => ({
+    productId: l.productId,
+    productName: l.productName,
+    quantity: l.quantity,
+    unitPrice: l.unitPrice,
+    bundleId: l.bundleId,
+    bundleTitle: l.bundleTitle,
+    ...(withInstance && l.bundleInstanceId ? { bundleInstanceId: l.bundleInstanceId } : {}),
+  }));
+}
+
+registerTest('T-512 bundle-choices: varianty Písanek a výchozí varianta', () => {
+  const groups = normalizeBundleChoiceGroups(T512_BUNDLE);
+  assert.equal(groups.length, 1);
+  assert.equal(groups[0].options.length, 4);
+  const combos = bundleVariantCombos(T512_BUNDLE);
+  assert.deepEqual(combos.map((c) => c.key), ['vazana', 'nevazana', 'vazana-levaci', 'nevazana-levaci']);
+  assert.equal(combos.find((c) => c.isDefault)?.key, 'vazana');
+  const lev = combos.find((c) => c.key === 'vazana-levaci')!;
+  assert.equal(lev.productIds.length, 15);
+  assert.deepEqual(lev.productIds.slice(5, 8), T512_LEVACI, 'leváci na místě původních Písanek');
+  assert.ok(!lev.productIds.some((id) => T512_VAZANA.includes(id)));
+  // bez choiceGroups jediná základní varianta = dnešní obsah
+  const plain = bundleVariantCombos({ ...T512_BUNDLE, choiceGroups: undefined });
+  assert.equal(plain.length, 1);
+  assert.deepEqual(plain[0].productIds, T512_BUNDLE.productIds);
+  // neplatná skupina (nahrazuje id mimo balíček) se ignoruje
+  assert.equal(normalizeBundleChoiceGroups({
+    productIds: T512_BUNDLE.productIds,
+    choiceGroups: [{ ...T512_UPDATE.choiceGroups[0], replaces: ['neexistuje'] }],
+  }).length, 0);
+});
+
+registerTest('T-512 bundle-choices: každý 15. zdarma a rozdělení zdarma mezi varianty', () => {
+  assert.equal(freeBundleCount(14, 15), 0);
+  assert.equal(freeBundleCount(15, 15), 1);
+  assert.equal(freeBundleCount(29, 15), 1);
+  assert.equal(freeBundleCount(30, 15), 2);
+  assert.equal(freeBundleCount(30, 0), 0);
+  assert.equal(bundlesUntilNextFree(12, 15), 3);
+  assert.equal(bundlesUntilNextFree(15, 15), 15);
+  assert.deepEqual(distributeFreeBundles([{ key: 'a', qty: 3 }, { key: 'b', qty: 12 }], 1), { b: 1 });
+  assert.deepEqual(distributeFreeBundles([{ key: 'a', qty: 1 }, { key: 'b', qty: 1 }], 2), { a: 1, b: 1 });
+  assert.equal(bundleInstanceBase('abc#paid:vazana'), 'abc');
+  assert.equal(bundleInstanceBase('stary-uuid'), 'stary-uuid');
+});
+
+registerTest('T-512 košík: 12 vázaných + 3 leváci → instance po variantách, 1 balíček zdarma', () => {
+  const counts = { vazana: 12, 'vazana-levaci': 3 };
+  const s = summarizeBundleOrder(T512_BUNDLE, counts, T512_PRODUCTS);
+  assert.equal(s.totalSets, 15);
+  assert.equal(s.freeSets, 1);
+  assert.equal(s.payHaler, 14 * 84900);
+  assert.equal(s.catalogHaler, 15 * 94100);
+  const lines = buildBundleOrderCartLines(T512_PRODUCTS, T512_BUNDLE, 'obj1', counts);
+  const byInst = new Map<string, typeof lines>();
+  for (const l of lines) byInst.set(l.bundleInstanceId!, [...(byInst.get(l.bundleInstanceId!) ?? []), l]);
+  assert.deepEqual([...byInst.keys()].sort(), ['obj1#free:vazana', 'obj1#paid:vazana', 'obj1#paid:vazana-levaci']);
+  for (const [, ls] of byInst) assert.equal(ls.length, 15);
+  assert.ok(byInst.get('obj1#paid:vazana')!.every((l) => l.quantity === 11));
+  assert.ok(byInst.get('obj1#free:vazana')!.every((l) => l.quantity === 1 && l.unitPrice === 0));
+  assert.ok(byInst.get('obj1#paid:vazana-levaci')!.every((l) => l.quantity === 3));
+  assert.equal(byInst.get('obj1#paid:vazana-levaci')![0].bundleVariantLabel, 'Vázané písmo pro leváky');
+  const total = lines.reduce((sum, l) => sum + l.unitPrice * l.quantity, 0);
+  assert.equal(total, 14 * 84900);
+  // zpětné načtení počtů z košíku (pro úpravu na stránce balíčku)
+  const back = readBundleOrderFromCart(lines, T512_BUNDLE);
+  assert.deepEqual(back.counts, counts);
+  assert.equal(back.totalSets, 15);
+});
+
+registerTest('T-512 validateCheckoutPricing: 15 smíšených → 1 zdarma projde, 14 → 0 zdarma', () => {
+  const bundles = [T512_BUNDLE];
+  const l15 = buildBundleOrderCartLines(T512_PRODUCTS, T512_BUNDLE, 'a', { vazana: 12, 'vazana-levaci': 2, 'nevazana-levaci': 1 });
+  assert.equal(validateCheckoutPricing(t512ToCheckout(l15), T512_PRODUCTS, bundles as any), null);
+  const l14 = buildBundleOrderCartLines(T512_PRODUCTS, T512_BUNDLE, 'b', { vazana: 11, nevazana: 3 });
+  assert.ok(!l14.some((l) => l.unitPrice === 0), '14 balíčků → nic zdarma');
+  assert.equal(validateCheckoutPricing(t512ToCheckout(l14), T512_PRODUCTS, bundles as any), null);
+  // 1 balíček (jako dřív jediné přidání) i s instancí
+  const l1 = buildBundleOrderCartLines(T512_PRODUCTS, T512_BUNDLE, 'c', { vazana: 1 });
+  assert.equal(validateCheckoutPricing(t512ToCheckout(l1), T512_PRODUCTS, bundles as any), null);
+  // 14 balíčků, ale klient si přidal 1 zdarma → chyba
+  const fake14 = buildBundleOrderCartLines(T512_PRODUCTS, { ...T512_BUNDLE, freeEveryN: 14 }, 'd', { vazana: 14 });
+  assert.match(String(validateCheckoutPricing(t512ToCheckout(fake14), T512_PRODUCTS, bundles as any)), /zdarma/);
+  // bez freeEveryN žádné zdarma
+  assert.match(
+    String(validateCheckoutPricing(t512ToCheckout(l15), T512_PRODUCTS, [{ ...T512_BUNDLE, freeEveryN: undefined }] as any)),
+    /zdarma/,
+  );
+});
+
+registerTest('T-512 validateCheckoutPricing: podvržené 2 zdarma u 15 balíčků → chyba', () => {
+  const lines = buildBundleOrderCartLines(T512_PRODUCTS, T512_BUNDLE, 'x', { vazana: 15 });
+  const items = t512ToCheckout(lines).map((l) => {
+    if (l.bundleInstanceId === 'x#paid:vazana') return { ...l, quantity: 13 };
+    if (l.bundleInstanceId === 'x#free:vazana') return { ...l, quantity: 2 };
+    return l;
+  });
+  assert.match(String(validateCheckoutPricing(items, T512_PRODUCTS, [T512_BUNDLE] as any)), /zdarma/);
+  // zdarma instance s nenulovou cenou nebo placená instance s nulovými cenami → chyba
+  const zeroPaid = t512ToCheckout(lines).map((l) => (l.bundleInstanceId === 'x#paid:vazana' ? { ...l, unitPrice: 0 } : l));
+  assert.ok(validateCheckoutPricing(zeroPaid, T512_PRODUCTS, [T512_BUNDLE] as any));
+});
+
+registerTest('T-512 validateCheckoutPricing: neplatná kombinace variant → chyba', () => {
+  const lines = buildBundleOrderCartLines(T512_PRODUCTS, T512_BUNDLE, 'y', { vazana: 2 });
+  // Písanka 3 vázaná vyměněná za Písanku 3 pro leváky → mix variant v jedné sadě
+  const mixed = t512ToCheckout(lines).map((l) => (
+    l.productId === T512_VAZANA[2] ? { ...l, productId: T512_LEVACI[2] } : l
+  ));
+  assert.match(String(validateCheckoutPricing(mixed, T512_PRODUCTS, [T512_BUNDLE] as any)), /neodpovídá aktuálnímu balíčku/);
+  // chybějící sešit v sadě
+  const missing = t512ToCheckout(lines).filter((l) => l.productId !== 'shoptet-p-397');
+  assert.ok(validateCheckoutPricing(missing, T512_PRODUCTS, [T512_BUNDLE] as any));
+  // obě sady Písanek naráz v jedné instanci
+  const both = [...t512ToCheckout(lines), ...T512_LEVACI.map((id) => ({ ...t512ToCheckout(lines)[0], productId: id }))];
+  assert.ok(validateCheckoutPricing(both, T512_PRODUCTS, [T512_BUNDLE] as any));
+});
+
+registerTest('T-512 validateCheckoutPricing: starý klient bez bundleInstanceId → jako dřív', () => {
+  const one = buildBundleOrderCartLines(T512_PRODUCTS, T512_BUNDLE, 'z', { vazana: 1 });
+  assert.equal(validateCheckoutPricing(t512ToCheckout(one, false), T512_PRODUCTS, [T512_BUNDLE] as any), null);
+  // dvě přidání starým klientem (2 instance po 1 ks, bez id) server odmítal a odmítá dál
+  const twice = [...t512ToCheckout(one, false), ...t512ToCheckout(one, false)];
+  assert.ok(validateCheckoutPricing(twice, T512_PRODUCTS, [T512_BUNDLE] as any));
+  // dvě instance s id (nový klient, dřív odmítnuté) teď projdou
+  const two = [
+    ...t512ToCheckout(buildBundleOrderCartLines(T512_PRODUCTS, T512_BUNDLE, 'p', { vazana: 1 })),
+    ...t512ToCheckout(buildBundleOrderCartLines(T512_PRODUCTS, T512_BUNDLE, 'q', { vazana: 1 })),
+  ];
+  assert.equal(validateCheckoutPricing(two, T512_PRODUCTS, [T512_BUNDLE] as any), null);
+  // balíček bez choiceGroups/freeEveryN s instancí funguje stejně
+  const plainBundle = { ...T512_BUNDLE, choiceGroups: undefined, freeEveryN: undefined };
+  const plain = buildBundleOrderCartLines(T512_PRODUCTS, plainBundle, 'r', { zakladni: 2 });
+  assert.equal(validateCheckoutPricing(t512ToCheckout(plain), T512_PRODUCTS, [plainBundle] as any), null);
+});
+
+registerTest('T-512 validateCheckoutPricing: školní řádek bundle:<id> (14 placených + 1 zdarma)', () => {
+  const row = (quantity: number, unitPrice: number) => ({
+    productId: `bundle:${T512_BUNDLE.id}`,
+    productName: T512_BUNDLE.title,
+    quantity,
+    unitPrice,
+    bundleId: T512_BUNDLE.id,
+    bundleTitle: T512_BUNDLE.title,
+  });
+  assert.equal(validateCheckoutPricing([row(14, 84900), row(1, 0)], T512_PRODUCTS, [T512_BUNDLE] as any), null);
+  assert.equal(validateCheckoutPricing([row(3, 84900)], T512_PRODUCTS, [T512_BUNDLE] as any), null);
+  assert.ok(validateCheckoutPricing([row(13, 84900), row(2, 0)], T512_PRODUCTS, [T512_BUNDLE] as any));
+  assert.ok(validateCheckoutPricing([row(3, 80000)], T512_PRODUCTS, [T512_BUNDLE] as any));
 });
 
 await run();

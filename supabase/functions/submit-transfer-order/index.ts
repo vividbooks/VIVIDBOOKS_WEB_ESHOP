@@ -55,6 +55,8 @@ type CheckoutItem = {
   variant?: string;
   bundleId?: string;
   bundleTitle?: string;
+  /** Instance balíčku z košíku (T-512) — ověřuje `validateCheckoutPricing`. */
+  bundleInstanceId?: string;
   posterMerch?: boolean;
 };
 
@@ -181,13 +183,16 @@ function validateItems(items: unknown): items is CheckoutItem[] {
     const candidate = item as Record<string, unknown>;
     const variantOk = candidate.variant === undefined || typeof candidate.variant === 'string';
     const posterOk = candidate.posterMerch === undefined || candidate.posterMerch === true;
+    const instanceOk = candidate.bundleInstanceId === undefined
+      || (typeof candidate.bundleInstanceId === 'string' && candidate.bundleInstanceId.length <= 200);
     return (
       typeof candidate.productId === 'string' &&
       typeof candidate.productName === 'string' &&
       isPositiveInteger(candidate.quantity) &&
       isNonNegativeInteger(candidate.unitPrice) &&
       variantOk &&
-      posterOk
+      posterOk &&
+      instanceOk
     );
   });
 }
