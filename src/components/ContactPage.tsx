@@ -345,7 +345,8 @@ function Avatar({ msg }: { msg: ChatMessage }) {
 
 /** Odkazy v odpovědi klikací (jen http/https), zbytek čistý text. */
 function MessageText({ text }: { text: string }) {
-  const parts = text.split(/(https?:\/\/[^\s)]+)/g);
+  // Tečka nebo čárka za adresou na konci věty do odkazu nepatří (T-518).
+  const parts = text.split(/(https?:\/\/[^\s)]*[^\s).,;:!?])/g);
   return (
     <>
       {parts.map((p, i) =>
