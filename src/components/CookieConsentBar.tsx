@@ -177,7 +177,7 @@ export function CookieConsentBar() {
             <ToggleRow
               id={`${titleId}-ana`}
               label="Analytické"
-              description="Pomáhají nám pochopit návštěvnost a zlepšovat služby (např. anonymizované statistiky)."
+              description="Pomáhají nám pochopit návštěvnost a zlepšovat web: anonymizované statistiky (Google Analytics) a mapy kliknutí a záznam pohybu po stránkách (Microsoft Clarity). Údaje, které vyplníte do formulářů, se nezaznamenávají."
               checked={prefs.analytics}
               onChange={(next) => setPrefs((p) => ({ ...p, analytics: next }))}
             />
