@@ -220,6 +220,57 @@ function SectionShell({
   );
 }
 
+/** Video „Vividboard ve třídě“ (YouTube). Nejdřív jen náhled s tlačítkem, iframe (youtube-nocookie) až po kliknutí. */
+const CLASSROOM_VIDEO_ID = 'SNq-QTQoqNo';
+const CLASSROOM_VIDEO_TITLE = 'Vividboard ve třídě';
+
+function ClassroomVideo() {
+  const [started, setStarted] = useState(false);
+  return (
+    <div className="w-full flex justify-center mt-8 md:mt-10">
+      <div className="w-[80%] max-w-[1000px]">
+        <p
+          className="text-[13px] sm:text-[14px] font-semibold tracking-wide mb-3 text-center uppercase"
+          style={{ fontFamily: ff, color: WB.slate }}
+        >
+          {CLASSROOM_VIDEO_TITLE}
+        </p>
+        <div className="relative w-full aspect-video overflow-hidden rounded-[16px] md:rounded-[20px] bg-[#001161]">
+          {started ? (
+            <iframe
+              src={`https://www.youtube-nocookie.com/embed/${CLASSROOM_VIDEO_ID}?rel=0&modestbranding=1&autoplay=1&playsinline=1`}
+              title={CLASSROOM_VIDEO_TITLE}
+              className="absolute inset-0 w-full h-full border-0"
+              allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+              allowFullScreen
+            />
+          ) : (
+            <button
+              type="button"
+              onClick={() => setStarted(true)}
+              aria-label={`Přehrát video ${CLASSROOM_VIDEO_TITLE}`}
+              className="group absolute inset-0 w-full h-full cursor-pointer"
+            >
+              <img
+                src={`https://i.ytimg.com/vi/${CLASSROOM_VIDEO_ID}/maxresdefault.jpg`}
+                alt=""
+                loading="lazy"
+                width={1280}
+                height={720}
+                className="absolute inset-0 w-full h-full object-cover"
+              />
+              <span className="absolute inset-0 bg-[#001161]/10 group-hover:bg-[#001161]/20 transition-colors" />
+              <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-16 h-16 md:w-20 md:h-20 rounded-full bg-white shadow-lg flex items-center justify-center text-[#001161] group-hover:scale-105 transition-transform">
+                <Play className="w-7 h-7 md:w-9 md:h-9 ml-1" fill="currentColor" strokeWidth={0} />
+              </span>
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function HeroSlider() {
   const [i, setI] = useState(0);
   const go = useCallback((d: number) => {
@@ -321,6 +372,8 @@ export function VividboardPage() {
         </div>
 
         <HeroSlider />
+
+        <ClassroomVideo />
 
         <div className="max-w-[1180px] mx-auto px-5 sm:px-8 md:px-12 mt-8 md:mt-10 flex justify-center">
           <a
