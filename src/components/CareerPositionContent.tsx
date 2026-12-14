@@ -39,7 +39,7 @@ export function CopyPositionLinkButton({ position, className = '' }: { position:
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
-  const url = `${window.location.origin}${careerPositionPath(position.id)}`;
+  const url = `${window.location.origin}${careerPositionPath(position.id, position.preview)}`;
 
   const handleClick = async () => {
     const ok = await copyText(url);

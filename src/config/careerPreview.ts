@@ -16,12 +16,12 @@ export const CAREER_PREVIEW_PATH = '/kontakt-kariera-k7p3wd';
 
 export const CAREER_PUBLIC_PATH = '/kariera';
 
-/** Adresa samostatné stránky pozice (bez domény). */
-export function careerPositionPath(id: string): string {
-  return `${CAREER_PUBLIC ? CAREER_PUBLIC_PATH : CAREER_PREVIEW_PATH}/${id}`;
+/** Adresa samostatné stránky pozice (bez domény). Pozice s `preview` má jen neveřejnou adresu. */
+export function careerPositionPath(id: string, previewOnly = false): string {
+  return `${CAREER_PUBLIC && !previewOnly ? CAREER_PUBLIC_PATH : CAREER_PREVIEW_PATH}/${id}`;
 }
 
 /** Adresa přehledu všech pozic (sekce Kariéra na Kontaktu). */
-export function careerListPath(): string {
-  return `${CAREER_PUBLIC ? '/kontakt' : CAREER_PREVIEW_PATH}#kariera`;
+export function careerListPath(previewOnly = false): string {
+  return `${CAREER_PUBLIC && !previewOnly ? '/kontakt' : CAREER_PREVIEW_PATH}#kariera`;
 }

@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router';
 import { careerPositionPath } from '../config/careerPreview';
-import { CAREER_ABOUT, CAREER_CONTACT_EMAIL, CAREER_POSITIONS, type CareerPosition } from '../data/careerPositions';
+import { CAREER_ABOUT, CAREER_CONTACT_EMAIL, visibleCareerPositions, type CareerPosition } from '../data/careerPositions';
 import { CareerPositionContent, CopyPositionLinkButton, careerFont as ff, careerMailto } from './CareerPositionContent';
 
 function PositionCard({ position }: { position: CareerPosition }) {
@@ -35,11 +35,12 @@ function PositionCard({ position }: { position: CareerPosition }) {
           >
             {CAREER_CONTACT_EMAIL}
           </a>
+          {position.closing ? ` ${position.closing}` : null}
         </p>
 
         <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
           <Link
-            to={careerPositionPath(position.id)}
+            to={careerPositionPath(position.id, position.preview)}
             className="inline-flex items-center gap-2 text-[14px] font-semibold text-[#4B48CC] hover:text-[#7C3AED] transition-colors"
           >
             Otevřít jako samostatnou stránku
@@ -53,8 +54,9 @@ function PositionCard({ position }: { position: CareerPosition }) {
 }
 
 /** Sekce Kariéra na stránce Kontakt — viz src/config/careerPreview.ts (kdy je vidět). */
-export default function CareerSection() {
-  const positions = CAREER_POSITIONS.filter((p) => p.published);
+export default function CareerSection({ preview = false }: { preview?: boolean }) {
+  // Na neveřejné adrese i pozice s `preview` (ke kontrole před zveřejněním).
+  const positions = visibleCareerPositions(preview);
   const sectionRef = useRef<HTMLElement>(null);
 
   // Sekce se načítá až po stránce, takže na odkaz …#kariera (návrat ze stránky pozice)

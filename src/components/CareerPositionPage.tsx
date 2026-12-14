@@ -1,7 +1,7 @@
 import { ArrowLeft, ArrowRight, Mail, MapPin } from 'lucide-react';
-import { Link, useParams } from 'react-router';
-import { CAREER_PUBLIC, careerListPath, careerPositionPath } from '../config/careerPreview';
-import { CAREER_ABOUT, CAREER_CONTACT_EMAIL, CAREER_POSITIONS, findCareerPosition } from '../data/careerPositions';
+import { Link, useLocation, useParams } from 'react-router';
+import { CAREER_PREVIEW_PATH, CAREER_PUBLIC, careerListPath, careerPositionPath } from '../config/careerPreview';
+import { CAREER_ABOUT, CAREER_CONTACT_EMAIL, findCareerPosition, visibleCareerPositions } from '../data/careerPositions';
 import { CareerPositionContent, CopyPositionLinkButton, careerFont, careerMailto } from './CareerPositionContent';
 import { NotFound } from './NotFound';
 import { SEOHead } from './SEOHead';
@@ -12,23 +12,26 @@ import { SEOHead } from './SEOHead';
  */
 export default function CareerPositionPage() {
   const { positionId } = useParams();
-  const position = findCareerPosition(positionId);
+  const { pathname } = useLocation();
+  // Na neveřejné adrese jsou vidět i pozice s `preview` (ke kontrole), na veřejné ne.
+  const onPreviewPath = pathname.startsWith(`${CAREER_PREVIEW_PATH}/`);
+  const position = findCareerPosition(positionId, onPreviewPath);
   if (!position) return <NotFound />;
 
-  const others = CAREER_POSITIONS.filter((p) => p.published && p.id !== position.id);
+  const others = visibleCareerPositions(onPreviewPath).filter((p) => p.id !== position.id);
 
   return (
     <div className="min-h-screen bg-white" style={{ fontFamily: careerFont }}>
       <SEOHead
         title={`${position.title} – kariéra`}
         description={position.intro}
-        path={careerPositionPath(position.id)}
-        noIndex={!CAREER_PUBLIC}
+        path={careerPositionPath(position.id, position.preview)}
+        noIndex={!CAREER_PUBLIC || onPreviewPath || !!position.preview}
       />
 
       <article className="max-w-3xl mx-auto px-6 pt-10 pb-24">
         <Link
-          to={careerListPath()}
+          to={careerListPath(onPreviewPath)}
           className="inline-flex items-center gap-2 text-[14px] font-semibold text-[#4B48CC] hover:text-[#7C3AED] transition-colors"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden />
@@ -59,6 +62,7 @@ export default function CareerPositionPage() {
             <a href={careerMailto(position)} className="text-[#4B48CC] underline hover:text-[#7C3AED] transition-colors">
               {CAREER_CONTACT_EMAIL}
             </a>
+            {position.closing ? ` ${position.closing}` : null}
           </p>
           <div className="mt-5 flex flex-wrap items-center gap-3">
             <a
@@ -79,7 +83,7 @@ export default function CareerPositionPage() {
               {others.map((other) => (
                 <Link
                   key={other.id}
-                  to={careerPositionPath(other.id)}
+                  to={careerPositionPath(other.id, other.preview)}
                   className="group flex items-center justify-between gap-4 rounded-2xl border border-[#001161]/10 px-6 py-4 hover:border-[#4B48CC]/50 transition-colors"
                 >
                   <span className="flex flex-col gap-1">
