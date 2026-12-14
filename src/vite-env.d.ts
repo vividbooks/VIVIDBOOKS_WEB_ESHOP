@@ -6,6 +6,8 @@ interface ImportMetaEnv {
   readonly VITE_PACKETA_API_KEY?: string;
   /** GA4 Measurement ID (např. G-XXXXXXXX). Bez nastavení se analytics nenačítá. */
   readonly VITE_GA_MEASUREMENT_ID?: string;
+  /** Microsoft Clarity — ID projektu. Nenastaveno = výchozí projekt jen na vividbooks.com; prázdné = vypnuto. */
+  readonly VITE_CLARITY_ID?: string;
 }
 
 interface ImportMeta {

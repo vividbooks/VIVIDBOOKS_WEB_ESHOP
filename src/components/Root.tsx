@@ -15,6 +15,7 @@ import { WebflowDebugPanel } from './WebflowDebugPanel';
 import { PopupRenderer } from './PopupRenderer';
 import { CookieConsentBar } from './CookieConsentBar';
 import { GoogleConsentBridge } from './GoogleConsentBridge';
+import { ClarityBridge } from './ClarityBridge';
 import { WebflowLegacyRedirect } from './WebflowLegacyRedirect';
 import { EshopHostRedirect } from './EshopHostRedirect';
 import { IdentifiedWebEventTracker } from './IdentifiedWebEventTracker';
@@ -78,6 +79,7 @@ function RootInner() {
       {!nahled && <PopupRenderer />}
       {!nahled && <CookieConsentBar />}
       <GoogleConsentBridge />
+      <ClarityBridge />
       <Outlet />
     </>
   );

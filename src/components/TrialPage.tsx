@@ -15,6 +15,7 @@ import {
 import { TrialTrainingVideosList } from './TrialTrainingVideosList';
 import { isValidEmailFormat, EMAIL_FORMAT_HINT_CS } from '../utils/emailValidation';
 import { APP_ENTRY_PATH, APP_SITE_ORIGIN } from '../config/publicUrls';
+import { clarityEvent, clarityUpgrade, setClarityTag } from '../lib/clarity';
 
 /**
  * `/vyzkousejte?to=/knihovna/...` — po registraci vede „Otevřít aplikaci“ rovnou na dané místo
@@ -724,6 +725,43 @@ export function TrialRegistrationForm({
   /** Legacy API: e-mail už evidovaný u školy — zobrazíme kontakt obchodníka místo holé chyby. */
   const [emailUsedInSchool, setEmailUsedInSchool] = useState(false);
 
+  // Microsoft Clarity (T-534): kde se lidi ve formuláři zaseknou.
+  const clarityStartedRef = useRef(false);
+  const onFormInteraction = () => {
+    if (clarityStartedRef.current) return;
+    clarityStartedRef.current = true;
+    clarityEvent('trial_formular_zacal');
+    clarityUpgrade('trial_formular');
+    setClarityTag('trial_formular_kde', pathname);
+  };
+  const lastInvalidRef = useRef(0);
+  const onFormInvalid = (e: React.FormEvent<HTMLFormElement>) => {
+    // Prohlížeč hlásí všechna prázdná povinná pole naráz — zaznamenáme jen první (to, na kterém se člověk zasekl).
+    const now = Date.now();
+    if (now - lastInvalidRef.current < 500) return;
+    lastInvalidRef.current = now;
+    const el = e.target as HTMLInputElement;
+    clarityEvent('trial_chyba');
+    setClarityTag('trial_chyba', `nevyplněno: ${el.id || el.name || el.type || 'pole'}`);
+  };
+  const onSubmitAreaPointer = () => {
+    const reason = !gdprConsent ? 'chybí souhlas GDPR' : emailCheck?.emailInvalid ? 'neplatný e-mail' : submitting ? 'odesílá se' : null;
+    if (!reason) return;
+    clarityEvent('trial_odeslat_zablokovano');
+    setClarityTag('trial_zablokovano', reason);
+  };
+  useEffect(() => {
+    if (!formError) return;
+    clarityEvent('trial_chyba');
+    setClarityTag('trial_chyba', formError);
+  }, [formError]);
+  useEffect(() => {
+    if (emailUsedInSchool) {
+      clarityEvent('trial_chyba');
+      setClarityTag('trial_chyba', 'e-mail už je u školy evidovaný');
+    }
+  }, [emailUsedInSchool]);
+
   // Email dedup
   const [emailCheck, setEmailCheck] = useState<{
     canRequest: boolean;
@@ -864,6 +902,7 @@ export function TrialRegistrationForm({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    clarityEvent('trial_odeslat_klik');
     const flash = (id: string) => setTimeout(() => flashInvalidField(document.getElementById(id)), 0);
 
     if (!gdprConsent) {
@@ -949,6 +988,9 @@ export function TrialRegistrationForm({
       setEmailUsedInSchool(false);
       setTrialResult(result);
       setSubmitted(true);
+      clarityEvent('trial_odeslano');
+      setClarityTag('trial_vysledek', result.status === 'codes' ? (result.kind || 'codes') : result.status);
+      setClarityTag('trial_pozice', payload.position);
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Nepodařilo se odeslat formulář.';
       setFormError(msg);
@@ -962,6 +1004,7 @@ export function TrialRegistrationForm({
     <>
         {submitted ? (
           <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }}
+            data-clarity-mask="true"
             className="bg-[#F0FDF4] border border-green-200 rounded-[20px] p-8 text-center">
             <CheckCircle className="w-12 h-12 text-green-500 mx-auto mb-4" />
             <h2 className="font-['Cooper_Light',serif] text-[#001161] text-[24px] mb-2">{'D\u011bkujeme!'}</h2>
@@ -1008,7 +1051,8 @@ export function TrialRegistrationForm({
             <TrialTrainingVideosList />
           </motion.div>
         ) : (
-          <form onSubmit={handleSubmit} className="bg-[#DDDAEC]/50 rounded-[24px] p-7 md:p-10 space-y-4">
+          <form onSubmit={handleSubmit} onFocusCapture={onFormInteraction} onPointerDownCapture={onFormInteraction} onInvalidCapture={onFormInvalid}
+            className="bg-[#DDDAEC]/50 rounded-[24px] p-7 md:p-10 space-y-4">
 
             <div id="trial-field-school" className="pb-1 rounded-[18px] p-1 -m-1">
               <p style={FF} className="text-[11px] font-bold text-[#001161]/40 uppercase tracking-widest mb-2 pl-1">
@@ -1041,12 +1085,12 @@ export function TrialRegistrationForm({
               </p>
             </div>
 
-            <input id="trial-field-name" type="text" name="name" required value={form.name} onChange={handleChange}
+            <input id="trial-field-name" data-clarity-mask="true" type="text" name="name" required value={form.name} onChange={handleChange}
               placeholder={'Jm\u00e9no a p\u0159\u00edjmen\u00ed *'} className={INPUT_CLASS} style={FF} />
 
             <div id="trial-field-email">
               <div className="relative">
-                <input type="email" name="email" required value={form.email} onChange={handleChange}
+                <input type="email" data-clarity-mask="true" name="email" required value={form.email} onChange={handleChange}
                   placeholder={'V\u00e1\u0161 e-mail *'} className={`${INPUT_CLASS} pr-10`} style={FF} />
                 <div className="absolute right-4 top-1/2 -translate-y-1/2">
                   {emailChecking
@@ -1069,7 +1113,7 @@ export function TrialRegistrationForm({
               </AnimatePresence>
             </div>
 
-            <input id="trial-field-phone" type="tel" name="phone" required value={form.phone} onChange={handleChange}
+            <input id="trial-field-phone" data-clarity-mask="true" type="tel" name="phone" required value={form.phone} onChange={handleChange}
               placeholder="Telefon *" className={INPUT_CLASS} style={FF} />
 
             <select id="trial-field-position" name="position" required value={form.position} onChange={handleChange}
@@ -1173,10 +1217,11 @@ export function TrialRegistrationForm({
             ) : formError ? (
               <div className="flex items-center gap-2 bg-red-50 border border-red-200 rounded-xl px-4 py-3">
                 <AlertCircle className="w-4 h-4 text-red-500 shrink-0" />
-                <p style={FF} className="text-red-600 text-[13px]">{formError}</p>
+                <p style={FF} data-clarity-mask="true" className="text-red-600 text-[13px]">{formError}</p>
               </div>
             ) : null}
 
+            <div onPointerDown={onSubmitAreaPointer}>
             <button type="submit"
               disabled={
                 !gdprConsent
@@ -1191,6 +1236,7 @@ export function TrialRegistrationForm({
                 ? <><div className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />{'Odes\u00edl\u00e1m\u2026'}</>
                 : 'Z\u00edskat p\u0159\u00edstup zdarma'}
             </button>
+            </div>
 
             <p style={FF} className="text-[13px] text-[#001161]/40 pt-1">{'* Povinn\u00e9 pole'}</p>
           </form>
