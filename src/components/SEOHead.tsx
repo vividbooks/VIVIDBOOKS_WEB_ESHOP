@@ -26,6 +26,8 @@ interface SEOHeadProps {
   };
   jsonLd?: Record<string, any> | Record<string, any>[];
   noIndex?: boolean;
+  /** Titulek použít přesně, bez připojení „| Vividbooks“ (úvodní stránka, kde je značka na začátku). */
+  exactTitle?: boolean;
 }
 
 function envTwitterSite(): string | undefined {
@@ -57,10 +59,11 @@ export function SEOHead({
   article,
   jsonLd,
   noIndex = false,
+  exactTitle = false,
 }: SEOHeadProps) {
   const safeTitle = decodeEscapedText(title);
   const safeDescription = decodeEscapedText(description) || DEFAULT_DESCRIPTION;
-  const fullTitle = safeTitle ? `${safeTitle} | ${SITE_NAME}` : `${SITE_NAME} \u2013 Interaktivn\u00ed digit\u00e1ln\u00ed u\u010debnice`;
+  const fullTitle = safeTitle ? (exactTitle ? safeTitle : `${safeTitle} | ${SITE_NAME}`) : `${SITE_NAME} \u2013 Interaktivn\u00ed digit\u00e1ln\u00ed u\u010debnice`;
   const canonicalUrl = joinUrl(SITE_URL, path);
   const safeImageAlt = decodeEscapedText(imageAlt);
   const resolvedImageAlt =

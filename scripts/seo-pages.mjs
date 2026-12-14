@@ -80,9 +80,10 @@ function subjectPage({ path, title, tagline, answer, h2 }) {
 export const SEO_PAGES = [
   {
     path: '/',
-    title: 'Vividbooks – Učení, které inspiruje a baví.',
+    // T-537: lidé hledají „učebnice online" / „online učebnice" (3 000+ zobrazení měsíčně, pozice ~5, CTR 0,1 %).
+    title: 'Vividbooks | Nakladatelství pro ZŠ: Pracovní sešity, učebnice a online materiály',
     description:
-      'Kompletní katalog interaktivních digitálních učebnic a pracovních sešitů Vividbooks pro české základní školy. Matematika, fyzika, chemie, přírodopis a další.',
+      'Online učebnice, pracovní sešity a interaktivní lekce pro 1. i 2. stupeň ZŠ: matematika, fyzika, chemie, přírodopis, čeština a další. Vyzkoušejte zdarma.',
     h1: 'Vividbooks — učení, které inspiruje a baví',
     h2: 'Digitální učebnice a pracovní sešity pro ZŠ',
     answer:

@@ -257,15 +257,7 @@ export function notifyTrialCreatedPersonFieldsToPipedrive(fields: FreeTrialField
   );
 }
 
-export async function submitFreeTrialAjax(fields: FreeTrialFields): Promise<FreeTrialSubmitResult> {
-  const result = await submitFreeTrialAjaxInner(fields);
-  try {
-    trackWebEvent({ event: result.status === 'error' ? 'trial_error' : 'trial_submit', path: window.location.pathname, props: { status: result.status } });
-  } catch { /* měření nesmí rozbít registraci */ }
-  return result;
-}
-
-async function submitFreeTrialAjaxInner(fields: FreeTrialFields): Promise<FreeTrialSubmitResult> {
+async function submitFreeTrialAjax(fields: FreeTrialFields): Promise<FreeTrialSubmitResult> {
   const body = buildFreeTrialFormBody(fields);
   const res = await fetch(FREE_TRIAL_AJAX_URL, {
     method: 'POST',
@@ -467,8 +459,16 @@ export async function submitTrialViaKabinet(fields: FreeTrialFields): Promise<Fr
 export type TrialBackend = 'legacy' | 'kabinet';
 
 /** Jedno místo, kterým formuláře odesílají trial. */
-export function submitTrial(fields: FreeTrialFields, backend: TrialBackend = 'kabinet'): Promise<FreeTrialSubmitResult> {
-  return backend === 'kabinet' ? submitTrialViaKabinet(fields) : submitFreeTrialAjax(fields);
+export async function submitTrial(fields: FreeTrialFields, backend: TrialBackend = 'kabinet'): Promise<FreeTrialSubmitResult> {
+  const result = await (backend === 'kabinet' ? submitTrialViaKabinet(fields) : submitFreeTrialAjax(fields));
+  // T-537: dřív se měřilo jen ve starém systému — od přechodu na Kabinet `trial_submit` v web_events chyběl.
+  // Chyby s důvodem zapisuje formulář (trial_submit_error).
+  try {
+    if (result.status !== 'error') {
+      trackWebEvent({ event: 'trial_submit', path: window.location.pathname, props: { status: result.status, kind: (result as { kind?: string }).kind ?? null, backend } });
+    }
+  } catch { /* měření nesmí rozbít registraci */ }
+  return result;
 }
 
 /**

@@ -1664,7 +1664,10 @@ export default function CatalogGrid({ variant = 'live' }: { variant?: 'live' | '
       <SEOHead
         path="/"
         noIndex={isTestVariant && isHiddenPreviewPath()}
-        description="Kompletní katalog interaktivních digitálních učebnic a pracovních sešitů Vividbooks pro české základní školy. Matematika, fyzika, chemie, přírodopis a další."
+        /* T-537: titulek a popis stejné jako v prerenderu (scripts/seo-pages.mjs, path „/") */
+        title="Vividbooks | Nakladatelství pro ZŠ: Pracovní sešity, učebnice a online materiály"
+        exactTitle
+        description="Online učebnice, pracovní sešity a interaktivní lekce pro 1. i 2. stupeň ZŠ: matematika, fyzika, chemie, přírodopis, čeština a další. Vyzkoušejte zdarma."
         imageAlt="Katalog interaktivních učebnic a pracovních sešitů Vividbooks pro základní školy"
         imageWidth={1200}
         imageHeight={630}
