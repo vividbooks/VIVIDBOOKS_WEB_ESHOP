@@ -706,7 +706,8 @@ function careerPositionPages() {
           : {}),
       };
       if (previewPath) pages.push({ ...base, path: `${previewPath}/${position.id}`, noIndex: true });
-      if (isPublic && publicPath) pages.push({ ...base, path: `${publicPath}/${position.id}` });
+      // `preview: true` = jen neveřejná adresa (inzerát ke kontrole), veřejnou stránku nedostane.
+      if (isPublic && publicPath && !position.preview) pages.push({ ...base, path: `${publicPath}/${position.id}` });
     }
     return pages;
   } catch (e) {
