@@ -841,7 +841,7 @@ export function ContactPage({ careerPreview = false }: { careerPreview?: boolean
       {/* ══ Kariéra (zatím jen na neveřejné adrese — viz config/careerPreview.ts) ══ */}
       {showCareer ? (
         <Suspense fallback={null}>
-          <CareerSection />
+          <CareerSection preview={careerPreview} />
         </Suspense>
       ) : null}
 

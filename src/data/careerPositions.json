@@ -115,5 +115,81 @@
       }
     ],
     "published": true
+  },
+  {
+    "id": "autor-anglicky-jazyk",
+    "title": "Autor / autorka učebnic anglického jazyka pro základní školy",
+    "place": "Na dálku, odkudkoli z Česka",
+    "intro": "Po matematice, fyzice a dalších předmětech chystáme učebnice a pracovní sešity cizích jazyků. Hledáme autora nebo autorku, kteří angličtinu na základní škole učí a mají jasnou představu, jak by se dala učit lépe.",
+    "sections": [
+      {
+        "heading": "Co budete dělat",
+        "items": [
+          "Navrhnete koncepci řady: jak má vypadat hodina, lekce a celý ročník.",
+          "Budete psát lekce, úlohy a metodiku pro učitele.",
+          "Své materiály vyzkoušíte ve třídě a upravíte podle toho, jak na ně žáci reagují.",
+          "Budete spolupracovat s naší redakcí, ilustrátory a vývojáři interaktivních úloh."
+        ]
+      },
+      {
+        "heading": "Koho hledáme",
+        "items": [
+          "Perfektně rozumíte metodice výuky angličtiny na základní škole.",
+          "Znáte učebnice, ze kterých se dnes učí, a víte, co byste v nich udělali jinak.",
+          "Vidíte, s čím mají děti v angličtině potíže, a máte nápady, jak jim pomoct.",
+          "Výuka a žáci jsou pro vás důležitější než samotný předmět. Metodiku přizpůsobujete dětem, ne děti metodice.",
+          "Výhodou je, když jste bilingvní, podmínka to není."
+        ]
+      },
+      {
+        "heading": "Co nabízíme",
+        "items": [
+          "Sazbu, ilustrace a interaktivní aplikaci zajistíme my, vy se soustředíte na obsah.",
+          "Vaše materiály se dostanou do stovek škol, které s Vividbooks už učí.",
+          "Práci na dálku, vlastním tempem, vedle učení."
+        ]
+      }
+    ],
+    "closing": "Napište nám, co byste v dnešních učebnicích angličtiny změnili jako první.",
+    "published": true,
+    "preview": true
+  },
+  {
+    "id": "autor-nemecky-jazyk",
+    "title": "Autor / autorka učebnic německého jazyka pro základní školy",
+    "place": "Na dálku, odkudkoli z Česka",
+    "intro": "Po matematice, fyzice a dalších předmětech chystáme učebnice a pracovní sešity cizích jazyků. Hledáme autora nebo autorku, kteří němčinu na základní škole učí a mají jasnou představu, jak by se dala učit lépe.",
+    "sections": [
+      {
+        "heading": "Co budete dělat",
+        "items": [
+          "Navrhnete koncepci řady: jak má vypadat hodina, lekce a celý ročník.",
+          "Budete psát lekce, úlohy a metodiku pro učitele.",
+          "Své materiály vyzkoušíte ve třídě a upravíte podle toho, jak na ně žáci reagují.",
+          "Budete spolupracovat s naší redakcí, ilustrátory a vývojáři interaktivních úloh."
+        ]
+      },
+      {
+        "heading": "Koho hledáme",
+        "items": [
+          "Perfektně rozumíte metodice výuky němčiny na základní škole.",
+          "Znáte učebnice, ze kterých se dnes učí, a víte, co byste v nich udělali jinak.",
+          "Vidíte, s čím mají děti v němčině potíže, a máte nápady, jak jim pomoct.",
+          "Výuka a žáci jsou pro vás důležitější než samotný předmět. Metodiku přizpůsobujete dětem, ne děti metodice.",
+          "Výhodou je, když jste bilingvní, podmínka to není."
+        ]
+      },
+      {
+        "heading": "Co nabízíme",
+        "items": [
+          "Sazbu, ilustrace a interaktivní aplikaci zajistíme my, vy se soustředíte na obsah.",
+          "Vaše materiály se dostanou do stovek škol, které s Vividbooks už učí.",
+          "Práci na dálku, vlastním tempem, vedle učení."
+        ]
+      }
+    ],
+    "closing": "Napište nám, co byste v dnešních učebnicích němčiny změnili jako první.",
+    "published": true,
+    "preview": true
   }
 ]
