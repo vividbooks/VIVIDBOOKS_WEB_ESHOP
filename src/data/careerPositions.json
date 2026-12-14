@@ -151,8 +151,7 @@
       }
     ],
     "closing": "Napište nám, co byste v dnešních učebnicích angličtiny změnili jako první.",
-    "published": true,
-    "preview": true
+    "published": true
   },
   {
     "id": "autor-nemecky-jazyk",
@@ -189,7 +188,6 @@
       }
     ],
     "closing": "Napište nám, co byste v dnešních učebnicích němčiny změnili jako první.",
-    "published": true,
-    "preview": true
+    "published": true
   }
 ]
