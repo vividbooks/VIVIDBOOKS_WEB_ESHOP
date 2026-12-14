@@ -81,7 +81,7 @@ export const SEO_PAGES = [
   {
     path: '/',
     // T-537: lidé hledají „učebnice online" / „online učebnice" (3 000+ zobrazení měsíčně, pozice ~5, CTR 0,1 %).
-    title: 'Online učebnice a pracovní sešity pro ZŠ | Vividbooks',
+    title: 'Vividbooks | Nakladatelství pro ZŠ: Pracovní sešity, učebnice a online materiály',
     description:
       'Online učebnice, pracovní sešity a interaktivní lekce pro 1. i 2. stupeň ZŠ: matematika, fyzika, chemie, přírodopis, čeština a další. Vyzkoušejte zdarma.',
     h1: 'Vividbooks — učení, které inspiruje a baví',
