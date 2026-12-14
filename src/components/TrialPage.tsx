@@ -16,6 +16,33 @@ import { TrialTrainingVideosList } from './TrialTrainingVideosList';
 import { isValidEmailFormat, EMAIL_FORMAT_HINT_CS } from '../utils/emailValidation';
 import { APP_ENTRY_PATH, APP_SITE_ORIGIN } from '../config/publicUrls';
 import { clarityEvent, clarityUpgrade, setClarityTag } from '../lib/clarity';
+import { trackWebEvent } from '../utils/webAnalytics';
+
+/**
+ * T-537: kroky formuláře trialu do vlastního měření (`web_events`, vyhodnocuje marketing).
+ * Bez osobních údajů — jen název kroku a důvod (text chyby, stav školy z CRM).
+ */
+function trialStep(event: string, props: Record<string, unknown> = {}) {
+  try {
+    trackWebEvent({ event, path: window.location.pathname, props });
+  } catch { /* měření nesmí rozbít registraci */ }
+}
+
+/**
+ * T-537: úspěšná registrace → `dataLayer` jednou za návštěvu. V GTM na ni má viset GA4 `trial_signup`,
+ * konverze Google Ads a Meta StartTrial (dřív visely na automatickém `form_submit`, který chodil i vícekrát).
+ */
+function pushTrialSignupOnce(result: string) {
+  try {
+    const KEY = 'vb_trial_signup_ok';
+    if (sessionStorage.getItem(KEY)) return;
+    sessionStorage.setItem(KEY, '1');
+  } catch { /* bez sessionStorage pošleme i tak */ }
+  try {
+    window.dataLayer = window.dataLayer ?? [];
+    window.dataLayer.push({ event: 'trial_signup_ok', trial_result: result });
+  } catch { /* nic */ }
+}
 
 /**
  * `/vyzkousejte?to=/knihovna/...` — po registraci vede „Otevřít aplikaci“ rovnou na dané místo
@@ -733,8 +760,10 @@ export function TrialRegistrationForm({
     clarityEvent('trial_formular_zacal');
     clarityUpgrade('trial_formular');
     setClarityTag('trial_formular_kde', pathname);
+    trialStep('trial_form_start');
   };
   const lastInvalidRef = useRef(0);
+  const submitErrorRef = useRef('');
   const onFormInvalid = (e: React.FormEvent<HTMLFormElement>) => {
     // Prohlížeč hlásí všechna prázdná povinná pole naráz — zaznamenáme jen první (to, na kterém se člověk zasekl).
     const now = Date.now();
@@ -743,24 +772,38 @@ export function TrialRegistrationForm({
     const el = e.target as HTMLInputElement;
     clarityEvent('trial_chyba');
     setClarityTag('trial_chyba', `nevyplněno: ${el.id || el.name || el.type || 'pole'}`);
+    trialStep('trial_validation_error', { duvod: `nevyplněno: ${el.id || el.name || el.type || 'pole'}` });
   };
   const onSubmitAreaPointer = () => {
     const reason = !gdprConsent ? 'chybí souhlas GDPR' : emailCheck?.emailInvalid ? 'neplatný e-mail' : submitting ? 'odesílá se' : null;
     if (!reason) return;
     clarityEvent('trial_odeslat_zablokovano');
     setClarityTag('trial_zablokovano', reason);
+    trialStep('trial_submit_blocked', { duvod: reason });
   };
   useEffect(() => {
     if (!formError) return;
     clarityEvent('trial_chyba');
     setClarityTag('trial_chyba', formError);
+    // Chybu ze serveru už zapsal handleSubmit jako trial_submit_error — nepočítat ji podruhé jako validaci.
+    if (submitErrorRef.current && submitErrorRef.current === formError) { submitErrorRef.current = ''; return; }
+    trialStep('trial_validation_error', { duvod: formError.slice(0, 160) });
   }, [formError]);
   useEffect(() => {
     if (emailUsedInSchool) {
       clarityEvent('trial_chyba');
       setClarityTag('trial_chyba', 'e-mail už je u školy evidovaný');
+      trialStep('trial_submit_error', { duvod: 'email_used_in_school' });
     }
   }, [emailUsedInSchool]);
+
+  // T-537: škola vybraná a ověřená v CRM (jednou za IČO) — kolik lidí dojde ke kroku 2 a s jakou školou.
+  const schoolTrackedIcoRef = useRef('');
+  useEffect(() => {
+    if (!pdStatus || pdLoading || !ico || schoolTrackedIcoRef.current === ico) return;
+    schoolTrackedIcoRef.current = ico;
+    trialStep('trial_school_selected', { stav: pdStatus });
+  }, [pdStatus, pdLoading, ico]);
 
   // Email dedup
   const [emailCheck, setEmailCheck] = useState<{
@@ -981,6 +1024,8 @@ export function TrialRegistrationForm({
           setFormError('');
         } else {
           setEmailUsedInSchool(false);
+          submitErrorRef.current = result.message;
+          trialStep('trial_submit_error', { duvod: result.code || 'server', zprava: String(result.message || '').slice(0, 160) });
           setFormError(result.message);
         }
         return;
@@ -988,11 +1033,15 @@ export function TrialRegistrationForm({
       setEmailUsedInSchool(false);
       setTrialResult(result);
       setSubmitted(true);
+      const vysledek = String(result.status === 'codes' ? (result.kind || 'codes') : result.status);
       clarityEvent('trial_odeslano');
-      setClarityTag('trial_vysledek', result.status === 'codes' ? (result.kind || 'codes') : result.status);
+      setClarityTag('trial_vysledek', vysledek);
       setClarityTag('trial_pozice', payload.position);
+      pushTrialSignupOnce(vysledek); // do web_events jde úspěch jako `trial_submit` přímo ze submitTrial
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Nepodařilo se odeslat formulář.';
+      submitErrorRef.current = msg;
+      trialStep('trial_submit_error', { duvod: 'vyjimka', zprava: msg.slice(0, 160) });
       setFormError(msg);
       console.error(`[TrialPage] odeslání trialu (${trialBackend}):`, err);
     } finally {
