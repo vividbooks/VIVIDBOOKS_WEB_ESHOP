@@ -8,8 +8,9 @@ import { Download, ChevronRight, ChevronDown, Menu, X, Phone, ShoppingCart, Awar
 import svgPaths from '../imports/svg-3hoiegevxq';
 import logoPaths from '../imports/svg-fupfguvmdt';
 import { TopNav } from './TopNav';
-import { APP_ENTRY_PATH } from '../config/publicUrls';
-import { trialCtaHref } from '../lib/abTrialCta';
+import { openCtaHref, singleOpenCta, trialCtaHref } from '../lib/abTrialCta';
+import { useVividbooksPresence } from '@/lib/vividbooksPresence';
+import { trackWebEvent } from '../utils/webAnalytics';
 import { CartIcon } from './checkout/CartIcon';
 import { CatalogContext } from '../contexts/CatalogContext';
 import { useCart } from '../contexts/CartContext';
@@ -285,6 +286,13 @@ export default function CatalogLayout() {
   const navigate  = useNavigate();
   const { products } = useProducts();
   const { itemCount, openCart } = useCart();
+  // A/B test tlačítek (lib/abTrialCta): B = jen „Otevřít učebnice“, nepřihlášený jde na formulář trialu.
+  const presence = useVividbooksPresence();
+  const singleOpen = singleOpenCta();
+  const openHref = openCtaHref(!!presence);
+  const openGoesToTrial = !presence && singleOpen;
+  const trackMobileCta = (cta: string, to: string, place: string) =>
+    trackWebEvent({ event: 'cta_click', path: window.location.pathname, props: { test: 'trial_cta', cta, to, place } });
 
   const [groupingMode,      setGroupingMode]      = useState<'grade' | 'subject'>('subject');
   const [activeSection,     setActiveSection]      = useState<string | null>(null);
@@ -517,18 +525,28 @@ export default function CatalogLayout() {
 
                 {/* CTA buttons */}
                 <div className="px-[calc(1rem*0.85)] pt-[calc(1rem*0.85)] pb-[calc(0.5rem*0.85)] flex flex-col gap-[calc(0.5rem*0.85)] shrink-0">
-                  <button
-                    onClick={() => {
-                      setMobileSidebarOpen(false);
-                      // A/B test „Vyzkoušet zdarma“ (lib/abTrialCta): B vede rovnou na formulář trialu.
-                      const href = trialCtaHref();
-                      if (href.startsWith('/')) navigate(href);
-                      else window.location.href = href;
-                    }}
-                    className="w-full py-[calc(0.75rem*0.85)] rounded-[999px] bg-[#7C3AED] text-white font-['Fenomen_Sans',sans-serif] text-[15px] font-bold"
-                  >
-                    Vyzkoušet zdarma
-                  </button>
+                  {openGoesToTrial || presence ? (
+                    <Link
+                      to={openHref}
+                      {...(openGoesToTrial ? {} : { target: '_blank', rel: 'noopener noreferrer' })}
+                      onClick={() => { trackMobileCta('otevrit', openGoesToTrial ? 'formular' : 'aplikace', 'menu'); setMobileSidebarOpen(false); }}
+                      className="w-full py-[calc(0.75rem*0.85)] rounded-[999px] bg-[#ff6a35] text-white text-center font-['Fenomen_Sans',sans-serif] text-[15px] font-bold"
+                    >
+                      {'Otev\u0159\u00edt u\u010debnice'}
+                    </Link>
+                  ) : (
+                    <button
+                      onClick={() => {
+                        setMobileSidebarOpen(false);
+                        // A/B test (lib/abTrialCta), varianta A: „Vyzkoušet zdarma“ vede do ukázky aplikace.
+                        trackMobileCta('vyzkouset', 'ukazka', 'menu');
+                        window.location.href = trialCtaHref();
+                      }}
+                      className="w-full py-[calc(0.75rem*0.85)] rounded-[999px] bg-[#7C3AED] text-white font-['Fenomen_Sans',sans-serif] text-[15px] font-bold"
+                    >
+                      Vyzkoušet zdarma
+                    </button>
+                  )}
                   {itemCount > 0 && (
                     <button
                       type="button"
@@ -772,9 +790,9 @@ export default function CatalogLayout() {
                     </button>
                   ) : (
                     <Link
-                      to={APP_ENTRY_PATH}
-                      target="_blank"
-                      rel="noopener noreferrer"
+                      to={openHref}
+                      {...(openGoesToTrial ? {} : { target: '_blank', rel: 'noopener noreferrer' })}
+                      onClick={() => trackMobileCta('otevrit', openGoesToTrial ? 'formular' : 'aplikace', 'mobil-hlavicka')}
                       className="bg-[#ff6a35] text-white px-3 py-2 rounded-[999px] font-['Fenomen_Sans',sans-serif] text-[12px] sm:text-[13px] font-bold flex items-center gap-2 max-[380px]:px-2.5"
                     >
                       <span className="whitespace-nowrap">{'Otev\u0159\u00edt u\u010debnice'}</span>

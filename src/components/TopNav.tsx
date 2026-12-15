@@ -2,8 +2,7 @@ import { Phone } from 'lucide-react';
 import { Link } from 'react-router';
 import { useCart } from '../contexts/CartContext';
 import { useEffect } from 'react';
-import { APP_ENTRY_PATH } from '../config/publicUrls';
-import { getTrialCtaVariant, markTrialCtaExposure, trialCtaHref } from '../lib/abTrialCta';
+import { getTrialCtaVariant, markTrialCtaExposure, openCtaHref, singleOpenCta, trialCtaHref } from '../lib/abTrialCta';
 import { trackWebEvent } from '../utils/webAnalytics';
 import { presenceFirstName, useVividbooksPresence } from '@/lib/vividbooksPresence';
 
@@ -16,8 +15,14 @@ export function TopNav() {
   const { itemCount, toggleCart } = useCart();
   const presence = useVividbooksPresence();
   const presenceName = presenceFirstName(presence);
-  // A/B test (15. 12. 2026): A = ukázka aplikace, B = rovnou formulář trialu. Viz lib/abTrialCta.
+  // A/B test (15. 12. 2026): A = „Vyzkoušet zdarma“ + „Otevřít učebnice“, B = jen „Otevřít učebnice“
+  // (nepřihlášený → formulář trialu). Viz lib/abTrialCta.
   const trialVariant = getTrialCtaVariant();
+  const single = singleOpenCta(trialVariant);
+  const openHref = openCtaHref(!!presenceName, trialVariant);
+  const openGoesToTrial = !presenceName && single;
+  const trackClick = (cta: string, to: string) =>
+    trackWebEvent({ event: 'cta_click', path: window.location.pathname, props: { test: 'trial_cta', cta, to, place: 'nav' } });
   useEffect(() => {
     if (presenceName) return;
     markTrialCtaExposure((variant) =>
@@ -39,9 +44,10 @@ export function TopNav() {
         <span className="w-px h-6 bg-[#001161]/10" />
 
         {/* Přihlášenému už zkoušku zdarma nenabízíme — pozná se podle presence cookie. */}
-        {!presenceName && (
+        {!presenceName && !single && (
           <a
-            href={trialCtaHref(trialVariant)}
+            href={trialCtaHref()}
+            onClick={() => trackClick('vyzkouset', 'ukazka')}
             className={`${BTN_BASE} bg-[#7C3AED] hover:bg-[#6D28D9] text-white shadow-sm`}
           >
             {'Vyzkou\u0161et zdarma'}
@@ -73,9 +79,9 @@ export function TopNav() {
         )}
 
         <Link
-          to={APP_ENTRY_PATH}
-          target="_blank"
-          rel="noopener noreferrer"
+          to={openHref}
+          {...(openGoesToTrial ? {} : { target: '_blank', rel: 'noopener noreferrer' })}
+          onClick={() => trackClick('otevrit', openGoesToTrial ? 'formular' : 'aplikace')}
           title={presence?.school || undefined}
           className={`${BTN_BASE} bg-[#ff6a35] hover:bg-[#e8551f] text-white shadow-sm group`}
         >
