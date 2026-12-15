@@ -1,12 +1,8 @@
 /**
- * A/B test tlačítek v hlavičce a v mobilním menu (Vítek 15. 12. 2026).
+ * A/B test tlačítka „Vyzkoušet zdarma“ v hlavičce a v mobilním menu (Vítek 15. 12. 2026).
  *
- *  - A = dnešní stav: fialové „Vyzkoušet zdarma“ (3minutová ukázka aplikace bez přihlášení)
- *        + oranžové „Otevřít učebnice“ (rozcestník /otevrit),
- *  - B = jediné tlačítko „Otevřít učebnice“: přihlášený (cookie vb_id) jde do aplikace,
- *        nepřihlášený na formulář trialu /vyzkousejte (tam je nahoře „Už máte účet? Přihlásit se“).
- *
- * Přihlášený návštěvník vidí v obou variantách jen „Otevřít učebnice jako <jméno>“ → aplikace.
+ *  - A = dnešní stav: tlačítko vede do 3minutové ukázky aplikace bez přihlášení,
+ *  - B = tlačítko vede rovnou na formulář trialu /vyzkousejte.
  *
  * Návštěvník dostane variantu náhodně 50/50 a drží si ji (localStorage, jen písmeno
  * varianty, žádné id ani osobní údaj), aby mu tlačítko neskákalo mezi stránkami
@@ -18,7 +14,7 @@
  * Vyzkoušení varianty ručně: `?ab_trial=A` / `?ab_trial=B` (přepíše uloženou).
  * Konec testu: AB_TRIAL_CTA_ACTIVE = false → všichni dostanou FORCED_AFTER_TEST.
  */
-import { APP_ENTRY_PATH, APP_PREVIEW_URL } from '../config/publicUrls';
+import { APP_PREVIEW_URL } from '../config/publicUrls';
 
 export type TrialCtaVariant = 'A' | 'B';
 
@@ -57,20 +53,9 @@ export function getTrialCtaVariant(): TrialCtaVariant {
   return v;
 }
 
-/** Varianta B: místo dvou tlačítek jen jedno „Otevřít učebnice“. */
-export function singleOpenCta(variant: TrialCtaVariant = getTrialCtaVariant()): boolean {
-  return variant === 'B';
-}
-
-/** Kam vede fialové „Vyzkoušet zdarma“ (jen varianta A, nepřihlášený): ukázka aplikace. */
-export function trialCtaHref(): string {
-  return APP_PREVIEW_URL;
-}
-
-/** Kam vede oranžové „Otevřít učebnice“: přihlášený vždy do aplikace, nepřihlášený v B na formulář trialu. */
-export function openCtaHref(loggedIn: boolean, variant: TrialCtaVariant = getTrialCtaVariant()): string {
-  if (loggedIn) return APP_ENTRY_PATH;
-  return singleOpenCta(variant) ? TRIAL_PATH : APP_ENTRY_PATH;
+/** Kam vede „Vyzkoušet zdarma“ v hlavičce a v mobilním menu. */
+export function trialCtaHref(variant: TrialCtaVariant = getTrialCtaVariant()): string {
+  return variant === 'B' ? TRIAL_PATH : APP_PREVIEW_URL;
 }
 
 /** Zavolá se, když návštěvník tlačítko uvidí; do měření jde jednou za návštěvu. */
