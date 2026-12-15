@@ -10,7 +10,7 @@
  *                    trial z webu + pilot Zeměpisu a Dějepisu do září 2027 (`campaign: 'pilot-titulu'`)
  *                    a k tomu zápis přihlášky s vybranými řadami (jako /pilot-signup)
  *   POST /lead     → POST  …/api/registr/hooks/web/lead            (kontakt z lead magnetu, T-573: Písanka online
- *                    → balíček listů za e-mail; osoba do registru a úkol „Ozvat se“ obchodníkovi, nic dalšího)
+ *                    → přístup do Písanky online za e-mail; osoba do registru a úkol „Ozvat se“ obchodníkovi, nic dalšího)
  *   GET  /check    → GET   …/api/registr/hooks/web/trial-check     (jen stav školy)
  *   POST /pilot-signup → POST …/api/registr/hooks/web/pilot-signup  (přihláška k pilotování nových titulů,
  *                    jen zápis; admin ji vidí v Mozku → Pilotování)

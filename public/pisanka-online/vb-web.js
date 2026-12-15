@@ -1,5 +1,5 @@
 /* Písanka online na vividbooks.com (T-573): měření návštěv jako zbytek webu (tabulka web_events)
- * a tlačítko „Poslat všechna písmena na e-mail“ na stránku s formulářem. Bez frameworku, aplikaci nemění. */
+ * zámek „celá Písanka za e-mail“ a tlačítko na stránku s formulářem. Bez frameworku, aplikaci nemění. */
 (function () {
   var FORM_URL = '/pisanka-zdarma-v5k8';
   var ENDPOINT = 'https://iekkundgizzdbmkzatdl.supabase.co/rest/v1/web_events';
@@ -64,18 +64,80 @@
   addEventListener('pagehide', flush);
   pageView();
 
-  /* Tlačítko na balíček listů za e-mail. */
-  function cta() {
-    if (document.getElementById('vb-pisanka-cta')) return;
+  /* Přístup za e-mail (T-573, Vítek 15. 12.: hodnota magnetu = přístup do Písanky online).
+   * Bez e-mailu jen ukázka: nabídka, přehledy písmen a písmena M, A, L (psaní i tisk). Ostatní písmena a hry
+   * zakryje výzva s odkazem na formulář; po odeslání formuláře (nebo odkazem ?pristup=1) se Písanka odemkne
+   * na tomhle zařízení (localStorage). Měkký zámek bez účtu, vložená Písanka v aplikaci Vividbooks se nezamyká. */
+  var ACCESS_KEY = 'vb_pisanka_pristup';
+  var FREE = ['m', 'a', 'l'];
+  var embedded = window.parent !== window && params.get('vlozeno') === '1';
+  function unlocked() {
+    try { return !!localStorage.getItem(ACCESS_KEY); } catch (e) { return false; }
+  }
+  if (params.get('pristup') === '1') {
+    try { localStorage.setItem(ACCESS_KEY, JSON.stringify({ at: new Date().toISOString(), via: 'odkaz' })); } catch (e) {}
+    track('pisanka_unlock', { via: 'odkaz' });
+  }
+  function lockedHere() {
+    if (embedded || unlocked()) return false;
+    var q = new URLSearchParams(location.search);
+    if (q.has('hra')) return true;
+    var letter = (q.get('pismeno') || '').toLowerCase();
+    return !!letter && FREE.indexOf(letter) < 0;
+  }
+  function formHref() {
+    return FORM_URL + '?z=' + encodeURIComponent((location.pathname + location.search).slice(0, 300));
+  }
+  function styles() {
+    if (document.getElementById('vb-pisanka-st')) return;
     var st = document.createElement('style');
+    st.id = 'vb-pisanka-st';
     st.textContent = '#vb-pisanka-cta{position:fixed;z-index:2147483000;right:20px;bottom:20px;display:flex;align-items:center;gap:10px;padding:12px 14px 12px 18px;border-radius:999px;background:#4f46e5;color:#fff;font:600 15px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;box-shadow:0 10px 30px rgba(30,27,75,.28);text-decoration:none}'
       + '#vb-pisanka-cta:hover{background:#4338ca}#vb-pisanka-cta .x{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,.18);font-size:14px;line-height:1;cursor:pointer}'
-      + '@media (max-width:640px){#vb-pisanka-cta{left:12px;right:12px;bottom:12px;justify-content:space-between;font-size:14px}}@media print{#vb-pisanka-cta{display:none!important}}';
+      + '@media (max-width:640px){#vb-pisanka-cta{left:12px;right:12px;bottom:12px;justify-content:space-between;font-size:14px}}'
+      + '#vb-pisanka-lock{position:fixed;inset:0;z-index:2147483001;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(11,11,107,.55);backdrop-filter:blur(3px);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}'
+      + '#vb-pisanka-lock .box{max-width:440px;width:100%;background:#fff;border-radius:24px;padding:28px 24px;box-shadow:0 20px 60px rgba(11,11,107,.35);color:#0b0b6b;text-align:center}'
+      + '#vb-pisanka-lock h2{margin:0 0 10px;font:700 22px/1.25 inherit;font-family:inherit}#vb-pisanka-lock p{margin:0 0 20px;font-size:16px;line-height:1.5;color:rgba(11,11,107,.75)}'
+      + '#vb-pisanka-lock a.go{display:block;padding:15px 18px;border-radius:14px;background:#4f46e5;color:#fff;font-weight:700;font-size:16px;text-decoration:none}#vb-pisanka-lock a.go:hover{background:#4338ca}'
+      + '#vb-pisanka-lock button{margin-top:12px;border:0;background:none;color:rgba(11,11,107,.6);font:600 15px inherit;font-family:inherit;cursor:pointer;padding:8px}'
+      + '@media print{#vb-pisanka-cta,#vb-pisanka-lock{display:none!important}}';
     document.head.appendChild(st);
+  }
+  function lock() {
+    var el = document.getElementById('vb-pisanka-lock');
+    if (!lockedHere()) { if (el) el.remove(); return; }
+    if (el) { el.querySelector('a.go').href = formHref(); return; }
+    styles();
+    el = document.createElement('div');
+    el.id = 'vb-pisanka-lock';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
+    el.innerHTML = '<div class="box"><h2>Celá Písanka online zdarma</h2>'
+      + '<p>V ukázce si vyzkoušíte písmena M, A a L. Všechna ostatní písmena, hry a tisk listů vám otevřeme zdarma, stačí vyplnit e&#8209;mail.</p>'
+      + '<a class="go" href="' + formHref() + '">Otevřít celou Písanku</a>'
+      + '<button type="button">Zpět na ukázku</button></div>';
+    el.querySelector('a.go').addEventListener('click', function () { track('cta_click', { cta: 'pisanka-zamek' }); flush(); });
+    el.querySelector('button').addEventListener('click', function () {
+      if (history.length > 1) history.back();
+      else location.href = location.pathname;
+    });
+    document.body.appendChild(el);
+    track('pisanka_lock', { pismeno: new URLSearchParams(location.search).get('pismeno') || null, hra: new URLSearchParams(location.search).get('hra') || null });
+  }
+  ['pushState', 'replaceState'].forEach(function (m) {
+    var orig = history[m];
+    history[m] = function () { var out = orig.apply(this, arguments); setTimeout(lock, 0); return out; };
+  });
+  addEventListener('popstate', function () { setTimeout(lock, 0); });
+
+  /* Tlačítko na formulář (jen dokud není odemčeno). */
+  function cta() {
+    if (document.getElementById('vb-pisanka-cta')) return;
+    styles();
     var a = document.createElement('a');
     a.id = 'vb-pisanka-cta';
     a.href = FORM_URL;
-    a.innerHTML = '<span>✉️ Poslat všechna písmena na e&#8209;mail</span><span class="x" role="button" aria-label="Zavřít">✕</span>';
+    a.innerHTML = '<span>✉️ Celá Písanka zdarma za e&#8209;mail</span><span class="x" role="button" aria-label="Zavřít">✕</span>';
     a.addEventListener('click', function (e) {
       if (e.target && e.target.className === 'x') {
         e.preventDefault();
@@ -83,12 +145,14 @@
         try { sessionStorage.setItem('vb_pisanka_cta_off', '1'); } catch (er) {}
         return;
       }
-      track('cta_click', { cta: 'pisanka-balicek' });
+      a.href = formHref();
+      track('cta_click', { cta: 'pisanka-pristup' });
       flush();
     });
     document.body.appendChild(a);
   }
-  var off = window.parent !== window || params.get('vlozeno') === '1';
+  var off = embedded || window.parent !== window || unlocked();
   try { off = off || sessionStorage.getItem('vb_pisanka_cta_off') === '1'; } catch (e) {}
-  if (!off) { if (document.body) cta(); else addEventListener('DOMContentLoaded', cta); }
+  function start() { lock(); if (!off) cta(); }
+  if (document.body) start(); else addEventListener('DOMContentLoaded', start);
 })();

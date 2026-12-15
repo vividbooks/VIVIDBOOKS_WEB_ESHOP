@@ -1,15 +1,15 @@
 /**
- * Písanka online — balíček listů za e-mail (lead magnet, T-573).
+ * Písanka online — přístup za e-mail (lead magnet, T-573; Vítek 15. 12.: hodnota = přístup do Písanky online).
  *
  * Neveřejná stránka (noindex, odkaz jen z tlačítka v Písance na /pisanka-online/): 4 pole (jméno, e-mail,
- * škola s našeptávačem z Kabinetu, co učím) a souhlas. Hned po odeslání stažení balíčku (bez čekání na
- * schválení). Kontakt jde přes kabinet-trial/lead do Kabinetu: osoba do registru a úkol „Ozvat se“ obchodníkovi
+ * škola s našeptávačem z Kabinetu, co učím) a souhlas. Hned po odeslání se celá Písanka online odemkne na tomto
+ * zařízení (localStorage `vb_pisanka_pristup`, zámek je v /pisanka-online/vb-web.js; bez e-mailu jen ukázka M, A, L). Kontakt jde přes kabinet-trial/lead do Kabinetu: osoba do registru a úkol „Ozvat se“ obchodníkovi
  * školy přes frontu CRM; zdroj návštěvy (UTM, vstupní stránka, odkazující web) jde s ním. Rodič obchodníkovi
- * nejde, dostane odkaz na písanky v e-shopu. Kód školy ani přístup do aplikace stránka nedává.
+ * nejde, dostane odkaz na písanky v e-shopu. Kód školy ani přístup do aplikace Vividbooks stránka nedává.
  */
 import React, { useState } from 'react';
 import { Link } from 'react-router';
-import { CheckCircle2, Download, Loader2 } from 'lucide-react';
+import { CheckCircle2, Loader2, PenLine } from 'lucide-react';
 import { SEOHead } from './SEOHead';
 import { SchoolField, VividLogo } from './AtlasZdarmaLandingPage';
 import { formatTypography } from '../utils/formatTypography';
@@ -24,9 +24,18 @@ const INDIGO = '#4f46e5';
 const CREAM = '#fefbe8';
 export const PISANKA_FORM_PATH = '/pisanka-zdarma-v5k8';
 const PISANKA_APP = '/pisanka-online/';
-/** Balíček listů ke všem písmenům (PDF dodá marketing/autor). Dokud není, vede stažení do tisku listů v Písance. */
-const BALICEK_URL = '';
-const TISK_URL = '/pisanka-online/?tisk';
+/** Odemčení Písanky na zařízení — stejný klíč čte zámek ve /pisanka-online/vb-web.js. */
+const ACCESS_KEY = 'vb_pisanka_pristup';
+/** Kam se vrátit po odeslání: obrazovka Písanky, ze které učitel přišel (?z=/pisanka-online/?pismo=…). */
+function returnUrl(): string {
+  try {
+    const z = new URLSearchParams(window.location.search).get('z') || '';
+    if (z.startsWith('/pisanka-online/')) return z;
+  } catch {
+    /* bez adresy jdeme na úvod Písanky */
+  }
+  return PISANKA_APP;
+}
 const ESHOP_URL = '/predmet/cesky-jazyk';
 const KABINET_TRIAL_FN = `https://${projectId}.supabase.co/functions/v1/kabinet-trial`;
 
@@ -58,14 +67,14 @@ function Hero() {
             <T>Ukažte dětem, jak se písmeno píše, a vytiskněte list přesně pro to, které potřebuje.</T>
           </h1>
           <p className="mt-5 max-w-[560px] text-[18px] leading-relaxed text-[#0b0b6b]/75" style={{ fontFamily: FF }}>
-            <T>Písanka online je zdarma pro celou třídu, bez přihlašování. Na projektoru přehrajete tah písmene, pak vytisknete list.</T>
+            <T>Celá Písanka online zdarma za e-mail: všechna písmena vázaného i nevázaného písma, hry a tisk listů. Na projektoru přehrajete tah písmene, pak vytisknete list. Bez přihlašování.</T>
           </p>
           <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-            <a href="#balicek" className="rounded-xl px-6 py-4 text-center text-[16px] font-bold text-white transition hover:opacity-90" style={{ fontFamily: FF, background: INDIGO }}>
-              Poslat všechna písmena na e‑mail
+            <a href="#pristup" className="rounded-xl px-6 py-4 text-center text-[16px] font-bold text-white transition hover:opacity-90" style={{ fontFamily: FF, background: INDIGO }}>
+              Otevřít celou Písanku zdarma
             </a>
             <a href={PISANKA_APP} className="rounded-xl border border-[#0b0b6b]/20 bg-white px-6 py-4 text-center text-[16px] font-bold transition hover:border-[#0b0b6b]/40" style={{ fontFamily: FF, color: NAVY }}>
-              Otevřít Písanku online
+              Vyzkoušet ukázku
             </a>
           </div>
         </div>
@@ -149,6 +158,11 @@ function LeadForm() {
       const data = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
       if (!res.ok || !data?.ok) throw new Error(data?.error || `Odeslání se nepovedlo (HTTP ${res.status}).`);
       trackWebEvent({ event: 'lead_submit', path: window.location.pathname, props: { magnet: 'pisanka', teaching } });
+      try {
+        localStorage.setItem(ACCESS_KEY, JSON.stringify({ at: new Date().toISOString(), via: 'formular' }));
+      } catch {
+        /* bez úložiště (anonymní okno) — odkaz níže odemkne parametrem ?pristup=1 */
+      }
       setDone({ parent });
     } catch (err) {
       setError(`${err instanceof Error ? err.message : 'Odeslání se nepovedlo.'} Zkuste to prosím znovu, nebo napište na hello@vividbooks.com.`);
@@ -162,20 +176,19 @@ function LeadForm() {
       <div className="rounded-[24px] border border-[#0b0b6b]/10 bg-white p-6 sm:p-8" style={{ fontFamily: FF }}>
         <CheckCircle2 className="h-10 w-10 text-emerald-600" />
         <h3 className="mt-3 text-[24px] font-semibold" style={{ color: NAVY }}>
-          Hotovo, listy jsou vaše
+          Hotovo, Písanku máte otevřenou
         </h3>
         <p className="mt-2 text-[16px] leading-relaxed text-[#0b0b6b]/75">
-          <T>{BALICEK_URL ? 'Balíček listů ke všem písmenům si stáhněte tady:' : 'Listy ke všem písmenům si vytisknete přímo v Písance online: vyberte písmeno, styl linky a vytiskněte.'}</T>
+          <T>Všechna písmena, hry i tisk listů máte na tomto zařízení odemčené. Vyberte písmeno a pusťte dětem, jak se píše.</T>
         </p>
         <a
-          href={BALICEK_URL || TISK_URL}
-          {...(BALICEK_URL ? { download: true } : {})}
+          href={`${returnUrl()}${returnUrl().includes('?') ? '&' : '?'}pristup=1`}
           className="mt-5 inline-flex items-center gap-2 rounded-xl px-6 py-4 text-[16px] font-bold text-white transition hover:opacity-90"
           style={{ background: INDIGO }}
-          onClick={() => trackWebEvent({ event: 'lead_download', path: window.location.pathname, props: { magnet: 'pisanka' } })}
+          onClick={() => trackWebEvent({ event: 'lead_open', path: window.location.pathname, props: { magnet: 'pisanka' } })}
         >
-          <Download className="h-5 w-5" />
-          {BALICEK_URL ? 'Stáhnout balíček listů (PDF)' : 'Otevřít tisk listů'}
+          <PenLine className="h-5 w-5" />
+          Otevřít Písanku online
         </a>
         {done.parent ? (
           <p className="mt-6 text-[15px] leading-relaxed text-[#0b0b6b]/70">
@@ -240,7 +253,7 @@ function LeadForm() {
           <a href="/kontakt" target="_blank" rel="noreferrer" className="underline">
             zpracováním osobních údajů
           </a>{' '}
-          pro zaslání listů a nabídky materiálů Vividbooks. *
+          pro zpřístupnění Písanky a nabídku materiálů Vividbooks. *
         </span>
       </label>
       {error ? (
@@ -255,7 +268,7 @@ function LeadForm() {
         style={{ fontFamily: FF, background: INDIGO }}
       >
         {submitting ? <Loader2 className="h-5 w-5 animate-spin" /> : null}
-        Poslat všechna písmena na e‑mail
+        Otevřít celou Písanku
       </button>
     </form>
   );
@@ -263,17 +276,17 @@ function LeadForm() {
 
 function FormSection() {
   return (
-    <section id="balicek" className="scroll-mt-20 px-4 pb-16 sm:px-6 md:px-10">
+    <section id="pristup" className="scroll-mt-20 px-4 pb-16 sm:px-6 md:px-10">
       <div className="mx-auto grid max-w-[1200px] gap-8 md:grid-cols-[1fr_1.1fr] md:items-start">
         <div className="pt-2">
           <h2 className="text-[26px] font-semibold sm:text-[30px]" style={{ fontFamily: FF, color: NAVY }}>
-            Listy ke všem písmenům
+            Celá Písanka online zdarma
           </h2>
           <p className="mt-4 text-[17px] leading-relaxed text-[#0b0b6b]/75" style={{ fontFamily: FF }}>
-            <T>Balíček listů ke všem písmenům (vázané i nevázané písmo) a roční plán nácviku po měsících, v jednom PDF. Každé dítě píše jinak rychle: list vytisknete jen tomu, kdo ho potřebuje.</T>
+            <T>V ukázce jsou písmena M, A a L. Za e-mail vám otevřeme všechna písmena vázaného i nevázaného písma, hry na procvičení a tisk listů. Každé dítě píše jinak rychle: list vytisknete jen tomu, kdo ho potřebuje.</T>
           </p>
           <p className="mt-4 text-[15px] text-[#0b0b6b]/60" style={{ fontFamily: FF }}>
-            <T>Stačí vyplnit čtyři údaje, listy dostanete hned.</T>
+            <T>Stačí vyplnit čtyři údaje, Písanka se otevře hned.</T>
           </p>
         </div>
         <LeadForm />
@@ -286,8 +299,8 @@ export function PisankaZdarmaLandingPage() {
   return (
     <div className="min-h-screen bg-white">
       <SEOHead
-        title="Písanka online zdarma: listy ke všem písmenům"
-        description="Ukažte dětem, jak se písmeno píše, a vytiskněte list přesně pro to, které potřebuje. Písanka online zdarma pro celou třídu a balíček listů ke všem písmenům."
+        title="Písanka online zdarma: všechna písmena, hry a tisk listů"
+        description="Ukažte dětem, jak se písmeno píše, a vytiskněte list přesně pro to, které potřebuje. Celá Písanka online zdarma pro celou třídu."
         path={PISANKA_FORM_PATH}
         image="/kampane/pisanka/sesity.jpg"
         imageAlt="Písanky, Čáranka a Čárymáry od Vividbooks"
