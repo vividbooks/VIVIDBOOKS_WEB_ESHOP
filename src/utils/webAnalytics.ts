@@ -8,6 +8,7 @@
  */
 import { projectId, publicAnonKey } from './supabase/info';
 import { readCookieConsent } from '../lib/cookieConsentStorage';
+import { AB_TRIAL_CTA_ACTIVE, getTrialCtaVariant } from '../lib/abTrialCta';
 
 type WebEvent = {
   event: string;
@@ -84,13 +85,16 @@ function anonId(): string | null {
 export function trackWebEvent(e: WebEvent): void {
   if (!enabled()) return;
   const t = touch();
+  // A/B test „Vyzkoušet zdarma“: varianta návštěvníka u každé události (jen písmeno A/B).
+  const ab = AB_TRIAL_CTA_ACTIVE ? getTrialCtaVariant() : null;
+  const props = ab && e.props?.ab === undefined ? { ...(e.props ?? {}), ab } : e.props ?? {};
   queue.push({
     session_id: sessionId(),
     anon_id: anonId(),
     event: e.event,
     path: (e.path || window.location.pathname).slice(0, 300),
     product_id: e.product_id ?? currentProductId ?? null,
-    props: e.props ?? {},
+    props,
     referrer_host: t.referrer_host,
     utm_source: t.utm_source,
     utm_campaign: t.utm_campaign,

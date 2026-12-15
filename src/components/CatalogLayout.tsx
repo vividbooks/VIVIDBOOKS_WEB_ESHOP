@@ -8,14 +8,14 @@ import { Download, ChevronRight, ChevronDown, Menu, X, Phone, ShoppingCart, Awar
 import svgPaths from '../imports/svg-3hoiegevxq';
 import logoPaths from '../imports/svg-fupfguvmdt';
 import { TopNav } from './TopNav';
-import { APP_ENTRY_PATH, APP_PREVIEW_URL } from '../config/publicUrls';
+import { APP_ENTRY_PATH } from '../config/publicUrls';
+import { trialCtaHref } from '../lib/abTrialCta';
 import { CartIcon } from './checkout/CartIcon';
 import { CatalogContext } from '../contexts/CatalogContext';
 import { useCart } from '../contexts/CartContext';
 import { useProducts } from '../contexts/ProductsContext';
 import { useOrderNav } from '../contexts/OrderNavContext';
 import { projectId, publicAnonKey } from '../utils/supabase/info';
-import { useSchoolOrderDraftMeta } from '../utils/schoolOrderDraft';
 import { subjectToSlug } from '../utils/slugify';
 import { DvppLeadMagnetPage } from './DvppLeadMagnetPage';
 import { NEW_HOMEPAGE_AT_ROOT, NEW_SUBJECT_BASE, TEST_HOMEPAGE_PATH } from '../config/testHomepage';
@@ -285,7 +285,6 @@ export default function CatalogLayout() {
   const navigate  = useNavigate();
   const { products } = useProducts();
   const { itemCount, openCart } = useCart();
-  const { extraCount } = useSchoolOrderDraftMeta();
 
   const [groupingMode,      setGroupingMode]      = useState<'grade' | 'subject'>('subject');
   const [activeSection,     setActiveSection]      = useState<string | null>(null);
@@ -352,7 +351,6 @@ export default function CatalogLayout() {
   const { step: orderStep } = useOrderNav();
   /** Krok „Počty“ — více místa vlevo: bez loga, odkaz nahoře */
   const isSchoolCountsStep = isSchoolOrderView && orderStep === 2;
-  const schoolOrderCount = itemCount + extraCount;
 
   const searchParams = new URLSearchParams(location.search);
   const isDvppStandaloneHost = typeof window !== 'undefined'
@@ -422,7 +420,6 @@ export default function CatalogLayout() {
     el.scrollTo({ left: next ? next.offsetLeft - 16 : el.scrollLeft + 150, behavior: 'smooth' });
   };
 
-  const onOrder = () => navigate(schoolOrderCount > 0 ? '/objednat?step=2' : '/objednat');
 
   /** Po webináři: `?dvppDotaznik=1` — jen DVPP/dotazník, bez katalogové navigace. */
   const isWebinarSurveyFullscreen =
@@ -521,21 +518,16 @@ export default function CatalogLayout() {
                 {/* CTA buttons */}
                 <div className="px-[calc(1rem*0.85)] pt-[calc(1rem*0.85)] pb-[calc(0.5rem*0.85)] flex flex-col gap-[calc(0.5rem*0.85)] shrink-0">
                   <button
-                    onClick={() => { setMobileSidebarOpen(false); window.location.href = APP_PREVIEW_URL; }}
+                    onClick={() => {
+                      setMobileSidebarOpen(false);
+                      // A/B test „Vyzkoušet zdarma“ (lib/abTrialCta): B vede rovnou na formulář trialu.
+                      const href = trialCtaHref();
+                      if (href.startsWith('/')) navigate(href);
+                      else window.location.href = href;
+                    }}
                     className="w-full py-[calc(0.75rem*0.85)] rounded-[999px] bg-[#7C3AED] text-white font-['Fenomen_Sans',sans-serif] text-[15px] font-bold"
                   >
                     Vyzkoušet zdarma
-                  </button>
-                  <button
-                    onClick={() => { onOrder(); setMobileSidebarOpen(false); }}
-                    className="w-full py-[calc(0.75rem*0.85)] rounded-[999px] bg-[#001161] text-white font-['Fenomen_Sans',sans-serif] text-[15px] font-bold flex items-center justify-center gap-2"
-                  >
-                    <span>Objednat pro školu</span>
-                    {schoolOrderCount > 0 && (
-                      <span className="w-5 h-5 rounded-full bg-white text-[#001161] text-[11px] font-bold flex items-center justify-center">
-                        {schoolOrderCount}
-                      </span>
-                    )}
                   </button>
                   {itemCount > 0 && (
                     <button

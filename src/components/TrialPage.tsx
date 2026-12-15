@@ -1458,6 +1458,21 @@ export function TrialPage() {
         description="Získejte 14denní zkušební přístup k digitálním učebnicím Vividbooks zdarma." />
       <div className="w-full max-w-[520px]">
 
+        {/* A/B test tlačítek (lib/abTrialCta): sem přijde i stávající zákazník z „Otevřít učebnice“,
+            když ho web nepozná (jiný počítač, bez cookie) — ať se hned dostane do aplikace. */}
+        <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 mb-8 rounded-2xl bg-[#001161]/[0.04] px-4 py-3 text-center">
+          <span style={FF} className="text-[#001161]/70 text-[14px]">{'U\u017e m\u00e1te \u00fa\u010det?'}</span>
+          <Link
+            to={APP_ENTRY_PATH}
+            onClick={() => trialStep('login_click', { place: 'trial_form' })}
+            style={FF}
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#ff6a35] hover:bg-[#e8551f] px-4 py-1.5 text-white text-[14px] font-bold no-underline transition-colors"
+          >
+            {'P\u0159ihl\u00e1sit se'}
+            <span aria-hidden>{'\u2192'}</span>
+          </Link>
+        </div>
+
         <div className="text-center mb-10">
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-[#E8942A]/10 mb-5">
             <BookOpen className="w-8 h-8 text-[#E8942A]" />
