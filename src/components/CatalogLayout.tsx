@@ -8,7 +8,8 @@ import { Download, ChevronRight, ChevronDown, Menu, X, Phone, ShoppingCart, Awar
 import svgPaths from '../imports/svg-3hoiegevxq';
 import logoPaths from '../imports/svg-fupfguvmdt';
 import { TopNav } from './TopNav';
-import { APP_ENTRY_PATH, APP_PREVIEW_URL } from '../config/publicUrls';
+import { APP_ENTRY_PATH } from '../config/publicUrls';
+import { trialCtaHref } from '../lib/abTrialCta';
 import { CartIcon } from './checkout/CartIcon';
 import { CatalogContext } from '../contexts/CatalogContext';
 import { useCart } from '../contexts/CartContext';
@@ -521,7 +522,13 @@ export default function CatalogLayout() {
                 {/* CTA buttons */}
                 <div className="px-[calc(1rem*0.85)] pt-[calc(1rem*0.85)] pb-[calc(0.5rem*0.85)] flex flex-col gap-[calc(0.5rem*0.85)] shrink-0">
                   <button
-                    onClick={() => { setMobileSidebarOpen(false); window.location.href = APP_PREVIEW_URL; }}
+                    onClick={() => {
+                      setMobileSidebarOpen(false);
+                      // A/B test „Vyzkoušet zdarma“ (lib/abTrialCta): B vede rovnou na formulář trialu.
+                      const href = trialCtaHref();
+                      if (href.startsWith('/')) navigate(href);
+                      else window.location.href = href;
+                    }}
                     className="w-full py-[calc(0.75rem*0.85)] rounded-[999px] bg-[#7C3AED] text-white font-['Fenomen_Sans',sans-serif] text-[15px] font-bold"
                   >
                     Vyzkoušet zdarma

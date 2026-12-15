@@ -1,7 +1,10 @@
 import { Phone } from 'lucide-react';
 import { Link } from 'react-router';
 import { useCart } from '../contexts/CartContext';
-import { APP_ENTRY_PATH, APP_PREVIEW_URL } from '../config/publicUrls';
+import { useEffect } from 'react';
+import { APP_ENTRY_PATH } from '../config/publicUrls';
+import { getTrialCtaVariant, markTrialCtaExposure, trialCtaHref } from '../lib/abTrialCta';
+import { trackWebEvent } from '../utils/webAnalytics';
 import { presenceFirstName, useVividbooksPresence } from '@/lib/vividbooksPresence';
 
 const FF = { fontFamily: "'Fenomen Sans', sans-serif" } as const;
@@ -13,6 +16,14 @@ export function TopNav() {
   const { itemCount, toggleCart } = useCart();
   const presence = useVividbooksPresence();
   const presenceName = presenceFirstName(presence);
+  // A/B test (15. 12. 2026): A = ukázka aplikace, B = rovnou formulář trialu. Viz lib/abTrialCta.
+  const trialVariant = getTrialCtaVariant();
+  useEffect(() => {
+    if (presenceName) return;
+    markTrialCtaExposure((variant) =>
+      trackWebEvent({ event: 'ab_exposure', path: window.location.pathname, props: { test: 'trial_cta', ab: variant, place: 'nav' } }),
+    );
+  }, [presenceName]);
 
   return (
     <nav className="hidden md:flex fixed top-0 left-[245px] right-0 z-[55] bg-white border-b border-gray-100 h-14 items-center px-8 select-none">
@@ -30,7 +41,7 @@ export function TopNav() {
         {/* Přihlášenému už zkoušku zdarma nenabízíme — pozná se podle presence cookie. */}
         {!presenceName && (
           <a
-            href={APP_PREVIEW_URL}
+            href={trialCtaHref(trialVariant)}
             className={`${BTN_BASE} bg-[#7C3AED] hover:bg-[#6D28D9] text-white shadow-sm`}
           >
             {'Vyzkou\u0161et zdarma'}
