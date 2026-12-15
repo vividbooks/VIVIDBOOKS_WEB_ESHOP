@@ -9,6 +9,8 @@
  *   POST /request-pilot → totéž pro přihlášku k pilotování kterékoli nové řady (/pilotujte-s-nami, T-451):
  *                    trial z webu + pilot Zeměpisu a Dějepisu do září 2027 (`campaign: 'pilot-titulu'`)
  *                    a k tomu zápis přihlášky s vybranými řadami (jako /pilot-signup)
+ *   POST /lead     → POST  …/api/registr/hooks/web/lead            (kontakt z lead magnetu, T-573: Písanka online
+ *                    → přístup do Písanky online za e-mail; osoba do registru a úkol „Ozvat se“ obchodníkovi, nic dalšího)
  *   GET  /check    → GET   …/api/registr/hooks/web/trial-check     (jen stav školy)
  *   POST /pilot-signup → POST …/api/registr/hooks/web/pilot-signup  (přihláška k pilotování nových titulů,
  *                    jen zápis; admin ji vidí v Mozku → Pilotování)
@@ -196,6 +198,22 @@ Deno.serve(async (req) => {
     return forward('/pilot-signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) }, origin);
   }
 
+  if (req.method === 'POST' && action === 'lead') {
+    let body: unknown = {};
+    try {
+      body = await req.json();
+    } catch {
+      return json({ ok: false, error: 'Tělo musí být JSON.' }, 400, origin);
+    }
+    const r = body && typeof body === 'object' ? (body as Record<string, unknown>) : {};
+    // Skryté pole proti robotům: vyplněné = tváříme se, že je hotovo, a nic neposíláme.
+    if (typeof r.website === 'string' && r.website.trim()) return json({ ok: true }, 200, origin);
+    // Magnet určuje jen prohlížeč z pevného seznamu; Kabinet ho stejně ověří.
+    const keys = ['magnet', 'name', 'email', 'schoolName', 'ico', 'teaching', 'consent', 'page', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'gclid', 'referrer', 'landing_url', 'anon_id'];
+    const payload = Object.fromEntries(keys.filter((k) => k in r).map((k) => [k, r[k]]));
+    return forward('/lead', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) }, origin);
+  }
+
   if (req.method === 'GET' && action === 'check') {
     const params = new URLSearchParams();
     for (const key of ['ico', 'email', 'teacherCode']) {
@@ -206,5 +224,5 @@ Deno.serve(async (req) => {
     return forward(`/trial-check?${params.toString()}`, { method: 'GET' }, origin);
   }
 
-  return json({ ok: false, message: 'Neznámá akce. Použij POST /request, POST /request-atlas, POST /request-pilot nebo GET /check.' }, 404, origin);
+  return json({ ok: false, message: 'Neznámá akce. Použij POST /request, POST /request-atlas, POST /request-pilot, POST /lead nebo GET /check.' }, 404, origin);
 });
