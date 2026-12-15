@@ -44,6 +44,14 @@ function json(body: unknown, status: number, origin: string | null): Response {
   });
 }
 
+/** IP prohlížeče (první adresa z x-forwarded-for, jinak cf/x-real-ip). */
+function clientIp(req: Request): string | null {
+  const xff = req.headers.get('x-forwarded-for');
+  const first = xff ? xff.split(',')[0].trim() : '';
+  const ip = first || req.headers.get('cf-connecting-ip') || req.headers.get('x-real-ip') || '';
+  return ip ? ip.slice(0, 64) : null;
+}
+
 async function forward(path: string, init: RequestInit, origin: string | null): Promise<Response> {
   const secret = (Deno.env.get('KABINET_SECRET') || '').trim();
   if (!secret) return json({ ok: false, status: 'failed', message: 'KABINET_SECRET není nastavený.' }, 503, origin);
@@ -173,7 +181,13 @@ Deno.serve(async (req) => {
       override: false,
       dryRun: record.dryRun === true,
     };
-    return forward('/trial-request', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) }, origin);
+    // IP žadatele: Kabinet podle ní omezuje osobní přístupy k Atlasu bez ověření (T-574).
+    const ip = clientIp(req);
+    return forward(
+      '/trial-request',
+      { method: 'POST', headers: { 'content-type': 'application/json', ...(ip ? { 'x-registr-client-ip': ip } : {}) }, body: JSON.stringify(payload) },
+      origin,
+    );
   }
 
   if (req.method === 'POST' && action === 'pilot-signup') {

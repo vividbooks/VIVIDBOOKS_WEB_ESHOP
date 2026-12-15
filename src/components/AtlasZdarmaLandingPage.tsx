@@ -395,9 +395,19 @@ type Outcome =
   | { kind: 'codes'; teacherCode: string; studentCode: string }
   /** Škola Vividbooks už má (předplatné, běžící trial, nedávný trial): Kabinet trial odmítne, ale pilot Zeměpisu jí přidá a vrátí kódy školy. */
   | { kind: 'school_codes'; schoolName: string; teacherCode: string; studentCode: string }
+  /** Neověřený žadatel (osobní e-mail apod., T-574): Kabinet mu hned založí osobní přístup s Atlasem a Zeměpisem do září 2027. */
+  | { kind: 'personal'; teacherCode: string; studentCode: string | null }
   | { kind: 'manual'; message: string }
   | { kind: 'has_school'; schoolName: string };
-type TrialResponse = { ok?: boolean; status?: string; code?: string; message?: string; teacherCode?: string; studentCode?: string };
+type TrialResponse = {
+  ok?: boolean;
+  status?: string;
+  code?: string;
+  message?: string;
+  teacherCode?: string;
+  studentCode?: string;
+  personal?: { teacherCode?: string; studentCode?: string | null; endsOn?: string };
+};
 
 /** Odmítnutí, u kterých Kabinet škole přidá pilot Zeměpisu (CAMPAIGN_PILOT_REJECTS v api/routes/registr.ts). */
 const PILOT_REJECTS = new Set(['HAS_ACTIVE_SUBSCRIPTION', 'HAS_ACTIVE_TRIAL', 'TRIAL_COOLDOWN']);
@@ -417,6 +427,9 @@ function outcomeFromTrial(data: TrialResponse, schoolName = '', pilot = false): 
   }
   if (data.ok && (data.status === 'created' || data.status === 'extended')) {
     return { kind: 'manual', message: 'Přístupové kódy vám pošleme e-mailem.' };
+  }
+  if (!pilot && data.status === 'review' && data.personal?.teacherCode) {
+    return { kind: 'personal', teacherCode: data.personal.teacherCode, studentCode: data.personal.studentCode ?? null };
   }
   if (data.status === 'review') {
     return { kind: 'manual', message: `Žádost teď ověří náš kolega z obchodu a ozve se vám zpravidla do jednoho pracovního dne. ${what} vám pak zpřístupníme.` };
@@ -858,10 +871,28 @@ export function AtlasForm({ pilot }: { pilot?: PilotMode } = {}) {
       <div className="rounded-[24px] border border-green-200 bg-[#F0FDF4] p-7 text-center md:p-9">
         <CheckCircle2 className="mx-auto mb-3 h-12 w-12 text-green-500" />
         <h3 className="text-[26px] font-bold text-[#001161]" style={{ fontFamily: FF }}>
-          {isPilot ? 'Jste v pilotu' : 'Hotovo'}
+          {isPilot ? 'Jste v pilotu' : outcome.kind === 'personal' ? 'Atlas máte otevřený' : 'Hotovo'}
         </h3>
         {isPilot ? null : <HodinyDownload />}
-        {outcome.kind === 'codes' || outcome.kind === 'school_codes' ? (
+        {outcome.kind === 'personal' ? (
+          <>
+            <p className="mx-auto mt-4 max-w-[440px] text-[15px] leading-relaxed text-[#001161]/70" style={{ fontFamily: FF }}>
+              <T>Atlas a Zeměpis máte až do září 2027. Tlačítkem níž se do Atlasu dostanete hned. Příště se přihlaste tímto osobním kódem, nebo si s ním založte účet.</T>
+            </p>
+            <div className="mx-auto mt-5 grid max-w-md grid-cols-1 gap-3 text-left sm:grid-cols-2">
+              {([['Váš kód pro učitele', outcome.teacherCode], ['Kód pro žáky', outcome.studentCode]] as const)
+                .filter((row): row is readonly [string, string] => Boolean(row[1]))
+                .map(([label, code]) => (
+                  <div key={label} className="rounded-[14px] border border-[#001161]/10 bg-white px-4 py-3 shadow-sm">
+                    <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-[#001161]/45" style={{ fontFamily: FF }}>
+                      {label}
+                    </p>
+                    <p className="break-all font-mono text-[18px] font-bold tracking-wide text-[#001161]">{code}</p>
+                  </div>
+                ))}
+            </div>
+          </>
+        ) : outcome.kind === 'codes' || outcome.kind === 'school_codes' ? (
           <>
             <p className="mx-auto mt-2 max-w-[440px] text-[15px] leading-relaxed text-[#001161]/70" style={{ fontFamily: FF }}>
               {outcome.kind === 'codes' && isPilot ? (
@@ -902,7 +933,7 @@ export function AtlasForm({ pilot }: { pilot?: PilotMode } = {}) {
           </p>
         )}
         <a
-          href={isPilot ? APP_URL : ATLAS_APP_URL}
+          href={isPilot ? APP_URL : outcome.kind === 'personal' ? `${ATLAS_APP_URL}?teacherCode=${encodeURIComponent(outcome.teacherCode)}` : ATLAS_APP_URL}
           className="mt-6 inline-flex items-center justify-center gap-2 rounded-xl bg-[#0F1B6B] px-6 py-3 text-[15px] font-bold text-white transition hover:bg-[#1a2a8a]"
           style={{ fontFamily: FF }}
         >
