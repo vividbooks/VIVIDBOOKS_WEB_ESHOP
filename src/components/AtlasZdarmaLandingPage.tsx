@@ -63,7 +63,7 @@ function T({ children }: { children: string }) {
   return <>{formatTypography(children)}</>;
 }
 
-function VividLogo({ color = BLUE }: { color?: string }) {
+export function VividLogo({ color = BLUE }: { color?: string }) {
   return (
     <Link to="/" className="inline-flex shrink-0 items-center" aria-label="Vividbooks">
       <svg viewBox={VIVIDBOOKS_LOGO_VIEWBOX} fill="none" className="h-auto w-[88px]">
@@ -289,7 +289,7 @@ type SchoolResult = { name: string; ico: string; address?: string };
 const INPUT =
   'w-full rounded-[14px] border border-[#001161]/15 bg-white px-4 py-3 text-[15px] text-[#001161] outline-none transition placeholder:text-[#001161]/40 focus:border-[#7C3AED] focus:ring-2 focus:ring-[#7C3AED]/15';
 
-function SchoolField({ schoolName, ico, onChange }: { schoolName: string; ico: string; onChange: (name: string, ico: string) => void }) {
+export function SchoolField({ schoolName, ico, onChange }: { schoolName: string; ico: string; onChange: (name: string, ico: string) => void }) {
   const [results, setResults] = useState<SchoolResult[]>([]);
   const [open, setOpen] = useState(false);
   const timer = React.useRef<number | null>(null);

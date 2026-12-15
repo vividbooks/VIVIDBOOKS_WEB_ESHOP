@@ -24,6 +24,15 @@
       "source": "/kontakt-kariera-k7p3wd/:path*",
       "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
     }
+,
+    {
+      "source": "/pisanka-online/:path*",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
+    },
+    {
+      "source": "/pisanka-zdarma-v5k8",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
+    }
   ],
   "rewrites": [
     {
@@ -41,6 +50,14 @@
     {
       "source": "/api/edge/:path*",
       "destination": "https://iekkundgizzdbmkzatdl.supabase.co/functions/v1/:path*"
+    },
+    {
+      "source": "/pisanka-online",
+      "destination": "/pisanka-online/index.html"
+    },
+    {
+      "source": "/pisanka-online/:path((?!assets/).*)",
+      "destination": "/pisanka-online/index.html"
     },
     {
       "source": "/(.*\\..*)",
