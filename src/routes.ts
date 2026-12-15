@@ -141,10 +141,10 @@ export const router = createBrowserRouter(
           path: 'pisanka-zdarma-v5k8',
           lazy: lazyNamed(() => import('./components/PisankaZdarmaLandingPage'), 'PisankaZdarmaLandingPage'),
         },
-        // Neveřejná stránka 5 datových hodin zeměpisu za e-mail (T-574, noindex, odkaz jen z kampaní s utm).
+        // 5 datových hodin zeměpisu jsou od T-574 součástí /atlas-zdarma („Jak začít“); stará neveřejná adresa tam přesměruje i s utm.
         {
           path: 'zemepis-hodiny-k3p9',
-          lazy: lazyNamed(() => import('./components/ZemepisHodinyLandingPage'), 'ZemepisHodinyLandingPage'),
+          Component: () => React.createElement(Navigate, { to: { pathname: '/atlas-zdarma', search: window.location.search, hash: '#jak-zacit' }, replace: true }),
         },
         ...['poradim-se-s-ai', 'kampane/poradim-se-s-ai'].map((path) => ({
           path,

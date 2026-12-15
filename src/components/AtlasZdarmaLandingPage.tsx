@@ -44,7 +44,7 @@ const SCREEN = '#1e2533'; // pozadí aplikace Atlas
 const VIVIDBOOKS_LOGO_VIEWBOX = '0 0 1786.62 869.93';
 const PAGE_PATH = '/atlas-zdarma';
 const ATLAS_APP_URL = 'https://nove.vividbooks.com/atlas';
-/** 5 datových hodin zeměpisu (T-574), stejné PDF jako na /zemepis-hodiny-k3p9. */
+/** 5 datových hodin zeměpisu (T-574), ke stažení na obrazovce Hotovo. */
 const ZEMEPIS_HODINY_PDF = '/kampane/zemepis/5-datovych-hodin-zemepisu.pdf';
 const ATLAS_NOTE = 'Atlas zeměpisu zdarma 2026/27 (měsíc celé aplikace, Atlas a Zeměpis do 30. 9. 2027)';
 const REF_STORAGE_KEY = 'vb_atlas_pozvanka';
@@ -440,21 +440,51 @@ function outcomeFromTrial(data: TrialResponse, schoolName = '', pilot = false): 
   return { kind: 'manual', message: `Přístup pro celou třídu vám potvrdí kolega z obchodu do 1 pracovního dne. ${what} vám pak zpřístupníme.` };
 }
 
-/** T-574: po odeslání vždy hned hodnota, i když přístup ještě ověřuje obchod: 5 hotových hodin zeměpisu (PDF). */
+/** Pět datových hodin nad Atlasem (T-574): otázka, mapy v Atlasu a na co žáci přijdou. Dřív samostatná stránka /zemepis-hodiny-k3p9, teď „Jak začít“ tady. */
+const HODINY: { q: string; maps: string[]; finding: string }[] = [
+  {
+    q: 'Proč se v Nigeru rodí víc dětí než v Česku?',
+    maps: ['Plodnost', 'Děti do 14 let', 'Úmrtnost dětí do 5 let', 'Gramotnost'],
+    finding: 'Kde umírá víc malých dětí a méně lidí chodí do školy, rodí se víc dětí.',
+  },
+  {
+    q: 'Kde na světě ubývá lesů a proč?',
+    maps: ['Lesnatost', 'Chráněná území', 'HDP na obyvatele', 'Zalidnění'],
+    finding: 'Les mizí hlavně tam, kde roste počet lidí a potřeba půdy. Jak je na tom Evropa?',
+  },
+  {
+    q: 'Proč dnes Češi žijí déle než jejich prarodiče?',
+    maps: ['Střední délka života', 'Kojenecká úmrtnost', 'HDP na obyvatele'],
+    finding: 'Vývoj od roku 1960 žáci přehrají na mapě jako film: medicína, méně úmrtí dětí, bohatství.',
+  },
+  {
+    q: 'Proč se lidé stěhují do měst?',
+    maps: ['Urbanizace', 'Zalidnění', 'Saldo migrace'],
+    finding: 'Práce a škola ve městech. Odkud lidé ze světa odcházejí a kam?',
+  },
+  {
+    q: 'Kdo nejvíc přispívá ke změně klimatu?',
+    maps: ['Emise CO₂ na obyvatele', 'Počet obyvatel', 'Obnovitelné zdroje'],
+    finding: 'Na obyvatele vychází svět jinak než za celý stát. A kde je čistá energie?',
+  },
+];
+
+/** T-574: na obrazovce Hotovo pod hlavní zprávou a tlačítkem Otevřít Atlas: jak začít = 5 hodin ke stažení. */
 function HodinyDownload() {
   return (
-    <div className="mx-auto mt-4 max-w-[440px] rounded-[16px] border border-[#001161]/10 bg-white px-5 py-4 text-left" style={{ fontFamily: FF }}>
-      <p className="text-[15px] font-bold text-[#001161]">
+    <div className="mx-auto mt-7 max-w-[440px] border-t border-[#001161]/10 pt-5 text-left" style={{ fontFamily: FF }}>
+      <p className="text-[12px] font-bold uppercase tracking-[0.12em] text-[#001161]/45">Jak začít</p>
+      <p className="mt-1 text-[15px] font-bold text-[#001161]">
         <T>5 hotových hodin zeměpisu nad Atlasem</T>
       </p>
       <p className="mt-1 text-[14px] leading-snug text-[#001161]/65">
-        <T>Listy pro žáky a průběh hodiny pro vás, stačí projektor.</T>
+        <T>List A4 pro žáky a průběh hodiny na 45 minut pro vás. Stačí projektor.</T>
       </p>
       <a
         href={ZEMEPIS_HODINY_PDF}
         download
         onClick={() => trackWebEvent({ event: 'lead_download', path: window.location.pathname, props: { magnet: 'zemepis-hodiny', from: 'atlas-zdarma' } })}
-        className="mt-3 inline-flex items-center gap-2 rounded-xl bg-[#32f4ab] px-4 py-2.5 text-[14px] font-bold text-[#001161] transition hover:bg-[#5ff7bf]"
+        className="mt-3 inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-[14px] font-bold text-[#001161] ring-1 ring-[#001161]/15 transition hover:bg-[#001161]/[0.04]"
       >
         <Download className="h-4 w-4" /> Stáhnout hodiny (PDF)
       </a>
@@ -873,7 +903,6 @@ export function AtlasForm({ pilot }: { pilot?: PilotMode } = {}) {
         <h3 className="text-[26px] font-bold text-[#001161]" style={{ fontFamily: FF }}>
           {isPilot ? 'Jste v pilotu' : outcome.kind === 'personal' ? 'Atlas máte otevřený' : 'Hotovo'}
         </h3>
-        {isPilot ? null : <HodinyDownload />}
         {outcome.kind === 'personal' ? (
           <>
             <p className="mx-auto mt-4 max-w-[440px] text-[15px] leading-relaxed text-[#001161]/70" style={{ fontFamily: FF }}>
@@ -939,6 +968,7 @@ export function AtlasForm({ pilot }: { pilot?: PilotMode } = {}) {
         >
           {isPilot ? 'Otevřít aplikaci' : 'Otevřít Atlas'} <ArrowRight className="h-4 w-4" />
         </a>
+        {isPilot ? null : <HodinyDownload />}
         {anySent ? (
           <p className="mx-auto mt-5 max-w-[440px] text-[14px] text-[#001161]/70" style={{ fontFamily: FF }}>
             <T>Kolegům jsme poslali odkaz na Atlas vaším jménem. Kopii se seznamem adres máte v e-mailu.</T>
@@ -1110,6 +1140,53 @@ export function AtlasForm({ pilot }: { pilot?: PilotMode } = {}) {
   );
 }
 
+function JakZacitSection() {
+  return (
+    <section id="jak-zacit" className="scroll-mt-20 bg-[#F6F7FB] px-4 py-16 sm:px-6 md:px-12 md:py-24">
+      <div className="mx-auto grid max-w-[1100px] items-start gap-10 lg:grid-cols-[1.15fr_0.85fr] lg:gap-14">
+        <div>
+          <SectionTitle
+            eyebrow="Jak začít"
+            title="Zítřejší hodina nad Atlasem je hotová"
+            body="Ke každé přihlášce 5 hodin na otázkách, které žáky zajímají. Na odpověď přijdou sami z map. Každá hodina: list A4 pro žáky a průběh na 45 minut pro vás."
+          />
+          <ol className="mt-8 grid gap-3">
+            {HODINY.map((h, i) => (
+              <li key={h.q} className="grid grid-cols-[36px_1fr] gap-3 rounded-[18px] bg-white p-4 ring-1 ring-[#001161]/8 md:p-5" style={{ fontFamily: FF }}>
+                <span className="grid h-9 w-9 place-items-center rounded-full bg-[#001161] text-[15px] font-bold text-white">{i + 1}</span>
+                <div className="min-w-0">
+                  <h3 className="text-[17px] font-bold leading-snug text-[#001161] md:text-[18px]">
+                    <T>{h.q}</T>
+                  </h3>
+                  <p className="mt-1 text-[14px] leading-relaxed text-[#001161]/65">
+                    <T>{h.finding}</T>
+                  </p>
+                  <div className="mt-2.5 flex flex-wrap gap-1.5">
+                    {h.maps.map((m) => (
+                      <span key={m} className="rounded-full bg-[#ede9fe] px-2.5 py-0.5 text-[12px] font-semibold text-[#5b21b6]">
+                        {m}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ol>
+          <PrimaryCta className="mt-8" label="Chci Atlas a hodiny" />
+        </div>
+        <img
+          src="/kampane/zemepis/hodina-1.png"
+          alt="Ukázka listu: Proč se v Nigeru rodí víc dětí než v Česku?"
+          width={1191}
+          height={1684}
+          loading="lazy"
+          className="mx-auto hidden w-full max-w-[360px] rotate-[1.5deg] rounded-[14px] shadow-[0_24px_60px_rgba(0,17,97,0.22)] lg:sticky lg:top-28 lg:block"
+        />
+      </div>
+    </section>
+  );
+}
+
 function FormSection() {
   return (
     <section id="prihlaska" className="scroll-mt-20 bg-white px-4 py-16 sm:px-6 md:px-12 md:py-24">
@@ -1121,6 +1198,7 @@ function FormSection() {
             {[
               'Měsíc celé aplikace Vividbooks: učebnice, pracovní listy, testy, Vividboard',
               'Vivid Atlas a Zeměpis zdarma až do září 2027',
+              '5 hotových hodin zeměpisu nad Atlasem ke stažení',
               'Pilotování nového Zeměpisu, jen když chcete',
             ].map((t) => (
               <li key={t} className="flex items-start gap-3 text-[16px] text-[#001161]/80">
@@ -1298,6 +1376,7 @@ function Header() {
           {[
             ['#ukazky', 'Ukázky'],
             ['#co-umi', 'Co Atlas umí'],
+            ['#jak-zacit', 'Jak začít'],
             ['#kolegove', 'Pozvat kolegu'],
             ['#tistene-atlasy', 'Tištěné atlasy'],
           ].map(([href, label]) => (
@@ -1345,6 +1424,7 @@ export function AtlasZdarmaLandingPage() {
       <Hero />
       <ShowcaseSection />
       <FeaturesSection />
+      <JakZacitSection />
       <FormSection />
       <InviteSection />
       <PrintedAtlasesSection />
