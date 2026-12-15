@@ -14,7 +14,7 @@
  */
 import React, { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { ArrowRight, Check, CheckCircle2, Copy, Loader2 } from 'lucide-react';
+import { ArrowRight, Check, CheckCircle2, Copy, Download, Loader2 } from 'lucide-react';
 import { SEOHead } from './SEOHead';
 import { AtlasGlobe } from './AtlasGlobe';
 import logoPaths from '../imports/svg-fupfguvmdt';
@@ -22,6 +22,7 @@ import { formatTypography } from '../utils/formatTypography';
 import { isValidEmailFormat, EMAIL_FORMAT_HINT_CS } from '../utils/emailValidation';
 import { projectId, publicAnonKey } from '../utils/supabase/info';
 import { visitSourceFields } from '../utils/marketingTouchpoints';
+import { trackWebEvent } from '../utils/webAnalytics';
 import {
   ColleaguesField,
   DEFAULT_INVITE_MESSAGE,
@@ -43,6 +44,8 @@ const SCREEN = '#1e2533'; // pozadí aplikace Atlas
 const VIVIDBOOKS_LOGO_VIEWBOX = '0 0 1786.62 869.93';
 const PAGE_PATH = '/atlas-zdarma';
 const ATLAS_APP_URL = 'https://nove.vividbooks.com/atlas';
+/** 5 datových hodin zeměpisu (T-574), stejné PDF jako na /zemepis-hodiny-k3p9. */
+const ZEMEPIS_HODINY_PDF = '/kampane/zemepis/5-datovych-hodin-zemepisu.pdf';
 const ATLAS_NOTE = 'Atlas zeměpisu zdarma 2026/27 (měsíc celé aplikace, Atlas a Zeměpis do 30. 9. 2027)';
 const REF_STORAGE_KEY = 'vb_atlas_pozvanka';
 
@@ -124,6 +127,21 @@ function PrimaryCta({ label = 'Chci Atlas zdarma', href = '#prihlaska', classNam
 
 /* ─────────────────────────── hero s glóbem ─────────────────────────── */
 
+/** T-574: Atlas zdarma je online v aplikaci, ne tištěný atlas (lidé se ptali, kdy jim přijde). */
+function OnlineNote({ dark = false }: { dark?: boolean }) {
+  return (
+    <p
+      className={`mx-auto mt-4 max-w-[560px] rounded-2xl px-4 py-3 text-[15px] leading-snug lg:mx-0 ${dark ? 'bg-white/8 text-white/80' : 'bg-[#001161]/[0.05] text-[#001161]/80'}`}
+      style={{ fontFamily: FF }}
+    >
+      <strong className={dark ? 'text-white' : 'text-[#001161]'}>
+        <T>Atlas světa je online v aplikaci,</T>
+      </strong>{' '}
+      <T>na počítači, tabletu i projektoru. Tištěné atlasy chystáme zvlášť na e-shopu.</T>
+    </p>
+  );
+}
+
 function Hero() {
   return (
     <section className="relative mx-3 mt-3 overflow-hidden rounded-[36px] px-5 pb-14 pt-10 text-white sm:px-8 md:mx-6 md:px-12 md:pb-16 md:pt-12" style={{ background: SCREEN }}>
@@ -140,6 +158,7 @@ function Hero() {
           <p className="mx-auto mt-5 max-w-[560px] text-[17px] leading-relaxed text-white/75 md:text-[19px] lg:mx-0" style={{ fontFamily: FF }}>
             <T>Glóbus, klima, obyvatelstvo i historie s daty, která žáci sami porovnají. Atlas a Zeměpis zdarma do září 2027.</T>
           </p>
+          <OnlineNote dark />
           <div className="mt-7 flex flex-wrap justify-center gap-3 lg:justify-start">
             <PrimaryCta />
             <a href="#kolegove" className="inline-flex items-center justify-center rounded-xl bg-white px-5 py-3 text-[15px] font-bold text-[#1e2533] transition hover:bg-white/85" style={{ fontFamily: FF }}>
@@ -405,7 +424,29 @@ function outcomeFromTrial(data: TrialResponse, schoolName = '', pilot = false): 
   if (data.code === 'HAS_ACTIVE_SUBSCRIPTION' || data.code === 'HAS_ACTIVE_TRIAL') {
     return { kind: 'manual', message: `Vaše škola už Vividbooks má. Přihlaste se svým účtem a ${what} najdete hned. Kdyby něco nešlo, ozveme se.` };
   }
-  return { kind: 'manual', message: `Vaše škola u nás nedávno zkoušela přístup. Ozveme se vám do dvou pracovních dnů a ${what} vám zpřístupníme.` };
+  return { kind: 'manual', message: `Přístup pro celou třídu vám potvrdí kolega z obchodu do 1 pracovního dne. ${what} vám pak zpřístupníme.` };
+}
+
+/** T-574: po odeslání vždy hned hodnota, i když přístup ještě ověřuje obchod: 5 hotových hodin zeměpisu (PDF). */
+function HodinyDownload() {
+  return (
+    <div className="mx-auto mt-4 max-w-[440px] rounded-[16px] border border-[#001161]/10 bg-white px-5 py-4 text-left" style={{ fontFamily: FF }}>
+      <p className="text-[15px] font-bold text-[#001161]">
+        <T>5 hotových hodin zeměpisu nad Atlasem</T>
+      </p>
+      <p className="mt-1 text-[14px] leading-snug text-[#001161]/65">
+        <T>Listy pro žáky a průběh hodiny pro vás, stačí projektor.</T>
+      </p>
+      <a
+        href={ZEMEPIS_HODINY_PDF}
+        download
+        onClick={() => trackWebEvent({ event: 'lead_download', path: window.location.pathname, props: { magnet: 'zemepis-hodiny', from: 'atlas-zdarma' } })}
+        className="mt-3 inline-flex items-center gap-2 rounded-xl bg-[#32f4ab] px-4 py-2.5 text-[14px] font-bold text-[#001161] transition hover:bg-[#5ff7bf]"
+      >
+        <Download className="h-4 w-4" /> Stáhnout hodiny (PDF)
+      </a>
+    </div>
+  );
 }
 
 function BackLink({ onClick }: { onClick: () => void }) {
@@ -817,8 +858,9 @@ export function AtlasForm({ pilot }: { pilot?: PilotMode } = {}) {
       <div className="rounded-[24px] border border-green-200 bg-[#F0FDF4] p-7 text-center md:p-9">
         <CheckCircle2 className="mx-auto mb-3 h-12 w-12 text-green-500" />
         <h3 className="text-[26px] font-bold text-[#001161]" style={{ fontFamily: FF }}>
-          {isPilot ? 'Jste v pilotu' : 'Atlas je váš'}
+          {isPilot ? 'Jste v pilotu' : 'Hotovo'}
         </h3>
+        {isPilot ? null : <HodinyDownload />}
         {outcome.kind === 'codes' || outcome.kind === 'school_codes' ? (
           <>
             <p className="mx-auto mt-2 max-w-[440px] text-[15px] leading-relaxed text-[#001161]/70" style={{ fontFamily: FF }}>
@@ -1043,6 +1085,7 @@ function FormSection() {
       <div className="mx-auto grid max-w-[1100px] items-start gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-14">
         <div className="lg:sticky lg:top-28">
           <SectionTitle eyebrow="Přihláška" title="Odemkněte si Atlas" body="Vyplníte jednou a máte hned přístup, vy i vaši žáci." />
+          <OnlineNote />
           <ul className="mt-6 grid gap-3" style={{ fontFamily: FF }}>
             {[
               'Měsíc celé aplikace Vividbooks: učebnice, pracovní listy, testy, Vividboard',
