@@ -33,6 +33,7 @@ import {
   type InviteResult,
   type SchoolLookup,
 } from './atlasFormParts';
+import { TEACHER_SUBJECTS_1ST, TEACHER_SUBJECTS_2ND } from '../utils/trialSubjectOptions';
 
 const FF = "'Fenomen Sans', sans-serif";
 const COOPER = "'Cooper Light', serif";
@@ -445,6 +446,62 @@ function StagePicker({ stages, onToggle, plain = false }: { stages: number[]; on
   );
 }
 
+/** Pozice, u kterých předmět nevyžadujeme (neučí nebo neví). Ostatní = učitel → aspoň jeden předmět (T-555). */
+const NON_TEACHING_POSITIONS = new Set(['Ředitel/ka nebo zástupce', 'Metodik/čka', 'Jiné']);
+
+/** Kódy předmětů pro vybrané stupně; jiný stupeň vybraný předmět zahodí. */
+function subjectsForStages(subjects: string[], stages: number[]): string[] {
+  const allowed = new Set([...(stages.includes(1) ? TEACHER_SUBJECTS_1ST : []), ...(stages.includes(2) ? TEACHER_SUBJECTS_2ND : [])].map((o) => o.value));
+  return subjects.filter((s) => allowed.has(s));
+}
+
+/**
+ * Předměty, které učitel učí (T-555): stejné kódy jako žádost o trial (`trialSubjectOptions`),
+ * Kabinet je propíše do `registr_people.subjects` a do pole Subject osoby v Pipedrive.
+ */
+function SubjectPicker({ stages, picked, onToggle, required }: { stages: number[]; picked: string[]; onToggle: (value: string) => void; required: boolean }) {
+  const groups = [
+    ...(stages.includes(2) ? [{ title: '2. stupeň', options: TEACHER_SUBJECTS_2ND, key: 2 }] : []),
+    ...(stages.includes(1) ? [{ title: '1. stupeň', options: TEACHER_SUBJECTS_1ST, key: 1 }] : []),
+  ];
+  if (!groups.length) return null;
+  return (
+    <fieldset className="mt-1" id="atlas-field-subjects">
+      <legend className="mb-2 text-[14px] font-bold text-[#001161]" style={{ fontFamily: FF }}>
+        {required ? 'Jaké předměty učíte? *' : 'Jaké předměty učíte?'}
+      </legend>
+      <div className="grid gap-3">
+        {groups.map((g) => (
+          <div key={g.key}>
+            {groups.length > 1 ? (
+              <p className="mb-1.5 text-[12px] font-semibold text-[#001161]/60" style={{ fontFamily: FF }}>
+                {g.title}
+              </p>
+            ) : null}
+            <div className="flex flex-wrap gap-2">
+              {g.options.map(({ value, label }) => {
+                const on = picked.includes(value);
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    onClick={() => onToggle(value)}
+                    aria-pressed={on}
+                    className={`rounded-xl border px-3.5 py-2 text-[14px] font-bold transition ${on ? 'border-[#7C3AED] bg-[#f3eeff] text-[#5B21B6]' : 'border-[#001161]/15 bg-white text-[#001161]/60'}`}
+                    style={{ fontFamily: FF }}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
 function SubmitButton({ submitting, children }: { submitting: boolean; children: React.ReactNode }) {
   return (
     <button
@@ -605,6 +662,10 @@ export function AtlasForm({ pilot }: { pilot?: PilotMode } = {}) {
   const [schoolName, setSchoolName] = useState('');
   const [ico, setIco] = useState('');
   const [stages, setStages] = useState<number[]>([2]);
+  // Atlas je pro zeměpisáře → zeměpis předvybraný; pilot bez předvýběru.
+  const [subjects, setSubjects] = useState<string[]>(isPilot ? [] : ['Geography']);
+  const toggleSubject = (value: string) => setSubjects((s) => (s.includes(value) ? s.filter((x) => x !== value) : [...s, value]));
+  const pickedSubjects = subjectsForStages(subjects, stages);
   const [wantsPilot, setWantsPilot] = useState(true);
   const [gdpr, setGdpr] = useState(false);
   const [colleagues, setColleagues] = useState<string[]>([]);
@@ -644,7 +705,8 @@ export function AtlasForm({ pilot }: { pilot?: PilotMode } = {}) {
       body: JSON.stringify({
         ...visitSourceFields(),
         ...body,
-        subjects: stages.map((n) => `Other-${n}`),
+        // T-555: skutečné předměty místo natvrdo „Jiné“; bez výběru (ředitel, metodik) zůstává „Jiné“ za stupeň.
+        subjects: pickedSubjects.length ? pickedSubjects : stages.map((n) => `Other-${n}`),
         schoolStages: stages,
         newsletter: false,
         country: 'cz',
@@ -672,9 +734,11 @@ export function AtlasForm({ pilot }: { pilot?: PilotMode } = {}) {
   const failed = (err: unknown) =>
     setError(`${err instanceof Error ? err.message : 'Přihlášku se nepodařilo odeslat.'} Zkuste to prosím znovu, nebo napište na hello@vividbooks.com.`);
 
+  const subjectRequired = !NON_TEACHING_POSITIONS.has(form.position);
   const validCommon = (): boolean => {
     if (!form.name.trim()) return setError('Vyplňte prosím jméno a příjmení.'), false;
     if (stages.length === 0) return setError('Vyberte prosím, na kterém stupni učíte.'), false;
+    if (subjectRequired && pickedSubjects.length === 0) return setError('Vyberte prosím, jaké předměty učíte.'), false;
     if (isPilot && rady.length === 0) return setError('Vyberte prosím aspoň jednu řadu, kterou chcete pilotovat.'), false;
     if (isPilot && !why.trim()) return setError('Napište nám prosím, proč chcete nové řady pilotovat.'), false;
     if (!gdpr) return setError('Potřebujeme váš souhlas se zpracováním osobních údajů.'), false;
@@ -717,7 +781,7 @@ export function AtlasForm({ pilot }: { pilot?: PilotMode } = {}) {
     if (!form.name.trim()) return setError('Vyplňte prosím jméno a příjmení.');
     if (!schoolName.trim() || ico.length < 6) return setError('Vyberte prosím školu a doplňte IČO.');
     if (!isValidEmailFormat(form.email.trim())) return setError(EMAIL_FORMAT_HINT_CS);
-    if (!form.position) return setError('Vyberte prosím, co učíte.');
+    if (!form.position) return setError('Vyberte prosím svou pozici.');
     if (!validCommon()) return;
     setSubmitting(true);
     setError('');
@@ -908,6 +972,7 @@ export function AtlasForm({ pilot }: { pilot?: PilotMode } = {}) {
           </div>
           <input className={INPUT} placeholder="Jméno a příjmení *" value={form.name} onChange={set('name')} autoComplete="name" />
           <StagePicker stages={stages} onToggle={toggleStage} plain={isPilot} />
+        <SubjectPicker stages={stages} picked={pickedSubjects} onToggle={toggleSubject} required={subjectRequired} />
           {isPilot ? (
             <PilotFields series={pilot!.series} picked={rady} onToggle={toggleRada} why={why} onWhy={setWhy} teaching={teaching} onTeaching={setTeaching} />
           ) : (
@@ -941,7 +1006,7 @@ export function AtlasForm({ pilot }: { pilot?: PilotMode } = {}) {
         </div>
         <select className={`${INPUT} cursor-pointer`} value={form.position} onChange={set('position')}>
           <option value="" disabled>
-            Co učíte? *
+            Vaše pozice *
           </option>
           {(isPilot ? PILOT_POSITIONS : POSITIONS).map((p) => (
             <option key={p} value={p}>
@@ -950,6 +1015,7 @@ export function AtlasForm({ pilot }: { pilot?: PilotMode } = {}) {
           ))}
         </select>
         <StagePicker stages={stages} onToggle={toggleStage} plain={isPilot} />
+        <SubjectPicker stages={stages} picked={pickedSubjects} onToggle={toggleSubject} required={subjectRequired} />
         {isPilot ? (
           <PilotFields series={pilot!.series} picked={rady} onToggle={toggleRada} why={why} onWhy={setWhy} teaching={teaching} onTeaching={setTeaching} />
         ) : (
