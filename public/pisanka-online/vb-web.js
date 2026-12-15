@@ -75,7 +75,7 @@
     var a = document.createElement('a');
     a.id = 'vb-pisanka-cta';
     a.href = FORM_URL;
-    a.innerHTML = '<span>✉️ Poslat všechna písmena na e-mail</span><span class="x" role="button" aria-label="Zavřít">✕</span>';
+    a.innerHTML = '<span>✉️ Poslat všechna písmena na e&#8209;mail</span><span class="x" role="button" aria-label="Zavřít">✕</span>';
     a.addEventListener('click', function (e) {
       if (e.target && e.target.className === 'x') {
         e.preventDefault();

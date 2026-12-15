@@ -60,11 +60,11 @@ function Hero() {
           <p className="mt-5 max-w-[560px] text-[18px] leading-relaxed text-[#0b0b6b]/75" style={{ fontFamily: FF }}>
             <T>Písanka online je zdarma pro celou třídu, bez přihlašování. Na projektoru přehrajete tah písmene, pak vytisknete list.</T>
           </p>
-          <div className="mt-7 flex flex-wrap gap-3">
-            <a href="#balicek" className="rounded-xl px-6 py-4 text-[16px] font-bold text-white transition hover:opacity-90" style={{ fontFamily: FF, background: INDIGO }}>
-              Poslat všechna písmena na e-mail
+          <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+            <a href="#balicek" className="rounded-xl px-6 py-4 text-center text-[16px] font-bold text-white transition hover:opacity-90" style={{ fontFamily: FF, background: INDIGO }}>
+              Poslat všechna písmena na e‑mail
             </a>
-            <a href={PISANKA_APP} className="rounded-xl border border-[#0b0b6b]/20 bg-white px-6 py-4 text-[16px] font-bold transition hover:border-[#0b0b6b]/40" style={{ fontFamily: FF, color: NAVY }}>
+            <a href={PISANKA_APP} className="rounded-xl border border-[#0b0b6b]/20 bg-white px-6 py-4 text-center text-[16px] font-bold transition hover:border-[#0b0b6b]/40" style={{ fontFamily: FF, color: NAVY }}>
               Otevřít Písanku online
             </a>
           </div>
@@ -255,7 +255,7 @@ function LeadForm() {
         style={{ fontFamily: FF, background: INDIGO }}
       >
         {submitting ? <Loader2 className="h-5 w-5 animate-spin" /> : null}
-        Poslat všechna písmena na e-mail
+        Poslat všechna písmena na e‑mail
       </button>
     </form>
   );
