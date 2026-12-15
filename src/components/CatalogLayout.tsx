@@ -16,7 +16,6 @@ import { useCart } from '../contexts/CartContext';
 import { useProducts } from '../contexts/ProductsContext';
 import { useOrderNav } from '../contexts/OrderNavContext';
 import { projectId, publicAnonKey } from '../utils/supabase/info';
-import { useSchoolOrderDraftMeta } from '../utils/schoolOrderDraft';
 import { subjectToSlug } from '../utils/slugify';
 import { DvppLeadMagnetPage } from './DvppLeadMagnetPage';
 import { NEW_HOMEPAGE_AT_ROOT, NEW_SUBJECT_BASE, TEST_HOMEPAGE_PATH } from '../config/testHomepage';
@@ -286,7 +285,6 @@ export default function CatalogLayout() {
   const navigate  = useNavigate();
   const { products } = useProducts();
   const { itemCount, openCart } = useCart();
-  const { extraCount } = useSchoolOrderDraftMeta();
 
   const [groupingMode,      setGroupingMode]      = useState<'grade' | 'subject'>('subject');
   const [activeSection,     setActiveSection]      = useState<string | null>(null);
@@ -353,7 +351,6 @@ export default function CatalogLayout() {
   const { step: orderStep } = useOrderNav();
   /** Krok „Počty“ — více místa vlevo: bez loga, odkaz nahoře */
   const isSchoolCountsStep = isSchoolOrderView && orderStep === 2;
-  const schoolOrderCount = itemCount + extraCount;
 
   const searchParams = new URLSearchParams(location.search);
   const isDvppStandaloneHost = typeof window !== 'undefined'
@@ -423,7 +420,6 @@ export default function CatalogLayout() {
     el.scrollTo({ left: next ? next.offsetLeft - 16 : el.scrollLeft + 150, behavior: 'smooth' });
   };
 
-  const onOrder = () => navigate(schoolOrderCount > 0 ? '/objednat?step=2' : '/objednat');
 
   /** Po webináři: `?dvppDotaznik=1` — jen DVPP/dotazník, bez katalogové navigace. */
   const isWebinarSurveyFullscreen =
@@ -532,17 +528,6 @@ export default function CatalogLayout() {
                     className="w-full py-[calc(0.75rem*0.85)] rounded-[999px] bg-[#7C3AED] text-white font-['Fenomen_Sans',sans-serif] text-[15px] font-bold"
                   >
                     Vyzkoušet zdarma
-                  </button>
-                  <button
-                    onClick={() => { onOrder(); setMobileSidebarOpen(false); }}
-                    className="w-full py-[calc(0.75rem*0.85)] rounded-[999px] bg-[#001161] text-white font-['Fenomen_Sans',sans-serif] text-[15px] font-bold flex items-center justify-center gap-2"
-                  >
-                    <span>Objednat pro školu</span>
-                    {schoolOrderCount > 0 && (
-                      <span className="w-5 h-5 rounded-full bg-white text-[#001161] text-[11px] font-bold flex items-center justify-center">
-                        {schoolOrderCount}
-                      </span>
-                    )}
                   </button>
                   {itemCount > 0 && (
                     <button
