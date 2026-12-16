@@ -11,6 +11,7 @@
  */
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { sha256Hex, type Attribution } from './shared.ts';
+import { sendMetaEvent, type MetaClick } from '../../../../../supabase/functions/_shared/meta-capi.ts';
 
 export type FunnelEventName =
   | 'visit'
@@ -42,6 +43,10 @@ export type FunnelEventInput = {
   request?: { url?: string; ip?: string | null; userAgent?: string | null } | null;
   /** Deduplikace s browser pixelem (stejné event_id). */
   eventId?: string | null;
+  /** T-615: kliknutí z Mety (fbc/fbp/fbclid) — fbclid se uloží k události, fbc/fbp jdou do CAPI. */
+  click?: MetaClick | null;
+  /** T-615: jméno a telefon pro lepší párování v Metě (jen hashované). */
+  person?: { firstName?: string | null; lastName?: string | null; phone?: string | null } | null;
 };
 
 const META_EVENT_MAP: Record<string, string> = {
@@ -73,7 +78,12 @@ export async function recordFunnelEvent(sb: SupabaseClient, input: FunnelEventIn
       content: a.content || null,
       referrer_id: a.referrerId || null,
       session_key: a.sessionKey || null,
-      meta: input.meta && typeof input.meta === 'object' ? input.meta : {},
+      meta: {
+        ...(input.meta && typeof input.meta === 'object' ? input.meta : {}),
+        ...(input.click?.fbclid ? { fbclid: input.click.fbclid } : {}),
+        ...(input.click?.fbc ? { fbc: input.click.fbc } : {}),
+        ...(input.eventId ? { meta_event_id: input.eventId } : {}),
+      },
     });
     if (error) console.warn('[dvpp/events] insert', error.message);
   } catch (e) {
@@ -87,40 +97,21 @@ export async function recordFunnelEvent(sb: SupabaseClient, input: FunnelEventIn
   ]);
 }
 
-async function forwardToMeta(input: FunnelEventInput, emailHash: string | null): Promise<void> {
-  const pixelId = Deno.env.get('META_PIXEL_ID')?.trim();
-  const token = Deno.env.get('META_CAPI_TOKEN')?.trim();
-  if (!pixelId || !token) return;
+async function forwardToMeta(input: FunnelEventInput, _emailHash: string | null): Promise<void> {
   const name = META_EVENT_MAP[String(input.event)];
   if (!name) return;
-  const testCode = Deno.env.get('META_TEST_EVENT_CODE')?.trim();
-  const userData: Record<string, unknown> = {};
-  if (emailHash) userData.em = [emailHash];
-  if (input.request?.ip) userData.client_ip_address = input.request.ip;
-  if (input.request?.userAgent) userData.client_user_agent = input.request.userAgent;
-  const body = {
-    data: [{
-      event_name: name,
-      event_time: Math.floor(Date.now() / 1000),
-      action_source: 'website',
-      event_source_url: input.request?.url || undefined,
-      event_id: input.eventId || undefined,
-      user_data: userData,
-      custom_data: { ...(input.meta || {}), red_izo: input.redIzo || undefined },
-    }],
-    ...(testCode ? { test_event_code: testCode } : {}),
-  };
-  try {
-    const res = await fetch(`https://graph.facebook.com/v24.0/${pixelId}/events?access_token=${encodeURIComponent(token)}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(2500),
-    });
-    if (!res.ok) console.warn('[dvpp/events] meta capi', res.status, (await res.text()).slice(0, 200));
-  } catch (e) {
-    console.warn('[dvpp/events] meta capi threw', e instanceof Error ? e.message : e);
-  }
+  await sendMetaEvent({
+    eventName: name,
+    eventId: input.eventId || null,
+    email: input.email || null,
+    firstName: input.person?.firstName || null,
+    lastName: input.person?.lastName || null,
+    phone: input.person?.phone || null,
+    externalId: input.subscriberId || null,
+    click: input.click || null,
+    request: input.request || null,
+    customData: { ...(input.meta || {}), red_izo: input.redIzo || undefined },
+  });
 }
 
 async function forwardToGa4(input: FunnelEventInput, emailHash: string | null): Promise<void> {

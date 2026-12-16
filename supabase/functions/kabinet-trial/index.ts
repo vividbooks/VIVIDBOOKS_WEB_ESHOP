@@ -23,6 +23,7 @@
  * Popis flow: vividbooks-ultra/docs/TRIAL-FLOW.md.
  */
 import { resolveAllowedOrigin } from '../_shared/cors.ts';
+import { metaClickFrom, metaEventIdFrom, sendMetaEvent } from '../_shared/meta-capi.ts';
 
 const DEFAULT_KABINET_BASE = 'https://qypiuvqglsmxdsnyazih.supabase.co/functions/v1/api/registr/hooks/web';
 const DEFAULT_KABINET_ANON =
@@ -112,6 +113,78 @@ async function forward(path: string, init: RequestInit, origin: string | null): 
   }
 }
 
+/**
+ * T-615: po založeném nebo prodlouženém trialu pošle Lead do Mety (Conversions API, stejné event_id
+ * jako Pixel v prohlížeči) a zapíše událost `trial_requested` s UTM a fbclid do funnel_events webu.
+ * Odmítnuté žádosti (škola už trial nebo předplatné má) se do Mety neposílají — Meta má hledat nové školy.
+ * Nikdy neshodí odpověď trialu.
+ */
+async function afterTrial(req: Request, record: Record<string, unknown>, response: Response, campaign: string): Promise<void> {
+  if (record.dryRun === true || !response.ok) return;
+  let status = '';
+  try {
+    const data = await response.clone().json();
+    status = data && typeof data === 'object' && typeof (data as Record<string, unknown>).status === 'string' ? String((data as Record<string, unknown>).status) : '';
+  } catch {
+    return;
+  }
+  if (status !== 'created' && status !== 'extended') return;
+  const str = (v: unknown, max = 200) => { const t = String(v ?? '').trim(); return t ? t.slice(0, max) : null; };
+  const email = (str(record.email, 320) || '').toLowerCase();
+  const eventId = metaEventIdFrom(record);
+  const click = metaClickFrom(record);
+  const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || req.headers.get('cf-connecting-ip') || null;
+  const tasks: Promise<unknown>[] = [
+    sendMetaEvent({
+      eventName: 'Lead',
+      eventId,
+      email,
+      firstName: str(record.firstName),
+      lastName: str(record.lastName),
+      phone: str(record.phone, 40),
+      click,
+      request: { url: req.headers.get('referer'), ip, userAgent: req.headers.get('user-agent') },
+      customData: { content_name: 'trial', content_category: campaign, trial_status: status },
+    }),
+  ];
+  const sbUrl = Deno.env.get('SUPABASE_URL')?.trim();
+  const sbKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')?.trim();
+  if (sbUrl && sbKey) {
+    tasks.push((async () => {
+      const buf = email ? await crypto.subtle.digest('SHA-256', new TextEncoder().encode(email)) : null;
+      const emailHash = buf ? Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('') : null;
+      const meta: Record<string, unknown> = { campaign, trial_status: status };
+      if (click.fbclid) meta.fbclid = click.fbclid;
+      if (click.fbc) meta.fbc = click.fbc;
+      if (eventId) meta.meta_event_id = eventId;
+      for (const k of ['gclid', 'utm_term', 'landing_url', 'referrer']) { const v = str(record[k], 500); if (v) meta[k] = v; }
+      const r = await fetch(`${sbUrl}/rest/v1/funnel_events`, {
+        method: 'POST',
+        headers: { apikey: sbKey, Authorization: `Bearer ${sbKey}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+        body: JSON.stringify({
+          event: 'trial_requested',
+          email_hash: emailHash,
+          source: str(record.utm_source, 120),
+          medium: str(record.utm_medium, 120),
+          campaign: str(record.utm_campaign, 120),
+          content: str(record.utm_content, 120),
+          session_key: str(record.anon_id, 80),
+          meta,
+        }),
+        signal: AbortSignal.timeout(3000),
+      });
+      if (!r.ok) console.warn('[kabinet-trial] funnel_events', r.status, (await r.text()).slice(0, 200));
+    })());
+  }
+  await Promise.allSettled(tasks);
+}
+
+/** Pole jen pro měření (T-615) do Kabinetu neposíláme. */
+function withoutMetaFields(record: Record<string, unknown>): Record<string, unknown> {
+  const { metaEventId: _e, fbc: _c, fbp: _p, fbclid: _f, ...rest } = record;
+  return rest;
+}
+
 Deno.serve(async (req) => {
   const origin = req.headers.get('origin');
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders(origin) });
@@ -128,7 +201,7 @@ Deno.serve(async (req) => {
       return json({ ok: false, status: 'rejected', code: 'INVALID', message: 'Tělo musí být JSON.' }, 400, origin);
     }
     const record = body && typeof body === 'object' ? (body as Record<string, unknown>) : {};
-    const { campaign: _campaign, pilot: rawPilot, ...rest } = record;
+    const { campaign: _campaign, pilot: rawPilot, ...rest } = withoutMetaFields(record);
     const pilot = rawPilot && typeof rawPilot === 'object' ? (rawPilot as Record<string, unknown>) : {};
     const rady = Array.isArray(pilot.series) ? pilot.series.map((s) => String(s)).filter(Boolean).slice(0, 12) : [];
     if (!rady.length) return json({ ok: false, status: 'rejected', code: 'INVALID', message: 'Vyberte aspoň jednu řadu.' }, 400, origin);
@@ -152,6 +225,7 @@ Deno.serve(async (req) => {
         console.error('[kabinet-trial] pilot-signup zápis selhal:', error instanceof Error ? error.message : error);
       }
     }
+    await afterTrial(req, record, trial, 'trial-pilot');
     return trial;
   }
 
@@ -164,7 +238,7 @@ Deno.serve(async (req) => {
     }
     const record = body && typeof body === 'object' ? (body as Record<string, unknown>) : {};
     // Důvod, kampaň ani override si prohlížeč zvolit nesmí — určuje je jen cesta.
-    const { campaign: _campaign, ...rest } = record;
+    const { campaign: _campaign, ...rest } = withoutMetaFields(record);
     const atlas = action === 'request-atlas';
     const payload = {
       ...rest,
@@ -173,7 +247,9 @@ Deno.serve(async (req) => {
       override: false,
       dryRun: record.dryRun === true,
     };
-    return forward('/trial-request', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) }, origin);
+    const trial = await forward('/trial-request', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) }, origin);
+    await afterTrial(req, record, trial, atlas ? 'trial-atlas' : 'trial');
+    return trial;
   }
 
   if (req.method === 'POST' && action === 'pilot-signup') {

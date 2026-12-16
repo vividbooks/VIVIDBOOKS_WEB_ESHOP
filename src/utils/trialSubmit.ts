@@ -2,6 +2,7 @@ import { trackWebEvent } from './webAnalytics';
 import { apiUrl } from './publicSiteUrl';
 import { projectId, publicAnonKey } from './supabase/info';
 import { visitSourceFields } from './marketingTouchpoints';
+import { newMetaEventId, trackMetaPixel } from './metaPixel';
 import { teacherSubjectsForLegacyTrialApi } from './trialSubjectOptions';
 
 /** AJAX varianta `/web/free-trial` — JsonResponse místo redirect (handleWebhookAjax). */
@@ -405,6 +406,8 @@ export function buildKabinetTrialBody(fields: FreeTrialFields): Record<string, u
  * a `parseFreeTrialError` fungují beze změny a UI se nemusí přepisovat.
  */
 export async function submitTrialViaKabinet(fields: FreeTrialFields): Promise<FreeTrialSubmitResult> {
+  /* T-615: stejné event_id pro Pixel i Conversions API (server pošle Lead jen u založeného/prodlouženého trialu). */
+  const metaEventId = newMetaEventId('trial');
   const res = await fetch(KABINET_TRIAL_REQUEST_URL, {
     method: 'POST',
     headers: {
@@ -412,7 +415,7 @@ export async function submitTrialViaKabinet(fields: FreeTrialFields): Promise<Fr
       Accept: 'application/json',
       Authorization: `Bearer ${publicAnonKey}`,
     },
-    body: JSON.stringify(buildKabinetTrialBody(fields)),
+    body: JSON.stringify({ ...buildKabinetTrialBody(fields), metaEventId }),
   });
 
   const rawText = await res.text();
@@ -428,6 +431,10 @@ export async function submitTrialViaKabinet(fields: FreeTrialFields): Promise<Fr
   const status = typeof data?.status === 'string' ? data.status : '';
   const endsOn = typeof data?.endsOn === 'string' ? data.endsOn : undefined;
   const codes = parseTrialCodes(data);
+
+  if (status === 'created' || status === 'extended') {
+    trackMetaPixel('Lead', metaEventId, { content_name: 'trial', content_category: 'trial' });
+  }
 
   /** Kabinet ani starý systém trial nezaložily — nabídnout opakování, ne „děkujeme“. */
   if (status === 'failed' || res.status >= 500) {
