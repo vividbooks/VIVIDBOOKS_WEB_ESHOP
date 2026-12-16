@@ -136,11 +136,12 @@ export const router = createBrowserRouter(
           path,
           lazy: lazyNamed(() => import('./components/AtlasZdarmaLandingPage'), 'AtlasZdarmaLandingPage'),
         })),
-        // Neveřejná stránka Písanka online → přístup za e-mail (T-573, noindex, odkaz jen z /pisanka-online/).
-        {
-          path: 'pisanka-zdarma-v5k8',
+        // Písanka online → přístup za e-mail (T-573, naostro 16. 12. 2026). Stará neveřejná adresa -v5k8 zůstává
+        // (stejná stránka, kanonická adresa /pisanka-zdarma), ať fungují odkazy z doby skrytého testu.
+        ...['pisanka-zdarma', 'pisanka-zdarma-v5k8'].map((path) => ({
+          path,
           lazy: lazyNamed(() => import('./components/PisankaZdarmaLandingPage'), 'PisankaZdarmaLandingPage'),
-        },
+        })),
         ...['poradim-se-s-ai', 'kampane/poradim-se-s-ai'].map((path) => ({
           path,
           lazy: lazyNamed(() => import('./components/PoradimSeSAiLandingPage'), 'PoradimSeSAiLandingPage'),
