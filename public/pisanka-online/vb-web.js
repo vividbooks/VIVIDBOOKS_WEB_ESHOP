@@ -1,7 +1,7 @@
 /* Písanka online na vividbooks.com (T-573): měření návštěv jako zbytek webu (tabulka web_events)
  * zámek „celá Písanka za e-mail“ a tlačítko na stránku s formulářem. Bez frameworku, aplikaci nemění. */
 (function () {
-  var FORM_URL = '/pisanka-zdarma-v5k8';
+  var FORM_URL = '/pisanka-zdarma';
   var ENDPOINT = 'https://iekkundgizzdbmkzatdl.supabase.co/rest/v1/web_events';
   var KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imlla2t1bmRnaXp6ZGJta3phdGRsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM5MjYwMDIsImV4cCI6MjA4OTUwMjAwMn0.PsD7gEnhCushlJwnCkFIwfrGLws0KFa0QsCb54_6WHk';
   var host = location.hostname;
