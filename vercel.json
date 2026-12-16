@@ -26,14 +26,6 @@
     }
 ,
     {
-      "source": "/pisanka-online/:path*",
-      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
-    },
-    {
-      "source": "/pisanka-zdarma-v5k8",
-      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
-    },
-    {
       "source": "/zemepis-hodiny-k3p9",
       "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
     },

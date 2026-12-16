@@ -22,7 +22,7 @@ import { formatTypography } from '../utils/formatTypography';
 import { isValidEmailFormat, EMAIL_FORMAT_HINT_CS } from '../utils/emailValidation';
 import { projectId, publicAnonKey } from '../utils/supabase/info';
 import { visitSourceFields } from '../utils/marketingTouchpoints';
-import { trackWebEvent } from '../utils/webAnalytics';
+import { trackLeadConversion, trackWebEvent } from '../utils/webAnalytics';
 import {
   ColleaguesField,
   DEFAULT_INVITE_MESSAGE,
@@ -805,6 +805,7 @@ export function AtlasForm({ pilot }: { pilot?: PilotMode } = {}) {
     if (!(data.ok && (data.status === 'created' || data.status === 'extended')) && data.status !== 'rejected' && data.status !== 'review') {
       throw new Error(data.message || `Přihlášku se nepodařilo odeslat (HTTP ${res.status}).`);
     }
+    if (data.status !== 'rejected') trackLeadConversion(isPilot ? 'atlas-pilot' : 'atlas');
     return data;
   };
 

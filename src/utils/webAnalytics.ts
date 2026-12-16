@@ -230,3 +230,19 @@ export function mirrorEcommerceEvent(payload: Record<string, any>): void {
     },
   });
 }
+
+/**
+ * Kontakt z lead magnetu (Písanka, Atlas zdarma) pro reklamy: Meta pixel `Lead` (pixel 629692971074793 vkládá GTM,
+ * jen po souhlasu s cookies – bez `fbq` se nic neposílá) a událost `lead_magnet_submit` do dataLayer pro GTM/Google.
+ * Kampaň na Metě od ledna 2027 optimalizuje na tuto konverzi.
+ */
+export function trackLeadConversion(magnet: string, props: Record<string, string> = {}): void {
+  try {
+    const w = window as unknown as { fbq?: (...args: unknown[]) => void; dataLayer?: unknown[] };
+    if (typeof w.fbq === 'function') w.fbq('track', 'Lead', { content_name: magnet, ...props });
+    w.dataLayer = w.dataLayer ?? [];
+    w.dataLayer.push({ event: 'lead_magnet_submit', magnet, ...props });
+  } catch {
+    /* měření nesmí rozbít formulář */
+  }
+}

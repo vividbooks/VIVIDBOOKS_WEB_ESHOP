@@ -5,7 +5,7 @@
  * menu s kotvami, hero s živou ukázkou z Písanky, namluvené video, karty „Co v Písance najdete“ se skutečnými snímky,
  * použití v hodině, formulář, poslat kolegyni, tištěné písanky z e-shopu a krátké otázky.
  *
- * Neveřejná stránka (noindex, odkaz z tlačítka v Písance na /pisanka-online/): 4 pole (jméno, e-mail,
+ * Veřejná stránka /pisanka-zdarma (naostro 16. 12. 2026; stará neveřejná /pisanka-zdarma-v5k8 vede sem; odkaz i z tlačítka v Písance na /pisanka-online/): 4 pole (jméno, e-mail,
  * škola s našeptávačem z Kabinetu, co učím) a souhlas. Hned po odeslání se celá Písanka online odemkne na tomto
  * zařízení (localStorage `vb_pisanka_pristup`, zámek je v /pisanka-online/vb-web.js; bez e-mailu jen ukázka M, A, L). Kontakt jde přes kabinet-trial/lead do Kabinetu: osoba do registru a úkol „Ozvat se“ obchodníkovi
  * školy přes frontu CRM; zdroj návštěvy (UTM, vstupní stránka, odkazující web) jde s ním. Rodič obchodníkovi
@@ -22,7 +22,7 @@ import { formatTypography } from '../utils/formatTypography';
 import { isValidEmailFormat, EMAIL_FORMAT_HINT_CS } from '../utils/emailValidation';
 import { projectId, publicAnonKey } from '../utils/supabase/info';
 import { visitSourceFields } from '../utils/marketingTouchpoints';
-import { trackWebEvent } from '../utils/webAnalytics';
+import { trackLeadConversion, trackWebEvent } from '../utils/webAnalytics';
 
 const FF = "'Fenomen Sans', sans-serif";
 const COOPER = "'Cooper Light', serif";
@@ -30,7 +30,7 @@ const SCRIPT = "'Vividbooks Script 2026', cursive";
 const NAVY = '#0b0b6b';
 const INDIGO = '#4f46e5';
 const CREAM = '#fefbe8';
-export const PISANKA_FORM_PATH = '/pisanka-zdarma-v5k8';
+export const PISANKA_FORM_PATH = '/pisanka-zdarma';
 const PISANKA_APP = '/pisanka-online/';
 const IMG = (name: string) => `/kampane/pisanka/${name}`;
 /** Odemčení Písanky na zařízení — stejný klíč čte zámek ve /pisanka-online/vb-web.js. */
@@ -372,6 +372,7 @@ function LeadForm() {
       const data = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
       if (!res.ok || !data?.ok) throw new Error(data?.error || `Odeslání se nepovedlo (HTTP ${res.status}).`);
       trackWebEvent({ event: 'lead_submit', path: window.location.pathname, props: { magnet: 'pisanka', teaching } });
+      trackLeadConversion('pisanka', { teaching });
       try {
         localStorage.setItem(ACCESS_KEY, JSON.stringify({ at: new Date().toISOString(), via: 'formular' }));
       } catch {
@@ -745,9 +746,8 @@ export function PisankaZdarmaLandingPage() {
         title="Písanka online zdarma: všechna písmena, hry a tisk listů"
         description="Ukažte dětem, jak se písmeno píše: tah po tahu na tabuli, obtahování na tabletu a listy k tisku. Vázané i nevázané písmo, celá Písanka online zdarma za e-mail."
         path={PISANKA_FORM_PATH}
-        image={IMG('ukazka-poster.jpg')}
-        imageAlt="Písanka online: písmeno a napsané tah po tahu"
-        noIndex
+        image="https://www.vividbooks.com/og/pisanka-zdarma.png"
+        imageAlt="Písanka online zdarma: písmeno a napsané tah po tahu"
       />
       <Header />
       <main>

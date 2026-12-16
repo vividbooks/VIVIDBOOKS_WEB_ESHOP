@@ -270,6 +270,24 @@ export const SEO_PAGES = [
     ],
   },
   {
+    path: '/pisanka-zdarma',
+    title: 'Písanka online zdarma: všechna písmena, hry a tisk listů',
+    description:
+      'Ukažte dětem, jak se písmeno píše: tah po tahu na tabuli, obtahování na tabletu a listy k tisku. Vázané i nevázané písmo, celá Písanka online zdarma za e-mail.',
+    h1: 'Písanka online zdarma',
+    h2: 'Vázané i nevázané písmo tah po tahu',
+    answer:
+      'Písanka online od Vividbooks ukazuje, jak se píše každé písmeno vázaného i nevázaného písma: tah po tahu na tabuli, obtahování na tabletu, hry a listy k tisku. Ukázka písmen M, A a L je volně, celá Písanka online je zdarma po zadání e-mailu.',
+    image: `${SITE_URL}/og/pisanka-zdarma.png`,
+    imageAlt: 'Písanka online zdarma: písmeno a napsané tah po tahu',
+    jsonLd: [
+      breadcrumb([
+        { name: 'Katalog', url: '/' },
+        { name: 'Písanka online zdarma', url: '/pisanka-zdarma' },
+      ]),
+    ],
+  },
+  {
     path: '/kampane/editor-sesitu',
     title: 'Editor sešitů',
     description:
