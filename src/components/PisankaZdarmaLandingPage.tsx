@@ -22,7 +22,7 @@ import { formatTypography } from '../utils/formatTypography';
 import { isValidEmailFormat, EMAIL_FORMAT_HINT_CS } from '../utils/emailValidation';
 import { projectId, publicAnonKey } from '../utils/supabase/info';
 import { visitSourceFields } from '../utils/marketingTouchpoints';
-import { trackWebEvent } from '../utils/webAnalytics';
+import { trackLeadConversion, trackWebEvent } from '../utils/webAnalytics';
 
 const FF = "'Fenomen Sans', sans-serif";
 const COOPER = "'Cooper Light', serif";
@@ -372,6 +372,7 @@ function LeadForm() {
       const data = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
       if (!res.ok || !data?.ok) throw new Error(data?.error || `Odeslání se nepovedlo (HTTP ${res.status}).`);
       trackWebEvent({ event: 'lead_submit', path: window.location.pathname, props: { magnet: 'pisanka', teaching } });
+      trackLeadConversion('pisanka', { teaching });
       try {
         localStorage.setItem(ACCESS_KEY, JSON.stringify({ at: new Date().toISOString(), via: 'formular' }));
       } catch {
