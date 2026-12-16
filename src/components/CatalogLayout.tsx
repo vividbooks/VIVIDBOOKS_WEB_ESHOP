@@ -18,7 +18,10 @@ import { useOrderNav } from '../contexts/OrderNavContext';
 import { projectId, publicAnonKey } from '../utils/supabase/info';
 import { subjectToSlug } from '../utils/slugify';
 import { DvppLeadMagnetPage } from './DvppLeadMagnetPage';
+import { isDvppTvHost } from './dvpp/dvpptvSeries';
 import { NEW_HOMEPAGE_AT_ROOT, NEW_SUBJECT_BASE, TEST_HOMEPAGE_PATH } from '../config/testHomepage';
+/** DVPPTV landing na kořeni dvpptv.cz — líně, ať nezvětšuje hlavní bundle. */
+const DvppTvPage = React.lazy(() => import('./dvpp/DvppTvPage').then((m) => ({ default: m.DvppTvPage })));
 
 /* ── Logo: viewBox musí pokrýt celý řádek BOOKS (y≈866); 655 ořezával půlku písmen ── */
 const VIVIDBOOKS_LOGO_VIEWBOX = '0 0 1786.62 869.93';
@@ -451,6 +454,10 @@ export default function CatalogLayout() {
 
   if (isDvppStandaloneHost && location.pathname === '/') {
     return <DvppLeadMagnetPage />;
+  }
+
+  if (location.pathname === '/' && isDvppTvHost()) {
+    return <React.Suspense fallback={<div className="min-h-screen bg-[#07071A]" />}><DvppTvPage /></React.Suspense>;
   }
 
   if (isMinimalCatalogChrome) {

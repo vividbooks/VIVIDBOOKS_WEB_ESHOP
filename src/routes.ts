@@ -109,6 +109,8 @@ export const router = createBrowserRouter(
           /** DVPP zdarma — knihovna pro sborovny (docs/dvpp). Session přihlášeného drží DvppRoot. */
           lazy: lazyDefault(() => import('./components/dvpp/DvppRoot')),
           children: [
+            /** DVPPTV — „Netflix pro učitele“, úvod nad knihovnou (docs/dvpptv). Na dvpptv.cz běží na kořeni (CatalogLayout). */
+            { path: 'tv', lazy: lazyNamed(() => import('./components/dvpp/DvppTvPage'), 'DvppTvPage') },
             { path: 'knihovna', lazy: lazyNamed(() => import('./components/dvpp/DvppLibraryPage'), 'DvppLibraryPage') },
             { path: 'knihovna/prihlaseni', lazy: lazyNamed(() => import('./components/dvpp/DvppLoginPage'), 'DvppLoginPage') },
             { path: 'knihovna/zaznam/:id', lazy: lazyNamed(() => import('./components/dvpp/DvppPlayerPage'), 'DvppPlayerPage') },

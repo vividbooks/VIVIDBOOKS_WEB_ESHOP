@@ -21,6 +21,7 @@ import {
   estimateTeachersFromPupils, isDirectorPosition, milestoneTargetForTeachers, normalizeStaffroomCode, recountStaffroom, resolveAccessLevel, schoolDomainFromEmail, schoolStatusFrom, staffroomCodeFromRandom, teacherTypeFromAnswers, domainFromWebOrEmail, directorTrustedByDomain, maskEmail,
 } from '../src/supabase/functions/server/dvpp/milestones.ts';
 import { parseChapters, formatTime, currentChapterIndex, pickNewVideos, digestSubject, dedupeVideosByName } from '../src/supabase/functions/server/dvpp/content.ts';
+import { TV_SERIES, isDvppTvHost, resolveTvSeries, staffroomTargetFor } from '../src/components/dvpp/dvpptvSeries.ts';
 import { isProtectedContentWrite } from '../src/supabase/functions/server/contentWriteGuard.ts';
 import { needsAdminApiAuth, tokenMatchesAnySecret } from '../src/supabase/functions/server/adminApiGuard.ts';
 import { computeOrderTrackingToken, verifyOrderTrackingToken } from '../supabase/functions/_shared/order-tracking-token.ts';
@@ -2052,6 +2053,48 @@ registerTest('zaseknuté ukládání odpovědi neuvězní dotazník — vrátí 
       Reflect.set(globalThis, 'fetch', originalFetch);
     }
   }
+});
+
+/* ── DVPPTV: seriály nad katalogem a milník na webu (docs/dvpptv/STRATEGIE.md) ─────────── */
+registerTest('dvpptv: kalkulačka milníku na webu počítá stejně jako server', () => {
+  for (const n of [3, 10, 11, 25, 26, 50, 51, 90]) assert.equal(staffroomTargetFor(n), milestoneTargetForTeachers(n), `sbor ${n}`);
+});
+
+registerTest('dvpptv: seriál bere díly podle slugů v pořadí, chybějící přeskočí, s méně než 2 díly se neukáže', () => {
+  const v = (slug: string, extra: Record<string, unknown> = {}) => ({ id: `id-${slug}`, slug, name: slug, thumbnail: '', youtubeUrl: '', topicIds: [], description: '', ...extra });
+  const math = TV_SERIES.find((s) => s.id === 'mat-jak-na-to')!;
+  const chem = TV_SERIES.find((s) => s.id === 'chemie-bez-strachu')!;
+  const catalog = {
+    rows: [
+      { key: 'a', title: 'A', videos: [v(math.slugs[2], { durationMinutes: 90 }), v(math.slugs[0])] },
+      { key: 'b', title: 'B', videos: [v(math.slugs[0]), v(chem.slugs[0])] },
+    ],
+    series: [],
+  };
+  const out = resolveTvSeries(catalog as never);
+  const m = out.find((s) => s.id === 'mat-jak-na-to')!;
+  assert.deepEqual(m.episodes.map((e) => e.slug), [math.slugs[0], math.slugs[2]]);
+  assert.equal(m.hours, 3, '60 min (výchozí) + 90 min = 2,5 h → 3');
+  assert.equal(out.some((s) => s.id === 'chemie-bez-strachu'), false, 'jeden díl = žádný seriál');
+});
+
+registerTest('dvpptv: řada z adminu přebije výchozí seriál stejného kanálu', () => {
+  const v = (slug: string) => ({ id: `id-${slug}`, slug, name: slug, thumbnail: '', youtubeUrl: '', topicIds: [], description: '' });
+  const math = TV_SERIES.find((s) => s.id === 'mat-jak-na-to')!;
+  const catalog = {
+    rows: [{ key: 'a', title: 'A', videos: math.slugs.map(v) }],
+    series: [{ id: 'admin-1', title: 'Moje řada', description: 'x', subjects: ['Matematika'], videoIds: [`id-${math.slugs[1]}`, math.slugs[3]], hours: 8 }],
+  };
+  const out = resolveTvSeries(catalog as never);
+  assert.deepEqual(out.filter((s) => s.channel === 'matematika').map((s) => s.id), ['admin-1']);
+  assert.equal(out[0].hours, 8);
+});
+
+registerTest('dvpptv: doména dvpptv.cz (i s www) servíruje landing, ostatní ne', () => {
+  assert.equal(isDvppTvHost('dvpptv.cz'), true);
+  assert.equal(isDvppTvHost('www.DVPPTV.cz'), true);
+  assert.equal(isDvppTvHost('dvppzdarma.cz'), false);
+  assert.equal(isDvppTvHost('www.vividbooks.com'), false);
 });
 
 /* ── DVPP zdarma: milníky sborovny, přístup, škola z domény (docs/dvpp/FLOWS.md) ─────────── */
