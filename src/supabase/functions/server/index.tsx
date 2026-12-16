@@ -71,6 +71,7 @@ import { isProtectedContentWrite } from './contentWriteGuard.ts';
 import { needsAdminApiAuth, tokenMatchesAnySecret } from './adminApiGuard.ts';
 import { hasValidAsistentToken, requireAdminJwt, requireAdminOrAsistent, requireStaffJwt } from '../../../../supabase/functions/_shared/admin-auth.ts';
 import { resolveAllowedOrigin } from '../../../../supabase/functions/_shared/cors.ts';
+import { metaClickFrom, metaEventIdFrom } from '../../../../supabase/functions/_shared/meta-capi.ts';
 import { EMAIL_FORCE_LIGHT_HEAD } from '../../../../supabase/functions/_shared/email-force-light.ts';
 import { matchDvppVideoForWebinar } from '../../../../supabase/functions/_shared/dvpp-video-match.ts';
 import {
@@ -3850,8 +3851,19 @@ app.post('/make-server-93a20b6f/webinar-registrace', async (c) => {
             ico: icoDigits || null,
             event: 'webinar_registered',
             attribution: dvppAttributionFrom(body),
-            meta: { webinarId, slug },
+            /* T-615: obsah pro Metu (custom_data) + kde se člověk zaregistroval a odkud přišel. */
+            meta: {
+              webinarId,
+              slug,
+              content_name: String(webinarTitle || slug || '').slice(0, 200),
+              content_category: 'webinar',
+              ...(typeof body?.landing_url === 'string' && body.landing_url ? { landing_url: String(body.landing_url).slice(0, 500) } : {}),
+              ...(typeof body?.referrer === 'string' && body.referrer ? { referrer: String(body.referrer).slice(0, 500) } : {}),
+            },
             request: dvppRequestContext(c.req.raw),
+            eventId: metaEventIdFrom(body),
+            click: metaClickFrom(body),
+            person: { firstName: nameParts[0] || null, lastName: nameParts.slice(1).join(' ') || null, phone: phone?.trim() || null },
           }).catch((e) => console.warn('[dvpp] afterRegistration webinar', e instanceof Error ? e.message : e));
         }
       }

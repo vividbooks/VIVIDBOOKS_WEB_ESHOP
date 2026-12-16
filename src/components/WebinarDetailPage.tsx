@@ -27,6 +27,8 @@ import {
   preSurveyAnswersFromRegistration,
 } from '../utils/webinarSurveyDefaults';
 import { useVividbooksPresence } from '@/lib/vividbooksPresence';
+import { visitSourceFields } from '../utils/marketingTouchpoints';
+import { newMetaEventId, trackMetaPixel } from '../utils/metaPixel';
 import {
   loadSavedDvppContacts,
   rememberDvppContact,
@@ -603,6 +605,10 @@ export function WebinarDetailPage({ webinar }: WebinarDetailPageProps) {
     }
     setSubmitting(true);
     setError('');
+    /* T-615: stejné event_id pro Pixel i Conversions API (Meta je spáruje) + odkud člověk přišel (UTM, fbclid). */
+    const metaEventId = newMetaEventId('webinar');
+    let sourceFields: Record<string, unknown> = {};
+    try { sourceFields = visitSourceFields(); } catch { /* měření nesmí rozbít registraci */ }
     try {
       const res = await fetch(
         `https://${projectId}.supabase.co/functions/v1/make-server-93a20b6f/webinar-registrace`,
@@ -625,6 +631,8 @@ export function WebinarDetailPage({ webinar }: WebinarDetailPageProps) {
             /** Server je mapuje na pole osoby 9095 (předmět) a 9099 (stupeň). */
             teacherSubjects: trialSubjectFields.teacherSubjects,
             schoolStages: trialSubjectFields.schoolStages,
+            ...sourceFields,
+            metaEventId,
           }),
         },
       );
@@ -638,6 +646,7 @@ export function WebinarDetailPage({ webinar }: WebinarDetailPageProps) {
         throw new Error(data.error || 'Registrace se nepoda\u0159ila.');
       }
       const data = await res.json().catch(() => ({}));
+      trackMetaPixel('Schedule', metaEventId, { content_name: webinar.title, content_category: 'webinar' });
       if (typeof data.streamUrl === 'string' && data.streamUrl) {
         setPostReg({
           streamUrl: data.streamUrl,

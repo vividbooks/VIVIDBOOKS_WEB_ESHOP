@@ -1,5 +1,6 @@
 import { getSupabaseBrowser } from '../lib/supabaseBrowser';
 import { readCookieConsent } from '../lib/cookieConsentStorage';
+import { metaClickFields } from './metaPixel';
 
 const ANON_KEY = 'vb_id';
 const TOUCHPOINT_FLAG = 'vb_touchpoint_sent';
@@ -28,7 +29,8 @@ export function getMarketingAnonId(): string {
 function readParams(): Record<string, string> {
   const p = new URLSearchParams(window.location.search);
   const out: Record<string, string> = {};
-  for (const k of ['gclid', 'gbraid', 'wbraid', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term']) {
+  // T-615: i fbclid (klik z reklamy na Metě), ať zdroj přežije procházení webu až k formuláři.
+  for (const k of ['gclid', 'gbraid', 'wbraid', 'fbclid', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term']) {
     const v = p.get(k);
     if (v) out[k] = v;
   }
@@ -129,6 +131,8 @@ export function visitSourceFields(): Record<string, string | boolean | null> {
     referrer: stored?.referrer ?? externalReferrer(),
     landing_url: stored?.landing_url ?? null,
     touched_at: stored?.touched_at ?? null,
+    // T-615: klik z Mety (fbclid, cookie _fbc/_fbp) pro Conversions API a k registraci.
+    ...metaClickFields({ fbclid: params.fbclid ?? null, touchedAt: Object.keys(current).length ? null : stored?.touched_at ?? null }),
   };
 }
 
