@@ -90,12 +90,48 @@ export type FreeTrialSubmitResult =
       endsOn?: string;
     }
   | { status: 'thank_only' }
+  /** T-619: škola už přístup má (jen formulář /vyzkousejte, `accessFlow`). Kód školy se nikdy neukazuje. */
+  | {
+      status: 'access';
+      access: TrialAccessStatus;
+      reject: 'HAS_ACTIVE_SUBSCRIPTION' | 'HAS_ACTIVE_TRIAL' | 'TRIAL_COOLDOWN' | null;
+      schoolName: string | null;
+      endsOn: string | null;
+      requestId: string | null;
+    }
+  /** T-619: žádost čeká na ruční ověření (soukromý nebo podezřelý e-mail u školy bez přístupu). */
+  | { status: 'pending_review' }
   | {
       status: 'error';
       message: string;
       /** Legacy API `reason` — pro bohatší UI (kontakt obchodníka). */
       code?: 'email_used_in_school' | 'active_subscription_trial' | 'generic';
     };
+
+/** T-619: co Kabinet udělal, když škola přístup už má. */
+export type TrialAccessStatus = 'invite_sent' | 'needs_school_email' | 'cooldown' | 'unavailable';
+
+const ACCESS_STATUSES: readonly TrialAccessStatus[] = ['invite_sent', 'needs_school_email', 'cooldown', 'unavailable'];
+const ACCESS_REJECTS = ['HAS_ACTIVE_SUBSCRIPTION', 'HAS_ACTIVE_TRIAL', 'TRIAL_COOLDOWN'] as const;
+
+/** Vytáhne z odpovědi Kabinetu blok `access` (jen s `accessFlow`). Kódy školy v něm nikdy nejsou. */
+export function parseTrialAccess(data: Record<string, unknown> | null): Extract<FreeTrialSubmitResult, { status: 'access' }> | null {
+  const a = data?.access;
+  if (!a || typeof a !== 'object') return null;
+  const acc = a as Record<string, unknown>;
+  const st = typeof acc.status === 'string' ? (acc.status as TrialAccessStatus) : null;
+  if (!st || !ACCESS_STATUSES.includes(st)) return null;
+  const code = typeof data?.code === 'string' ? data.code : '';
+  const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null);
+  return {
+    status: 'access',
+    access: st,
+    reject: (ACCESS_REJECTS as readonly string[]).includes(code) ? (code as (typeof ACCESS_REJECTS)[number]) : null,
+    schoolName: str(acc.schoolName),
+    endsOn: str(acc.endsOn),
+    requestId: str(data?.requestId),
+  };
+}
 
 export function parseTrialCodes(data: Record<string, unknown> | null): { student: string; teacher: string } | null {
   if (!data) return null;
@@ -405,7 +441,7 @@ export function buildKabinetTrialBody(fields: FreeTrialFields): Record<string, u
  * i `success` a `reason` v přesném znění starého API, takže `parseTrialCodes`
  * a `parseFreeTrialError` fungují beze změny a UI se nemusí přepisovat.
  */
-export async function submitTrialViaKabinet(fields: FreeTrialFields): Promise<FreeTrialSubmitResult> {
+export async function submitTrialViaKabinet(fields: FreeTrialFields, opts: SubmitTrialOptions = {}): Promise<FreeTrialSubmitResult> {
   /* T-615: stejné event_id pro Pixel i Conversions API (server pošle Lead jen u založeného/prodlouženého trialu). */
   const metaEventId = newMetaEventId('trial');
   const res = await fetch(KABINET_TRIAL_REQUEST_URL, {
@@ -415,7 +451,7 @@ export async function submitTrialViaKabinet(fields: FreeTrialFields): Promise<Fr
       Accept: 'application/json',
       Authorization: `Bearer ${publicAnonKey}`,
     },
-    body: JSON.stringify({ ...buildKabinetTrialBody(fields), metaEventId }),
+    body: JSON.stringify({ ...buildKabinetTrialBody(fields), metaEventId, ...(opts.accessFlow ? { accessFlow: true } : {}) }),
   });
 
   const rawText = await res.text();
@@ -458,20 +494,52 @@ export async function submitTrialViaKabinet(fields: FreeTrialFields): Promise<Fr
     return { status: 'thank_only' };
   }
 
+  if (opts.accessFlow) {
+    /** T-619: škola přístup má — místo chyby obrazovka podle toho, co Kabinet udělal. */
+    const access = parseTrialAccess(data);
+    if (access) return access;
+    /** Soukromý/podezřelý e-mail u školy bez přístupu: ověří obchodník, jen poděkujeme. */
+    if (status === 'review') return { status: 'pending_review' };
+  }
+
   const err = parseFreeTrialError(data);
   return { status: 'error', code: err.code, message: err.message };
+}
+
+export type SubmitTrialOptions = {
+  /**
+   * T-619: když škola přístup už má, Kabinet ověří, že člověk ke škole patří, a pošle mu pozvánku
+   * s kódem mailem (kód nikdy na obrazovku). Odpověď pak nese `access`. Jen formulář /vyzkousejte.
+   */
+  accessFlow?: boolean;
+};
+
+/** Tlačítko „Chci, ať se mi ozvete“ (škola zkoušela nedávno): teprve teď dostane obchodník školy úkol. */
+export async function requestTrialCallback(requestId: string): Promise<boolean> {
+  try {
+    const res = await fetch(`${KABINET_TRIAL_BASE}/ozvete-se`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: `Bearer ${publicAnonKey}` },
+      body: JSON.stringify({ requestId }),
+    });
+    const data = (await res.json().catch(() => null)) as { ok?: boolean } | null;
+    return res.ok && data?.ok === true;
+  } catch {
+    return false;
+  }
 }
 
 /** Která cesta trialu se použije. `kabinet` = výchozí (škola vzniká s IČO v registru), `legacy` = původní přes starý systém. */
 export type TrialBackend = 'legacy' | 'kabinet';
 
 /** Jedno místo, kterým formuláře odesílají trial. */
-export async function submitTrial(fields: FreeTrialFields, backend: TrialBackend = 'kabinet'): Promise<FreeTrialSubmitResult> {
-  const result = await (backend === 'kabinet' ? submitTrialViaKabinet(fields) : submitFreeTrialAjax(fields));
+export async function submitTrial(fields: FreeTrialFields, backend: TrialBackend = 'kabinet', opts: SubmitTrialOptions = {}): Promise<FreeTrialSubmitResult> {
+  const result = await (backend === 'kabinet' ? submitTrialViaKabinet(fields, opts) : submitFreeTrialAjax(fields));
   // T-537: dřív se měřilo jen ve starém systému — od přechodu na Kabinet `trial_submit` v web_events chyběl.
   // Chyby s důvodem zapisuje formulář (trial_submit_error).
   try {
-    if (result.status !== 'error') {
+    // T-619: „škola už přístup má“ a „čeká na ověření“ nejsou nový trial — měří je formulář (trial_access).
+    if (result.status !== 'error' && result.status !== 'access' && result.status !== 'pending_review') {
       trackWebEvent({ event: 'trial_submit', path: window.location.pathname, props: { status: result.status, kind: (result as { kind?: string }).kind ?? null, backend } });
     }
   } catch { /* měření nesmí rozbít registraci */ }
