@@ -11,6 +11,8 @@
  *                    a k tomu zápis přihlášky s vybranými řadami (jako /pilot-signup)
  *   POST /lead     → POST  …/api/registr/hooks/web/lead            (kontakt z lead magnetu, T-573: Písanka online
  *                    → přístup do Písanky online za e-mail; osoba do registru a úkol „Ozvat se“ obchodníkovi, nic dalšího)
+ *   POST /ozvete-se → POST …/api/registr/hooks/web/trial-request/:requestId/ozvete-se (T-619: tlačítko
+ *                    „Chci, ať se mi ozvete“ u školy, která zkoušela nedávno; teprve pak úkol obchodníkovi)
  *   GET  /check    → GET   …/api/registr/hooks/web/trial-check     (jen stav školy)
  *   POST /pilot-signup → POST …/api/registr/hooks/web/pilot-signup  (přihláška k pilotování nových titulů,
  *                    jen zápis; admin ji vidí v Mozku → Pilotování)
@@ -240,8 +242,12 @@ Deno.serve(async (req) => {
     // Důvod, kampaň ani override si prohlížeč zvolit nesmí — určuje je jen cesta.
     const { campaign: _campaign, ...rest } = withoutMetaFields(record);
     const atlas = action === 'request-atlas';
+    // T-619: jen formulář /vyzkousejte. Kabinet pak u školy s přístupem ověří člověka a pošle mu pozvánku mailem.
+    const { accessFlow: rawAccessFlow, ...restNoFlow } = rest;
+    const accessFlow = !atlas && rawAccessFlow === true;
     const payload = {
-      ...rest,
+      ...restNoFlow,
+      ...(accessFlow ? { accessFlow: true } : {}),
       reason: 'web',
       ...(atlas ? { campaign: 'atlas-zemepis' } : {}),
       override: false,
@@ -250,6 +256,18 @@ Deno.serve(async (req) => {
     const trial = await forward('/trial-request', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) }, origin);
     await afterTrial(req, record, trial, atlas ? 'trial-atlas' : 'trial');
     return trial;
+  }
+
+  if (req.method === 'POST' && action === 'ozvete-se') {
+    let body: unknown = {};
+    try {
+      body = await req.json();
+    } catch {
+      return json({ ok: false, error: 'Tělo musí být JSON.' }, 400, origin);
+    }
+    const requestId = String((body as Record<string, unknown> | null)?.requestId ?? '').trim();
+    if (!/^[0-9a-f-]{36}$/i.test(requestId)) return json({ ok: false, error: 'invalid_request' }, 400, origin);
+    return forward(`/trial-request/${requestId}/ozvete-se`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }, origin);
   }
 
   if (req.method === 'POST' && action === 'pilot-signup') {
@@ -300,5 +318,5 @@ Deno.serve(async (req) => {
     return forward(`/trial-check?${params.toString()}`, { method: 'GET' }, origin);
   }
 
-  return json({ ok: false, message: 'Neznámá akce. Použij POST /request, POST /request-atlas, POST /request-pilot, POST /lead nebo GET /check.' }, 404, origin);
+  return json({ ok: false, message: 'Neznámá akce. Použij POST /request, POST /request-atlas, POST /request-pilot, POST /ozvete-se, POST /lead nebo GET /check.' }, 404, origin);
 });

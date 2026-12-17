@@ -7,6 +7,7 @@ import { projectId, publicAnonKey } from '../utils/supabase/info';
 import { ImageWithFallback } from './figma/ImageWithFallback';
 import { flashInvalidField } from '../utils/formFieldHighlight';
 import {
+  requestTrialCallback,
   resolveTrialBackend,
   submitTrial,
   type FreeTrialFields,
@@ -14,7 +15,7 @@ import {
 } from '../utils/trialSubmit';
 import { TrialTrainingVideosList } from './TrialTrainingVideosList';
 import { isValidEmailFormat, EMAIL_FORMAT_HINT_CS } from '../utils/emailValidation';
-import { APP_ENTRY_PATH, APP_SITE_ORIGIN } from '../config/publicUrls';
+import { APP_ENTRY_PATH, APP_PREVIEW_URL, APP_SITE_ORIGIN } from '../config/publicUrls';
 import { clarityEvent, clarityUpgrade, setClarityTag } from '../lib/clarity';
 import { trackWebEvent } from '../utils/webAnalytics';
 
@@ -700,6 +701,181 @@ export interface TrialRegistrationFormProps {
 }
 
 /* ══════════════════════════════════════════
+   T-619: škola už přístup má — obrazovky místo červené hlášky
+   (texty od Marketingu: asistent/nastroje/prace/webinar-autopilot/texty-skola-ma-pristup.md).
+   Kód školy se tu nikdy neukazuje: jde jen mailem člověku, kterého Kabinet ověřil.
+══════════════════════════════════════════ */
+type TrialAccessResult = Extract<FreeTrialSubmitResult, { status: 'access' } | { status: 'pending_review' }>;
+
+function trackTrialAccess(result: TrialAccessResult) {
+  const props = result.status === 'access'
+    ? { stav: result.access, duvod: result.reject }
+    : { stav: 'pending_review', duvod: null };
+  trialStep('trial_access', props);
+  try {
+    clarityEvent('trial_skola_ma_pristup');
+    setClarityTag('trial_vysledek', `access:${props.stav}`);
+  } catch { /* měření nesmí rozbít registraci */ }
+}
+
+/** 2027-01-31 → „31. 1. 2027“ */
+function czDate(iso: string | null): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || '');
+  return m ? `${Number(m[3])}. ${Number(m[2])}. ${m[1]}` : '';
+}
+
+const ACCESS_SMALL_PRINT = (
+  <>
+    {'E-mail nep\u0159i\u0161el? Pod\u00edvejte se do slo\u017eky Hromadn\u00e9 nebo Spam, nebo n\u00e1m napi\u0161te na '}
+    <a href="mailto:hello@vividbooks.com" className="underline">hello@vividbooks.com</a>.
+  </>
+);
+
+export function TrialAccessScreen({
+  result,
+  onSchoolEmail,
+}: {
+  result: TrialAccessResult;
+  onSchoolEmail: (email: string) => Promise<string | null>;
+}) {
+  const [email, setEmail] = useState('');
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState('');
+  const [callback, setCallback] = useState<'idle' | 'sending' | 'done' | 'failed'>('idle');
+
+  const access = result.status === 'access' ? result.access : 'unavailable';
+  const school = result.status === 'access' && result.schoolName ? result.schoolName : '';
+  const trial = result.status === 'access' && result.reject === 'HAS_ACTIVE_TRIAL';
+
+  let title: string;
+  let body: React.ReactNode;
+  let small: React.ReactNode = null;
+  let icon = <Mail className="w-12 h-12 text-[#7C3AED] mx-auto mb-4" />;
+
+  if (access === 'invite_sent' && trial) {
+    const konec = czDate(result.status === 'access' ? result.endsOn : null);
+    title = 'Va\u0161e \u0161kola u\u017e Vividbooks zkou\u0161\u00ed';
+    body = (
+      <>
+        {school ? <strong>{school}</strong> : 'Va\u0161e \u0161kola'}
+        {konec ? ` m\u00e1 zku\u0161ebn\u00ed p\u0159\u00edstup do ${konec}.` : ' m\u00e1 zku\u0161ebn\u00ed p\u0159\u00edstup.'}
+        {' Nov\u00fd zakl\u00e1dat nemus\u00edte, p\u0159idali jsme v\u00e1s k n\u011bmu. Odkaz pro p\u0159ihl\u00e1\u0161en\u00ed jsme poslali na v\u00e1\u0161 e-mail.'}
+      </>
+    );
+    small = ACCESS_SMALL_PRINT;
+  } else if (access === 'invite_sent') {
+    title = 'Va\u0161e \u0161kola u\u017e Vividbooks m\u00e1';
+    body = (
+      <>
+        {school ? <strong>{school}</strong> : 'Va\u0161e \u0161kola'}
+        {' u n\u00e1s m\u00e1 p\u0159edplatn\u00e9, tak\u017ee nic zkou\u0161et nemus\u00edte. Na v\u00e1\u0161 e-mail jsme pr\u00e1v\u011b poslali odkaz, kter\u00fdm se p\u0159ihl\u00e1s\u00edte rovnou do sv\u00e9 \u0161koly.'}
+      </>
+    );
+    small = ACCESS_SMALL_PRINT;
+  } else if (access === 'cooldown') {
+    icon = <Clock className="w-12 h-12 text-[#E8942A] mx-auto mb-4" />;
+    title = 'Va\u0161e \u0161kola si Vividbooks ned\u00e1vno vyzkou\u0161ela';
+    body = 'Nov\u00fd zku\u0161ebn\u00ed p\u0159\u00edstup proto te\u010f zalo\u017eit nejde. Pod\u00edvat se m\u016f\u017eete na uk\u00e1zky lekc\u00ed a z\u00e1znamy na\u0161ich webin\u00e1\u0159\u016f, nebo v\u00e1m s dal\u0161\u00edm postupem pom\u016f\u017ee kolega, kter\u00fd m\u00e1 va\u0161i \u0161kolu na starosti.';
+  } else if (access === 'needs_school_email') {
+    icon = <Building2 className="w-12 h-12 text-[#7C3AED] mx-auto mb-4" />;
+    title = 'Pot\u0159ebujeme v\u00e1\u0161 \u0161koln\u00ed e-mail';
+    body = 'P\u0159\u00edstup do aplikace pos\u00edl\u00e1me jen na e-mail, kter\u00fd pat\u0159\u00ed \u0161kole, a\u0165 se k va\u0161im t\u0159\u00edd\u00e1m nedostane nikdo ciz\u00ed. Zadejte pros\u00edm sv\u016fj \u0161koln\u00ed e-mail.';
+    small = (
+      <>
+        {'\u0160koln\u00ed e-mail nem\u00e1te? Napi\u0161te n\u00e1m na '}
+        <a href="mailto:hello@vividbooks.com" className="underline">hello@vividbooks.com</a>
+        {', ozveme se.'}
+      </>
+    );
+  } else {
+    icon = <CheckCircle className="w-12 h-12 text-green-500 mx-auto mb-4" />;
+    title = '\u017d\u00e1dost jsme p\u0159ijali';
+    body = 'Je\u0161t\u011b si ji ov\u011b\u0159\u00edme a do jednoho pracovn\u00edho dne v\u00e1m po\u0161leme e-mail.';
+  }
+
+  const submitEmail = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (sending) return;
+    setSending(true);
+    setError('');
+    const err = await onSchoolEmail(email);
+    setSending(false);
+    if (err) setError(err);
+  };
+
+  const askCallback = async () => {
+    if (result.status !== 'access' || !result.requestId || callback === 'sending' || callback === 'done') return;
+    setCallback('sending');
+    trialStep('trial_access_callback');
+    setCallback((await requestTrialCallback(result.requestId)) ? 'done' : 'failed');
+  };
+
+  return (
+    <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }}
+      data-clarity-mask="true" data-trial-access={access}
+      className="bg-white border border-[#001161]/10 rounded-[20px] p-7 md:p-8 text-center">
+      {icon}
+      <h2 className="font-['Cooper_Light',serif] text-[#001161] text-[24px] mb-3 leading-tight">{title}</h2>
+      <p style={FF} className="text-[#001161]/75 text-[15px] leading-relaxed max-w-md mx-auto">{body}</p>
+
+      {access === 'needs_school_email' && (
+        <form onSubmit={submitEmail} className="mt-6 max-w-md mx-auto space-y-3 text-left">
+          <input type="email" required autoFocus value={email} onChange={(e) => setEmail(e.target.value)}
+            placeholder={'\u0160koln\u00ed e-mail'} aria-label={'\u0160koln\u00ed e-mail'}
+            className={INPUT_CLASS} style={FF} />
+          {error && (
+            <div className="flex items-center gap-2 bg-red-50 border border-red-200 rounded-xl px-4 py-3">
+              <AlertCircle className="w-4 h-4 text-red-500 shrink-0" />
+              <p style={FF} className="text-red-600 text-[13px]">{error}</p>
+            </div>
+          )}
+          <button type="submit" disabled={sending || !email.trim()}
+            className="w-full flex items-center justify-center gap-2 bg-[#7C3AED] hover:bg-[#6D28D9] disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold text-[16px] px-6 py-4 rounded-xl transition-all cursor-pointer shadow-lg shadow-[#7C3AED]/25"
+            style={FF}>
+            {sending ? <><Loader2 className="w-4 h-4 animate-spin" />{'Odes\u00edl\u00e1m\u2026'}</> : 'Pokra\u010dovat'}
+          </button>
+        </form>
+      )}
+
+      {access === 'cooldown' && (
+        <div className="mt-6 flex flex-col sm:flex-row gap-3 justify-center max-w-md mx-auto">
+          <a href={APP_PREVIEW_URL} target="_blank" rel="noopener noreferrer"
+            onClick={() => trialStep('trial_access_preview')}
+            className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-[#7C3AED] px-5 py-3.5 font-bold text-[15px] text-white shadow-lg shadow-[#7C3AED]/25 transition-all hover:bg-[#6D28D9]"
+            style={FF}>
+            <ExternalLink className="h-4 w-4 shrink-0" aria-hidden />
+            {'Prohl\u00e9dnout uk\u00e1zky'}
+          </a>
+          {result.status === 'access' && result.requestId && (
+            callback === 'done' ? (
+              <p style={FF} className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-[#F0FDF4] border border-green-200 px-5 py-3.5 text-[14px] font-semibold text-green-800">
+                <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden />
+                {'D\u011bkujeme, ozveme se v\u00e1m'}
+              </p>
+            ) : (
+              <button type="button" onClick={askCallback} disabled={callback === 'sending'}
+                className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl border-2 border-[#7C3AED] px-5 py-3 font-bold text-[15px] text-[#7C3AED] transition-all hover:bg-[#7C3AED]/5 disabled:opacity-60 cursor-pointer"
+                style={FF}>
+                {callback === 'sending' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Phone className="h-4 w-4 shrink-0" aria-hidden />}
+                {'Chci, a\u0165 se mi ozvete'}
+              </button>
+            )
+          )}
+        </div>
+      )}
+      {access === 'cooldown' && callback === 'failed' && (
+        <p style={FF} className="mt-3 text-[13px] text-red-600">
+          {'Nepoda\u0159ilo se to odeslat. Napi\u0161te n\u00e1m pros\u00edm na '}
+          <a href="mailto:hello@vividbooks.com" className="underline">hello@vividbooks.com</a>.
+        </p>
+      )}
+
+      {small && <p style={FF} className="mt-5 text-[13px] text-[#001161]/50 leading-snug max-w-md mx-auto">{small}</p>}
+    </motion.div>
+  );
+}
+
+/* ══════════════════════════════════════════
    Trial registration form (page + embed)
 ══════════════════════════════════════════ */
 export function TrialRegistrationForm({
@@ -751,6 +927,38 @@ export function TrialRegistrationForm({
   const [formError, setFormError] = useState('');
   /** Legacy API: e-mail už evidovaný u školy — zobrazíme kontakt obchodníka místo holé chyby. */
   const [emailUsedInSchool, setEmailUsedInSchool] = useState(false);
+  /** T-619: poslední odeslaná data — obrazovka „Potřebujeme váš školní e-mail“ je pošle znovu s jiným e-mailem. */
+  const lastPayloadRef = useRef<FreeTrialFields | null>(null);
+
+  /** T-619: druhé odeslání se školním e-mailem. Vrací text chyby (zobrazí ho obrazovka), jinak null. */
+  const resendWithSchoolEmail = async (email: string): Promise<string | null> => {
+    const prev = lastPayloadRef.current;
+    const next = email.trim();
+    if (!prev) return 'Formulář se nepodařilo znovu odeslat. Obnovte prosím stránku.';
+    if (!isValidEmailFormat(next)) return EMAIL_FORMAT_HINT_CS;
+    if (next.toLowerCase() === prev.email.trim().toLowerCase()) return 'Zadejte prosím jiný, školní e-mail.';
+    try {
+      const vr = await fetch(`${SERVER}/validate-email?email=${encodeURIComponent(next)}`, { headers: { Authorization: `Bearer ${publicAnonKey}` } });
+      const vd = (await vr.json()) as { ok?: boolean; message?: string };
+      if (!vd.ok) return typeof vd.message === 'string' ? vd.message : EMAIL_FORMAT_HINT_CS;
+    } catch {
+      return 'Nepoda\u0159ilo se ov\u011b\u0159it e-mail. Zkuste to pros\u00edm znovu.';
+    }
+    const payload = { ...prev, email: next };
+    lastPayloadRef.current = payload;
+    setForm((f) => ({ ...f, email: next }));
+    trialStep('trial_access_school_email');
+    try {
+      const result = await submitTrial(payload, trialBackend, { accessFlow: true });
+      if (result.status === 'error') return result.message || 'Odesl\u00e1n\u00ed se nezda\u0159ilo. Zkuste to pros\u00edm znovu.';
+      setTrialResult(result);
+      if (result.status === 'access' || result.status === 'pending_review') trackTrialAccess(result);
+      else pushTrialSignupOnce(String(result.status === 'codes' ? (result.kind || 'codes') : result.status));
+      return null;
+    } catch (err) {
+      return err instanceof Error ? err.message : 'Odesl\u00e1n\u00ed se nezda\u0159ilo.';
+    }
+  };
 
   // Microsoft Clarity (T-534): kde se lidi ve formuláři zaseknou.
   const clarityStartedRef = useRef(false);
@@ -1016,8 +1224,9 @@ export function TrialRegistrationForm({
       teacherSubjects: isTeacher ? [...subjects1st, ...subjects2nd] : [],
       schoolStages: isDeputy ? schoolStages : [],
     };
+    lastPayloadRef.current = payload;
     try {
-      const result = await submitTrial(payload, trialBackend);
+      const result = await submitTrial(payload, trialBackend, { accessFlow: true });
       if (result.status === 'error') {
         if (result.code === 'email_used_in_school') {
           setEmailUsedInSchool(true);
@@ -1033,6 +1242,11 @@ export function TrialRegistrationForm({
       setEmailUsedInSchool(false);
       setTrialResult(result);
       setSubmitted(true);
+      if (result.status === 'access' || result.status === 'pending_review') {
+        // T-619: škola už přístup má / čeká na ověření — nový trial nevznikl, konverzi do GTM neposíláme.
+        trackTrialAccess(result);
+        return;
+      }
       const vysledek = String(result.status === 'codes' ? (result.kind || 'codes') : result.status);
       clarityEvent('trial_odeslano');
       setClarityTag('trial_vysledek', vysledek);
@@ -1051,7 +1265,9 @@ export function TrialRegistrationForm({
 
   return (
     <>
-        {submitted ? (
+        {submitted && (trialResult?.status === 'access' || trialResult?.status === 'pending_review') ? (
+          <TrialAccessScreen result={trialResult} onSchoolEmail={resendWithSchoolEmail} />
+        ) : submitted ? (
           <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }}
             data-clarity-mask="true"
             className="bg-[#F0FDF4] border border-green-200 rounded-[20px] p-8 text-center">
