@@ -1,7 +1,7 @@
 /**
  * Certifikáty ze školení pro školy (ne z webinářů).
  *
- * Obchodník po školení založí v adminu záznam (název, datum, délka, lektor, typ dokladu)
+ * Obchodník po školení založí v adminu záznam (název, datum, u vícedenního i datum do, délka, lektor, typ dokladu)
  * a škole pošle odkaz `/skoleni/certifikat/:token`. Učitel tam zadá jméno, e-mail a
  * u DVPP datum narození a certifikát si stáhne. Certifikát se sází v prohlížeči stejně
  * jako u webinářů; server drží jen definici školení a evidenci, komu byl vydán.
@@ -27,6 +27,8 @@ export interface SkoleniCertDef {
   title: string;
   schoolName: string;
   dateIso: string;
+  /** Poslední den vícedenního školení (prázdné = jednodenní). */
+  dateToIso?: string;
   time: string;
   durationMinutes: number;
   lecturer: string;
@@ -75,6 +77,7 @@ export function normalizeSkoleniCertInput(
   const title = String(body.title ?? '').trim().slice(0, 200);
   const schoolName = String(body.schoolName ?? '').trim().slice(0, 200);
   const dateIso = String(body.dateIso ?? '').trim();
+  let dateToIso = String(body.dateToIso ?? '').trim();
   const time = String(body.time ?? '').trim();
   const lecturer = String(body.lecturer ?? '').trim().slice(0, 200);
   const durationMinutes = Math.round(Number(body.durationMinutes));
@@ -83,9 +86,16 @@ export function normalizeSkoleniCertInput(
 
   if (!title) return { error: 'Chybí název školení.' };
   if (!DATE_RE.test(dateIso)) return { error: 'Chybí datum školení.' };
+  if (dateToIso && !DATE_RE.test(dateToIso)) return { error: 'Datum do zadejte celé, nebo ho nechte prázdné.' };
+  if (dateToIso && dateToIso < dateIso) return { error: 'Datum do nesmí být dřív než datum začátku.' };
+  if (dateToIso === dateIso) dateToIso = '';
+  if (dateToIso && (Date.parse(dateToIso) - Date.parse(dateIso)) / 86400000 > 30) {
+    return { error: 'Školení může trvat nejvýš 31 dní.' };
+  }
+  const maxMinutes = dateToIso ? 2400 : 600;
   if (time && !TIME_RE.test(time)) return { error: 'Čas zadejte jako 16:00.' };
-  if (!Number.isFinite(durationMinutes) || durationMinutes < 15 || durationMinutes > 600) {
-    return { error: 'Délka školení musí být 15 až 600 minut.' };
+  if (!Number.isFinite(durationMinutes) || durationMinutes < 15 || durationMinutes > maxMinutes) {
+    return { error: `Délka školení musí být 15 až ${maxMinutes} minut.` };
   }
   if (!form) return { error: 'Vyberte, jestli školení proběhlo online, nebo ve škole.' };
   if (!kind) return { error: 'Vyberte typ dokladu: certifikát DVPP, nebo potvrzení o účasti.' };
@@ -94,6 +104,7 @@ export function normalizeSkoleniCertInput(
     title,
     schoolName,
     dateIso,
+    dateToIso,
     time,
     durationMinutes,
     lecturer,
@@ -113,6 +124,7 @@ function publicDef(def: SkoleniCertDef) {
     title: def.title,
     schoolName: def.schoolName,
     dateIso: def.dateIso,
+    dateToIso: def.dateToIso || '',
     time: def.time,
     durationMinutes: def.durationMinutes,
     lecturer: def.lecturer,
