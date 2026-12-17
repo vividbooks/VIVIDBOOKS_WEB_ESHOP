@@ -8,7 +8,7 @@ import { publicAnonKey } from '../../utils/supabase/info';
 import {
   SKOLENI_KIND_LABEL,
   buildSkoleniCertificateHtml,
-  formatSkoleniDateCs,
+  formatSkoleniDateRangeCs,
   printCertificateHtml,
   type SkoleniCertPublic,
 } from '../../lib/skoleniCertifikat';
@@ -137,7 +137,7 @@ export function SkoleniCertifikatPage() {
           {skoleni.title}
         </p>
         <p style={FF} className="mt-1 text-[14px] text-[#001161]/65">
-          {formatSkoleniDateCs(skoleni.dateIso)}
+          {formatSkoleniDateRangeCs(skoleni.dateIso, skoleni.dateToIso)}
           {skoleni.schoolName ? ` · ${skoleni.schoolName}` : ''}
         </p>
       </div>

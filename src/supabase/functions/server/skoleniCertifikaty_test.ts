@@ -98,3 +98,24 @@ Deno.test('neplatný odkaz vrací 404', async () => {
   const { app } = setup();
   assertEquals((await app.fetch(new Request(`${ROOT}/verejne/neexistuje`))).status, 404);
 });
+
+Deno.test('vícedenní školení: datum do a delší délka', () => {
+  const two = normalizeSkoleniCertInput({ ...VALID, dateIso: '2026-12-14', dateToIso: '2026-12-15', durationMinutes: 480 });
+  assertEquals('error' in two, false);
+  assertEquals((two as { dateToIso: string }).dateToIso, '2026-12-15');
+  // stejný den = jednodenní
+  assertEquals((normalizeSkoleniCertInput({ ...VALID, dateToIso: VALID.dateIso }) as { dateToIso: string }).dateToIso, '');
+  // datum do před začátkem
+  assertEquals('error' in normalizeSkoleniCertInput({ ...VALID, dateIso: '2026-12-15', dateToIso: '2026-12-14' }), true);
+  // jednodenní nad 600 min neprojde, vícedenní 1200 ano
+  assertEquals('error' in normalizeSkoleniCertInput({ ...VALID, durationMinutes: 1200 }), true);
+  assertEquals('error' in normalizeSkoleniCertInput({ ...VALID, dateIso: '2026-12-14', dateToIso: '2026-12-16', durationMinutes: 1200 }), false);
+});
+
+Deno.test('veřejná definice vrací datum do', async () => {
+  const { app, post } = setup();
+  const res = await post(ROOT, { ...VALID, dateIso: '2026-12-14', dateToIso: '2026-12-15', durationMinutes: 480 });
+  const { item } = await res.json();
+  const pub = await (await app.fetch(new Request(`${ROOT}/verejne/${item.token}`))).json();
+  assertEquals(pub.skoleni.dateToIso, '2026-12-15');
+});

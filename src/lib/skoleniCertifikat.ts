@@ -14,6 +14,8 @@ export interface SkoleniCertPublic {
   title: string;
   schoolName: string;
   dateIso: string;
+  /** Poslední den vícedenního školení, prázdné u jednodenního. */
+  dateToIso?: string;
   time: string;
   durationMinutes: number;
   lecturer: string;
@@ -54,6 +56,25 @@ export function formatSkoleniDateCs(dateIso: string): string {
   return `${d}. ${m}. ${y}`;
 }
 
+function parseIso(iso: string): [number, number, number] | null {
+  const [y, m, d] = (iso || '').split('-').map((p) => parseInt(p, 10));
+  return y && m && d ? [y, m, d] : null;
+}
+
+/**
+ * Datum školení slovy: „14. 12. 2026“, u vícedenního „14.–15. 12. 2026“,
+ * „30. 11.–1. 12. 2026“ nebo „30. 12. 2026–2. 1. 2027“.
+ */
+export function formatSkoleniDateRangeCs(dateIso: string, dateToIso?: string): string {
+  const a = parseIso(dateIso);
+  if (!a) return '';
+  const b = dateToIso ? parseIso(dateToIso) : null;
+  if (!b || (a[0] === b[0] && a[1] === b[1] && a[2] === b[2])) return `${a[2]}. ${a[1]}. ${a[0]}`;
+  if (a[0] === b[0] && a[1] === b[1]) return `${a[2]}.–${b[2]}. ${b[1]}. ${b[0]}`;
+  if (a[0] === b[0]) return `${a[2]}. ${a[1]}.–${b[2]}. ${b[1]}. ${b[0]}`;
+  return `${a[2]}. ${a[1]}. ${a[0]}–${b[2]}. ${b[1]}. ${b[0]}`;
+}
+
 export function buildSkoleniCertificateHtml(
   skoleni: SkoleniCertPublic,
   participant: { name: string; email: string; birthDateIso?: string },
@@ -82,7 +103,15 @@ export function buildSkoleniCertificateHtml(
     formLabel: skoleni.form === 'prezencni' ? 'prezenční formou' : 'distanční formou',
     documentTitle: SKOLENI_KIND_LABEL[skoleni.kind],
     issuedAt,
+    eventLine: skoleni.dateToIso ? skoleniEventLine(skoleni) : undefined,
   });
+}
+
+/** Řádek s datem na certifikátu vícedenního školení, např. „14.–15. 12. 2026 od 8.00“. */
+function skoleniEventLine(skoleni: SkoleniCertPublic): string {
+  const date = formatSkoleniDateRangeCs(skoleni.dateIso, skoleni.dateToIso);
+  const time = (skoleni.time || '').trim();
+  return time ? `${date} od ${time.replace(':', '.')}` : date;
 }
 
 /** Otevře certifikát v novém okně a spustí tisk (uložení do PDF). Vrací false, když prohlížeč okno zablokoval. */

@@ -336,6 +336,8 @@ export interface CertificateDocumentInput {
   formLabel?: string;
   /** Titulek dokumentu (název souboru při uložení PDF). */
   documentTitle?: string;
+  /** Vlastní řádek s datem (např. vícedenní školení „14.–15. 12. 2026“); výchozí z webináře. */
+  eventLine?: string;
 }
 
 export interface CertificateCopy {
@@ -382,7 +384,7 @@ export function buildCertificateDocument(input: CertificateDocumentInput): strin
   const durationMin =
     typeof webinar.durationMinutes === 'number' ? webinar.durationMinutes : 120;
   const durationPhrase = escapeHtml(formatDurationHoursCs(durationMin));
-  const eventLine = escapeHtml(formatEventLineCs(webinar));
+  const eventLine = escapeHtml(input.eventLine || formatEventLineCs(webinar));
   const issued = escapeHtml(formatIssuedPragueCs(input.issuedAt ?? new Date()));
   const certNo = escapeHtml(certificateNumber(kind, webinar, email));
 

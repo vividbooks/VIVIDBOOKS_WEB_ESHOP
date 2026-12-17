@@ -8,7 +8,7 @@ import { Check, Copy, ExternalLink, Loader2, Pencil, Plus, Trash2 } from 'lucide
 import { edgeFunctionBase } from '../../utils/edgeFunctionBase';
 import {
   SKOLENI_KIND_LABEL,
-  formatSkoleniDateCs,
+  formatSkoleniDateRangeCs,
   type SkoleniCertForm,
   type SkoleniCertKind,
 } from '../../lib/skoleniCertifikat';
@@ -19,6 +19,7 @@ type Item = {
   title: string;
   schoolName: string;
   dateIso: string;
+  dateToIso?: string;
   time: string;
   durationMinutes: number;
   lecturer: string;
@@ -32,6 +33,7 @@ type FormState = {
   title: string;
   schoolName: string;
   dateIso: string;
+  dateToIso: string;
   time: string;
   durationMinutes: string;
   lecturer: string;
@@ -45,6 +47,7 @@ const EMPTY: FormState = {
   title: 'Školení Vividbooks',
   schoolName: '',
   dateIso: '',
+  dateToIso: '',
   time: '',
   durationMinutes: '60',
   lecturer: '',
@@ -146,7 +149,7 @@ export default function SkoleniCertifikatyAdminPage() {
   };
 
   const remove = async (it: Item) => {
-    if (!window.confirm(`Smazat „${it.title}“ (${it.schoolName || formatSkoleniDateCs(it.dateIso)})? Odkaz pro školu přestane fungovat.`)) return;
+    if (!window.confirm(`Smazat „${it.title}“ (${it.schoolName || formatSkoleniDateRangeCs(it.dateIso, it.dateToIso)})? Odkaz pro školu přestane fungovat.`)) return;
     try {
       await adminCall(`/${it.token}`, { method: 'DELETE' });
       await loadItems();
@@ -205,12 +208,19 @@ export default function SkoleniCertifikatyAdminPage() {
               <input className={INPUT} type="date" value={form.dateIso} onChange={(e) => upd({ dateIso: e.target.value })} required />
             </label>
             <label className="block">
+              <span className={LABEL}>Datum do (jen u vícedenního školení)</span>
+              <input className={INPUT} type="date" value={form.dateToIso} min={form.dateIso || undefined} onChange={(e) => upd({ dateToIso: e.target.value })} />
+              <span className="mt-1 block text-[12px] leading-relaxed text-[#001161]/55">
+                Učitel dostane jeden certifikát na celé školení. Délku zadejte za všechny dny dohromady (2 dny po 4 hodinách = 480 min).
+              </span>
+            </label>
+            <label className="block">
               <span className={LABEL}>Začátek</span>
               <input className={INPUT} type="time" value={form.time} onChange={(e) => upd({ time: e.target.value })} />
             </label>
             <label className="block">
               <span className={LABEL}>Délka v minutách</span>
-              <input className={INPUT} type="number" min={15} max={600} step={15} value={form.durationMinutes} onChange={(e) => upd({ durationMinutes: e.target.value })} required />
+              <input className={INPUT} type="number" min={15} max={form.dateToIso ? 2400 : 600} step={15} value={form.durationMinutes} onChange={(e) => upd({ durationMinutes: e.target.value })} required />
             </label>
             <label className="block">
               <span className={LABEL}>Lektor</span>
@@ -263,7 +273,7 @@ export default function SkoleniCertifikatyAdminPage() {
                 <div>
                   <p className="text-[16px] font-bold text-[#001161]">{it.title}</p>
                   <p className="mt-0.5 text-[13px] text-[#001161]/65">
-                    {[it.schoolName, formatSkoleniDateCs(it.dateIso), `${it.durationMinutes} min`, it.form === 'online' ? 'online' : 've škole', it.lecturer]
+                    {[it.schoolName, formatSkoleniDateRangeCs(it.dateIso, it.dateToIso), `${it.durationMinutes} min`, it.form === 'online' ? 'online' : 've škole', it.lecturer]
                       .filter(Boolean)
                       .join(' · ')}
                   </p>
@@ -287,7 +297,7 @@ export default function SkoleniCertifikatyAdminPage() {
                   title="Upravit"
                   onClick={() => {
                     setFormError('');
-                    setForm({ ...it, durationMinutes: String(it.durationMinutes), allowedEmails: it.allowedEmails.join('\n') });
+                    setForm({ ...it, dateToIso: it.dateToIso || '', durationMinutes: String(it.durationMinutes), allowedEmails: it.allowedEmails.join('\n') });
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                   }}
                   className="rounded-lg border border-gray-200 p-2 text-[#001161]/70 hover:text-[#001161]"
