@@ -13,6 +13,108 @@ function HeroLiveImage({ kind, image, alt, bg }: { kind: string; image: string; 
     </div>
   );
 }
+/**
+ * Video místo obrázku u layoutu left-image (pole slidu `heroVideo` = WebM, `heroVideoMp4` = MP4 pro Safari/iOS).
+ * Rámeček 16∶9 se zaoblenými rohy, vystředěný ve sloupci obrázku; obrázek slidu je poster.
+ * Při `prefers-reduced-motion` jen poster; mimo aktivní slide se video pozastaví.
+ */
+function HeroLeftVideo({
+  webm,
+  mp4,
+  poster,
+  alt,
+  active,
+  fill = false,
+}: {
+  webm: string;
+  mp4?: string;
+  poster: string;
+  alt: string;
+  active: boolean;
+  /** Úzký viewport: video vyplní celou spodní zónu (bez rámečku), jako obrázek. */
+  fill?: boolean;
+}) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [reduceMotion, setReduceMotion] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  );
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const sync = () => setReduceMotion(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
+  useEffect(() => {
+    const el = videoRef.current;
+    if (!el) return;
+    if (active) {
+      const p = el.play();
+      if (p && typeof p.catch === 'function') p.catch(() => {});
+    } else {
+      el.pause();
+    }
+  }, [active, reduceMotion]);
+
+  const media = reduceMotion || !webm ? (
+    poster ? <img src={poster} alt={alt} className="absolute inset-0 size-full object-cover" decoding="async" /> : null
+  ) : (
+    <video
+      ref={videoRef}
+      autoPlay={active}
+      loop
+      muted
+      playsInline
+      preload={active ? 'auto' : 'metadata'}
+      poster={poster || undefined}
+      aria-label={alt}
+      className="absolute inset-0 size-full object-cover"
+    >
+      <source src={webm} type="video/webm" />
+      {mp4 ? <source src={mp4} type="video/mp4" /> : null}
+    </video>
+  );
+
+  if (fill) return <div className="absolute inset-0">{media}</div>;
+  return <HeroVideoFrame16x9>{media}</HeroVideoFrame16x9>;
+}
+
+/** Největší rámeček 16∶9, který se vejde do sloupce (měřeno ResizeObserverem, ne kontejnerovým dotazem — ten by přebil @container slidu). */
+function HeroVideoFrame16x9({ children }: { children: React.ReactNode }) {
+  const boxRef = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  useLayoutEffect(() => {
+    const el = boxRef.current;
+    if (!el) return;
+    const measure = () => {
+      const W = el.clientWidth;
+      const H = el.clientHeight;
+      if (!W || !H) return;
+      const w = Math.min(W, (H * 16) / 9);
+      setSize((prev) => (prev && Math.abs(prev.w - w) < 0.5 ? prev : { w, h: (w * 9) / 16 }));
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const radius = size ? Math.max(12, Math.min(22, Math.round(size.w * 0.04))) : 18;
+  return (
+    <div ref={boxRef} className="absolute inset-0 flex items-center justify-center">
+      <div
+        className="relative overflow-hidden"
+        style={
+          size
+            ? { width: size.w, height: size.h, borderRadius: radius }
+            : { width: '100%', aspectRatio: '16 / 9', maxHeight: '100%', borderRadius: radius }
+        }
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
 import { useNavigate, useLocation } from 'react-router';
 import { motion } from 'motion/react';
 import { Download } from 'lucide-react';
@@ -1231,6 +1333,8 @@ export default function CatalogGrid({ variant = 'live' }: { variant?: 'live' | '
         heroFanCovers: parseHeroBookProductIds(s.heroFanCovers),
         heroLottie: typeof s.heroLottie === 'string' ? s.heroLottie.trim() : '',
         heroLive: typeof s.heroLive === 'string' ? s.heroLive.trim() : '',
+        heroVideo: typeof s.heroVideo === 'string' ? s.heroVideo.trim() : '',
+        heroVideoMp4: typeof s.heroVideoMp4 === 'string' ? s.heroVideoMp4.trim() : '',
         heroBadgeFilled: s.heroBadgeFilled === true || s.heroBadgeFilled === 'true',
         imageEdgeToEdge: Boolean(s.imageEdgeToEdge),
         imageColumnPercent: clampHeroImageColumnPercent(s.imageColumnPercent),
@@ -1712,7 +1816,10 @@ export default function CatalogGrid({ variant = 'live' }: { variant?: 'live' | '
               const heroFanCovers: string[] = Array.isArray((slideView as any).heroFanCovers)
                 ? (slideView as any).heroFanCovers
                 : [];
-              const leftImageHasVisual = Boolean((slideView as any).image) || heroFanCovers.length > 0;
+              const heroVideoSrc: string = typeof (slideView as any).heroVideo === 'string' ? (slideView as any).heroVideo : '';
+              const heroVideoMp4Src: string = typeof (slideView as any).heroVideoMp4 === 'string' ? (slideView as any).heroVideoMp4 : '';
+              const leftImageHasVideo = slideView.layout === 'left-image' && !heroFanCovers.length && Boolean(heroVideoSrc);
+              const leftImageHasVisual = Boolean((slideView as any).image) || heroFanCovers.length > 0 || leftImageHasVideo;
               const leftImageBleed =
                 slideView.layout === 'left-image' &&
                 leftImageHasVisual &&
@@ -2226,6 +2333,8 @@ export default function CatalogGrid({ variant = 'live' }: { variant?: 'live' | '
                       <div className={`relative min-h-0 min-w-0 basis-0 overflow-hidden ${heroFanCovers.length ? 'flex-[0.8]' : 'flex-1'}`}>
                         {heroFanCovers.length ? (
                           <HeroRotatingFan covers={heroFanCovers} compact active={idx === heroSlide} priority={heroSlideImagePriority} />
+                        ) : leftImageHasVideo ? (
+                          <HeroLeftVideo webm={heroVideoSrc} mp4={heroVideoMp4Src} poster={slideView.image} alt={slideView.title} active={idx === heroSlide} fill />
                         ) : !(slideView as any).heroLive ? (
                           <img
                             src={slideView.image}
@@ -2240,7 +2349,7 @@ export default function CatalogGrid({ variant = 'live' }: { variant?: 'live' | '
                             )}
                           />
                         ) : null}
-                        {(slideView as any).heroLive && !heroFanCovers.length ? (
+                        {(slideView as any).heroLive && !heroFanCovers.length && !leftImageHasVideo ? (
                           <HeroLiveImage kind={(slideView as any).heroLive} image={slideView.image} alt={slideView.title} bg={(slideView as any).bg} />
                         ) : null}
                         {typeof (slideView as any).heroLottie === 'string' && (slideView as any).heroLottie.trim() ? (
@@ -2285,6 +2394,8 @@ export default function CatalogGrid({ variant = 'live' }: { variant?: 'live' | '
                       >
                         {heroFanCovers.length ? (
                           <HeroRotatingFan covers={heroFanCovers} active={idx === heroSlide} priority={heroSlideImagePriority} />
+                        ) : leftImageHasVideo ? (
+                          <HeroLeftVideo webm={heroVideoSrc} mp4={heroVideoMp4Src} poster={slideView.image} alt={slideView.title} active={idx === heroSlide} />
                         ) : !(slideView as any).heroLive ? (
                           <img
                             src={slideView.image}
@@ -2299,7 +2410,7 @@ export default function CatalogGrid({ variant = 'live' }: { variant?: 'live' | '
                             )}
                           />
                         ) : null}
-                        {(slideView as any).heroLive && !heroFanCovers.length ? (
+                        {(slideView as any).heroLive && !heroFanCovers.length && !leftImageHasVideo ? (
                           <HeroLiveImage kind={(slideView as any).heroLive} image={slideView.image} alt={slideView.title} bg={(slideView as any).bg} />
                         ) : null}
                         {typeof (slideView as any).heroLottie === 'string' && (slideView as any).heroLottie.trim() ? (
