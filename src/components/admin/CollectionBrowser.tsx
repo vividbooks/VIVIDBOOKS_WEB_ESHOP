@@ -393,6 +393,24 @@ const HERO_SLIDE_FIELDS: FieldDef[] = [
     showIf: (d) => d.layout === 'left-image',
   },
   {
+    key: 'heroVideoFit',
+    label: 'Video — umístění',
+    type: 'select',
+    options: [
+      { value: 'frame', label: 'Rámeček 16∶9 se zaoblenými rohy' },
+      { value: 'bleed', label: 'Přes celou pravou plochu, bez ořezu (pozadí níže)' },
+    ],
+    hint: 'Jen když je vyplněné video. „Přes celou plochu“: sloupec videa od horního po dolní okraj a k pravému okraji slidu, video se neořízne; volné místo nad a pod ním má barvu pozadí a hrana videa se do něj rozplyne.',
+    showIf: (d) => d.layout === 'left-image' && Boolean(d.heroVideo),
+  },
+  {
+    key: 'imageBg',
+    label: 'Pozadí sloupce s videem (HEX)',
+    type: 'color',
+    hint: 'U videa „přes celou plochu“: barva volného místa kolem videa, ideálně barva okraje videa (PF 2027: #E8E2D6).',
+    showIf: (d) => d.layout === 'left-image' && d.heroVideoFit === 'bleed',
+  },
+  {
     key: 'imageEdgeToEdge',
     label: 'Fotka až ke kraji slidu',
     type: 'boolean',
