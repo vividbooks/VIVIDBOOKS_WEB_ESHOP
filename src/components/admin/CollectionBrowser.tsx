@@ -404,6 +404,14 @@ const HERO_SLIDE_FIELDS: FieldDef[] = [
     showIf: (d) => d.layout === 'left-image' && Boolean(d.heroVideo),
   },
   {
+    key: 'heroSlideSeconds',
+    label: 'Délka slidu (s)',
+    type: 'text',
+    placeholder: '4.5',
+    hint: 'Jak dlouho slide zůstane, než slider přejde na další (3–60 s). U videa dej délku smyčky, ať se přehraje celé (PF 2027: 23). Prázdné = 4,5 s.',
+    showIf: (d) => d.layout === 'left-image' && Boolean(d.heroVideo),
+  },
+  {
     key: 'imageBg',
     label: 'Pozadí sloupce s videem (HEX)',
     type: 'color',

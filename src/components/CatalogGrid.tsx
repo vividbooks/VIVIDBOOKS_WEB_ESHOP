@@ -57,6 +57,8 @@ function HeroLeftVideo({
     const el = videoRef.current;
     if (!el) return;
     if (active) {
+      /* Slide s videem vždy od začátku, ať je vidět celá scéna (slider na něm počká heroSlideSeconds). */
+      try { el.currentTime = 0; } catch { /* metadata ještě nejsou */ }
       const p = el.play();
       if (p && typeof p.catch === 'function') p.catch(() => {});
     } else {
@@ -88,6 +90,15 @@ function HeroLeftVideo({
   if (bleed) return <HeroVideoBleed bg={bg}>{media}</HeroVideoBleed>;
   if (fill) return <div className="absolute inset-0">{media}</div>;
   return <HeroVideoFrame16x9>{media}</HeroVideoFrame16x9>;
+}
+
+/** Výchozí délka zobrazení slidu v hero slideru. */
+const HERO_SLIDE_DEFAULT_MS = 4500;
+/** Pole slidu `heroSlideSeconds`: jak dlouho slide zůstane (např. délka videa), 3–60 s; jinak výchozí 4,5 s. */
+function clampHeroSlideSeconds(v: unknown): number | undefined {
+  const n = typeof v === 'string' ? parseFloat(v.replace(',', '.')) : typeof v === 'number' ? v : NaN;
+  if (!Number.isFinite(n) || n <= 0) return undefined;
+  return Math.min(60, Math.max(3, n));
 }
 
 const HERO_VIDEO_BLEED_MASK_V = 'linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent)';
@@ -1024,7 +1035,9 @@ export default function CatalogGrid({ variant = 'live' }: { variant?: 'live' | '
   const [heroSlideOutgoing, setHeroSlideOutgoing] = useState<number | null>(null);
   const heroSlideRef = useRef(heroSlide);
   heroSlideRef.current = heroSlide;
-  const heroTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const heroTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** Délka zobrazení slidu podle indexu v extSlides (ms); plní se při renderu, čte časovač. */
+  const heroSlideMsRef = useRef<number[]>([]);
   const isHoveredRef = useRef(false);
   const [windowWidth, setWindowWidth] = useState(
     typeof window !== 'undefined' ? window.innerWidth : 1200,
@@ -1363,6 +1376,7 @@ export default function CatalogGrid({ variant = 'live' }: { variant?: 'live' | '
         heroVideo: typeof s.heroVideo === 'string' ? s.heroVideo.trim() : '',
         heroVideoMp4: typeof s.heroVideoMp4 === 'string' ? s.heroVideoMp4.trim() : '',
         heroVideoFit: s.heroVideoFit === 'bleed' ? ('bleed' as const) : ('frame' as const),
+        heroSlideSeconds: clampHeroSlideSeconds(s.heroSlideSeconds),
         imageBg: typeof s.imageBg === 'string' ? s.imageBg.trim() : '',
         heroBadgeFilled: s.heroBadgeFilled === true || s.heroBadgeFilled === 'true',
         imageEdgeToEdge: Boolean(s.imageEdgeToEdge),
@@ -1441,6 +1455,9 @@ export default function CatalogGrid({ variant = 'live' }: { variant?: 'live' | '
     REAL_N > 0 ? [heroSlides[heroSlides.length - 1], ...heroSlides, heroSlides[0]] : [];
   /** PoslednÃ­ platnÃ½ index v extSlides (ochrana proti intervalu/klikÅ¯m mimo rozsah â†’ bÃ­lÃ½ hero). */
   const heroExtMaxIdx = extSlides.length > 0 ? extSlides.length - 1 : 0;
+  heroSlideMsRef.current = extSlides.map((s: any) =>
+    typeof s?.heroSlideSeconds === 'number' && s.heroSlideSeconds > 0 ? s.heroSlideSeconds * 1000 : HERO_SLIDE_DEFAULT_MS,
+  );
 
   /* PÅ™ednostnÄ› stÃ¡hnout vizuÃ¡ly prvnÃ­ch dvou reÃ¡lnÃ½ch slidÅ¯ (indexy 1 a 2 v extSlides). */
   useEffect(() => {
@@ -1463,26 +1480,35 @@ export default function CatalogGrid({ variant = 'live' }: { variant?: 'live' | '
   const HERO_TRANSFORM_MS = 800;
 
   const startHeroTimer = () => {
-    if (heroTimerRef.current) clearInterval(heroTimerRef.current);
+    if (heroTimerRef.current) clearTimeout(heroTimerRef.current);
+    heroTimerRef.current = null;
     if (REAL_N <= 0) return;
     if (isHoveredRef.current) return;
-    heroTimerRef.current = setInterval(() => {
-      setHeroAnimate(true);
-      const from = heroSlideRef.current;
-      setHeroSlideOutgoing(from);
-      setHeroSlide(Math.min(from + 1, heroExtMaxIdx));
-    }, 4500);
+    /* Každý slide má vlastní délku (heroSlideSeconds, např. celá smyčka videa), jinak 4,5 s. */
+    const tick = (idx: number) => {
+      const ms = heroSlideMsRef.current[idx] ?? HERO_SLIDE_DEFAULT_MS;
+      heroTimerRef.current = setTimeout(() => {
+        setHeroAnimate(true);
+        const from = heroSlideRef.current;
+        const next = Math.min(from + 1, heroExtMaxIdx);
+        setHeroSlideOutgoing(from);
+        setHeroSlide(next);
+        /* Klon na konci = první slide (po resetu na index 1), délka podle něj. */
+        tick(next === heroExtMaxIdx ? 1 : next);
+      }, ms);
+    };
+    tick(heroSlideRef.current);
   };
 
   useEffect(() => {
     if (heroTimerRef.current) {
-      clearInterval(heroTimerRef.current);
+      clearTimeout(heroTimerRef.current);
       heroTimerRef.current = null;
     }
     startHeroTimer();
     return () => {
       if (heroTimerRef.current) {
-        clearInterval(heroTimerRef.current);
+        clearTimeout(heroTimerRef.current);
         heroTimerRef.current = null;
       }
     };
@@ -1495,6 +1521,7 @@ export default function CatalogGrid({ variant = 'live' }: { variant?: 'live' | '
       setHeroAnimate(false);
       setHeroSlideOutgoing(null);
       setHeroSlide(1);
+      heroSlideRef.current = 1;
       startHeroTimer();
     }
     prevRealN.current = REAL_N;
@@ -1542,7 +1569,9 @@ export default function CatalogGrid({ variant = 'live' }: { variant?: 'live' | '
     if (REAL_N <= 0) return;
     setHeroSlideOutgoing(heroSlideRef.current);
     setHeroAnimate(true);
-    setHeroSlide(Math.max(0, Math.min(heroExtMaxIdx, idx)));
+    const target = Math.max(0, Math.min(heroExtMaxIdx, idx));
+    setHeroSlide(target);
+    heroSlideRef.current = target;
     startHeroTimer();
   };
 
@@ -1815,7 +1844,7 @@ export default function CatalogGrid({ variant = 'live' }: { variant?: 'live' | '
           style={{ height: HERO_SLIDER_HEIGHT_PX }}
           onMouseEnter={() => {
             isHoveredRef.current = true;
-            if (heroTimerRef.current) { clearInterval(heroTimerRef.current); heroTimerRef.current = null; }
+            if (heroTimerRef.current) { clearTimeout(heroTimerRef.current); heroTimerRef.current = null; }
           }}
           onMouseLeave={() => {
             isHoveredRef.current = false;
