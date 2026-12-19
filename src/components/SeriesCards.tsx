@@ -893,9 +893,9 @@ export function SeriesCards({
                 const strip = el?.parentElement;
                 if (el && strip && strip.scrollWidth > strip.clientWidth) strip.scrollLeft = el.offsetLeft - strip.offsetLeft;
               } : undefined}
-              className={`group/series relative ${active ? 'ring-2 ring-inset ring-[#001161]' : ''} snap-start shrink-0 ${compact ? 'w-[42%] min-w-[140px] sm:w-[30%] md:min-w-0' : 'w-[82%] sm:w-[60%]'} md:w-auto flex ${compact ? 'flex-col gap-1 md:flex-row md:items-stretch md:gap-4' : 'flex-col gap-0 md:flex-row md:items-stretch md:gap-4'} ${stacked ? 'xl:flex-col xl:gap-0' : ''} rounded-[20px] ${compact ? 'p-3 lg:p-3.5 min-h-[120px]' : 'p-4 lg:p-5 min-h-[190px] lg:min-h-[220px]'} transition-all duration-200 hover:shadow-[0_12px_32px_-12px_rgba(0,17,97,0.25)] hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#001161]/30 focus-visible:ring-offset-2`}
+              className={`group/series relative ${active ? 'ring-2 ring-inset ring-[#001161]' : ''} snap-start shrink-0 ${compact ? 'w-[42%] min-w-[140px] sm:w-[30%] md:min-w-0' : 'w-[40%] min-w-[136px] sm:w-[32%]'} md:w-auto flex ${compact ? 'flex-col gap-1 md:flex-row md:items-stretch md:gap-4' : 'flex-col gap-0 md:flex-row md:items-stretch md:gap-4'} ${stacked ? 'xl:flex-col xl:gap-0' : ''} rounded-[20px] ${compact ? 'p-3 lg:p-3.5 min-h-[120px]' : 'p-3 md:p-4 lg:p-5 min-h-[190px] lg:min-h-[220px]'} transition-all duration-200 hover:shadow-[0_12px_32px_-12px_rgba(0,17,97,0.25)] hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#001161]/30 focus-visible:ring-offset-2`}
             >
-              <div className={`relative shrink-0 self-center aspect-square ${compact ? 'w-[74%] max-w-[112px] md:w-[40%] md:max-w-[124px] md:mr-3' : 'w-[64%] max-w-[190px] mt-8 md:mt-0 md:w-[46%] md:max-w-[180px]'} ${stacked ? 'xl:w-full xl:max-w-[190px] xl:self-center xl:mt-9' : ''}`}>
+              <div className={`relative shrink-0 self-center aspect-square ${compact ? 'w-[74%] max-w-[112px] md:w-[40%] md:max-w-[124px] md:mr-3' : 'w-[80%] max-w-[190px] mt-9 md:mt-0 md:w-[46%] md:max-w-[180px]'} ${stacked ? 'xl:w-full xl:max-w-[190px] xl:self-center xl:mt-9' : ''}`}>
                 {s.digital && front && digVariant === 0 && digitalAnimation && (
                   /* Animace předmětu (jako v katalogu) na displeji tabletu. */
                   <div className="absolute inset-0 flex items-center justify-center">
@@ -955,10 +955,10 @@ export function SeriesCards({
               )}
               <div className={`flex min-w-0 flex-1 flex-col ${rowHasAbout ? 'pb-7' : ''}`}>
                 {/* Štítek nesmí přetéct z úzké karty: max. šířka sloupce, delší text se zalomí. */}
-                <span className={`self-start max-w-full rounded-[12px] bg-white px-2.5 ${compact ? '' : 'max-md:absolute max-md:top-4 max-md:left-4 max-md:z-10 max-md:max-w-[calc(100%-2rem)]'} ${stacked ? 'xl:absolute xl:top-4 xl:left-4 xl:z-10 xl:max-w-[calc(100%-2rem)]' : ''} py-1 text-[#001161]/70 font-['Fenomen_Sans',sans-serif] text-[11px] lg:text-[12px] font-bold leading-tight`}>
+                <span className={`self-start max-w-full rounded-[12px] bg-white px-2.5 ${compact ? '' : 'max-md:absolute max-md:top-3 max-md:left-3 max-md:z-10 max-md:max-w-[calc(100%-1.5rem)] max-md:px-2 max-md:text-[10px]'} ${stacked ? 'xl:absolute xl:top-4 xl:left-4 xl:z-10 xl:max-w-[calc(100%-2rem)]' : ''} py-1 text-[#001161]/70 font-['Fenomen_Sans',sans-serif] text-[11px] lg:text-[12px] font-bold leading-tight`}>
                   {s.label}
                 </span>
-                <h3 className={`${compact ? 'md:mt-auto pt-1.5 md:pt-2 pb-0.5 !text-[14px] md:!text-[15px]' : 'max-md:my-0 max-md:pt-4 max-md:pb-1 my-auto py-3'} ${stacked ? 'xl:my-0 xl:pt-5 xl:pb-1' : ''} text-[#001161] font-['Fenomen_Sans',sans-serif] font-semibold text-[16px] lg:text-[18px] leading-[1.1]`}>
+                <h3 className={`${compact ? 'md:mt-auto pt-1.5 md:pt-2 pb-0.5 !text-[14px] md:!text-[15px]' : 'max-md:my-0 max-md:pt-3 max-md:pb-1 max-md:!text-[14px] my-auto py-3'} ${stacked ? 'xl:my-0 xl:pt-5 xl:pb-1' : ''} text-[#001161] font-['Fenomen_Sans',sans-serif] font-semibold text-[16px] lg:text-[18px] leading-[1.1]`}>
                   {s.title}
                 </h3>
                 {compact && !s.rocnik && s.about ? (
@@ -980,7 +980,7 @@ export function SeriesCards({
                     </svg>
                   </span>
                 ) : (
-                  <p className={`text-[#001161]/70 font-['Fenomen_Sans',sans-serif] leading-snug ${compact ? 'text-[12px] lg:text-[12.5px]' : 'text-[13px] lg:text-[14px]'}`}>
+                  <p className={`text-[#001161]/70 font-['Fenomen_Sans',sans-serif] leading-snug ${compact ? 'text-[12px] lg:text-[12.5px]' : 'text-[12px] md:text-[13px] lg:text-[14px]'}`}>
                     {s.description}
                   </p>
                 )}
