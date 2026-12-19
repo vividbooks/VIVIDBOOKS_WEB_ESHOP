@@ -25,6 +25,8 @@ function HeroLeftVideo({
   alt,
   active,
   fill = false,
+  bleed = false,
+  bg,
 }: {
   webm: string;
   mp4?: string;
@@ -33,6 +35,12 @@ function HeroLeftVideo({
   active: boolean;
   /** Úzký viewport: video vyplní celou spodní zónu (bez rámečku), jako obrázek. */
   fill?: boolean;
+  /**
+   * `heroVideoFit: 'bleed'`: video přes celou plochu sloupce bez ořezu (object-contain) na pozadí `bg`;
+   * když je sloupec vyšší než 16∶9, horní a dolní hrana videa se do pozadí rozplyne maskou.
+   */
+  bleed?: boolean;
+  bg?: string;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [reduceMotion, setReduceMotion] = useState(
@@ -57,7 +65,9 @@ function HeroLeftVideo({
   }, [active, reduceMotion]);
 
   const media = reduceMotion || !webm ? (
-    poster ? <img src={poster} alt={alt} className="absolute inset-0 size-full object-cover" decoding="async" /> : null
+    poster ? (
+      <img src={poster} alt={alt} className={`absolute inset-0 size-full ${bleed ? 'object-contain' : 'object-cover'}`} decoding="async" />
+    ) : null
   ) : (
     <video
       ref={videoRef}
@@ -68,21 +78,28 @@ function HeroLeftVideo({
       preload={active ? 'auto' : 'metadata'}
       poster={poster || undefined}
       aria-label={alt}
-      className="absolute inset-0 size-full object-cover"
+      className={`absolute inset-0 size-full ${bleed ? 'object-contain' : 'object-cover'}`}
     >
       <source src={webm} type="video/webm" />
       {mp4 ? <source src={mp4} type="video/mp4" /> : null}
     </video>
   );
 
+  if (bleed) return <HeroVideoBleed bg={bg}>{media}</HeroVideoBleed>;
   if (fill) return <div className="absolute inset-0">{media}</div>;
   return <HeroVideoFrame16x9>{media}</HeroVideoFrame16x9>;
 }
 
-/** Největší rámeček 16∶9, který se vejde do sloupce (měřeno ResizeObserverem, ne kontejnerovým dotazem — ten by přebil @container slidu). */
-function HeroVideoFrame16x9({ children }: { children: React.ReactNode }) {
+const HERO_VIDEO_BLEED_MASK_V = 'linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent)';
+const HERO_VIDEO_BLEED_MASK_H = 'linear-gradient(to right, transparent, #000 10%, #000 90%, transparent)';
+
+/**
+ * Video přes celý sloupec bez ořezu. Když kolem videa vzniknou pruhy pozadí (sloupec vyšší nebo širší než 16∶9),
+ * hrany videa na té straně se do pozadí rozplynou maskou, ať není vidět předěl.
+ */
+function HeroVideoBleed({ bg, children }: { bg?: string; children: React.ReactNode }) {
   const boxRef = useRef<HTMLDivElement>(null);
-  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  const [bands, setBands] = useState<'none' | 'v' | 'h'>('none');
   useLayoutEffect(() => {
     const el = boxRef.current;
     if (!el) return;
@@ -90,8 +107,9 @@ function HeroVideoFrame16x9({ children }: { children: React.ReactNode }) {
       const W = el.clientWidth;
       const H = el.clientHeight;
       if (!W || !H) return;
-      const w = Math.min(W, (H * 16) / 9);
-      setSize((prev) => (prev && Math.abs(prev.w - w) < 0.5 ? prev : { w, h: (w * 9) / 16 }));
+      /* pruhy aspoň 4 % rozměru → rozplynout */
+      const r = W / H;
+      setBands(r < (16 / 9) * 0.92 ? 'v' : r > (16 / 9) / 0.92 ? 'h' : 'none');
     };
     measure();
     if (typeof ResizeObserver === 'undefined') return;
@@ -99,22 +117,31 @@ function HeroVideoFrame16x9({ children }: { children: React.ReactNode }) {
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  const radius = size ? Math.max(12, Math.min(22, Math.round(size.w * 0.04))) : 18;
+  const mask = bands === 'v' ? HERO_VIDEO_BLEED_MASK_V : bands === 'h' ? HERO_VIDEO_BLEED_MASK_H : undefined;
   return (
-    <div ref={boxRef} className="absolute inset-0 flex items-center justify-center">
-      <div
-        className="relative overflow-hidden"
-        style={
-          size
-            ? { width: size.w, height: size.h, borderRadius: radius }
-            : { width: '100%', aspectRatio: '16 / 9', maxHeight: '100%', borderRadius: radius }
-        }
-      >
-        {children}
-      </div>
+    <div ref={boxRef} className="absolute inset-0" style={{ background: bg || '#E8E2D6' }}>
+      {mask ? (
+        <div className="absolute inset-0 flex items-center justify-center">
+          {/* maska na skutečném obdélníku videa (16∶9 uvnitř sloupce), ne na celém sloupci */}
+          <div
+            className="relative"
+            style={{
+              aspectRatio: '16 / 9',
+              ...(bands === 'v' ? { width: '100%' } : { height: '100%' }),
+              WebkitMaskImage: mask,
+              maskImage: mask,
+            }}
+          >
+            {children}
+          </div>
+        </div>
+      ) : (
+        <div className="absolute inset-0">{children}</div>
+      )}
     </div>
   );
 }
+
 import { useNavigate, useLocation } from 'react-router';
 import { motion } from 'motion/react';
 import { Download } from 'lucide-react';
@@ -1335,6 +1362,8 @@ export default function CatalogGrid({ variant = 'live' }: { variant?: 'live' | '
         heroLive: typeof s.heroLive === 'string' ? s.heroLive.trim() : '',
         heroVideo: typeof s.heroVideo === 'string' ? s.heroVideo.trim() : '',
         heroVideoMp4: typeof s.heroVideoMp4 === 'string' ? s.heroVideoMp4.trim() : '',
+        heroVideoFit: s.heroVideoFit === 'bleed' ? ('bleed' as const) : ('frame' as const),
+        imageBg: typeof s.imageBg === 'string' ? s.imageBg.trim() : '',
         heroBadgeFilled: s.heroBadgeFilled === true || s.heroBadgeFilled === 'true',
         imageEdgeToEdge: Boolean(s.imageEdgeToEdge),
         imageColumnPercent: clampHeroImageColumnPercent(s.imageColumnPercent),
@@ -1820,10 +1849,15 @@ export default function CatalogGrid({ variant = 'live' }: { variant?: 'live' | '
               const heroVideoMp4Src: string = typeof (slideView as any).heroVideoMp4 === 'string' ? (slideView as any).heroVideoMp4 : '';
               const leftImageHasVideo = slideView.layout === 'left-image' && !heroFanCovers.length && Boolean(heroVideoSrc);
               const leftImageHasVisual = Boolean((slideView as any).image) || heroFanCovers.length > 0 || leftImageHasVideo;
+              const leftVideoBleed = leftImageHasVideo && (slideView as any).heroVideoFit === 'bleed';
+              const heroImageBg: string | undefined =
+                typeof (slideView as any).imageBg === 'string' && (slideView as any).imageBg.trim()
+                  ? (slideView as any).imageBg.trim()
+                  : undefined;
               const leftImageBleed =
                 slideView.layout === 'left-image' &&
                 leftImageHasVisual &&
-                !!(slideView as any).imageEdgeToEdge;
+                (!!(slideView as any).imageEdgeToEdge || leftVideoBleed);
               const leftImageWithPhoto =
                 slideView.layout === 'left-image' && leftImageHasVisual;
               const heroBackdrop = (slideView as any).heroBackdrop as PaperVariant | undefined;
@@ -1880,6 +1914,9 @@ export default function CatalogGrid({ variant = 'live' }: { variant?: 'live' | '
                 } ${heroPeekSideCard ? 'cursor-default' : 'cursor-pointer'} ${isLight ? 'text-white' : 'text-[#001161]'} ${
                   heroFullImageLayout || apklikaceVideoLayout
                     ? 'p-0'
+                    : leftVideoBleed
+                      ? /* Video přes celou plochu (T-658): žádný padding slidu, sloupce přesně podle imageColumnPercent. */
+                        '@max-[767px]:px-0 @max-[767px]:pt-6 @max-[767px]:pb-0 @min-[768px]:p-0'
                     : leftImageBleed
                       ? /* Bleed desktop: pl-8; na ÃºzkÃ©m viewportu Å¾Ã¡dnÃ½ horizontÃ¡lnÃ­ padding â€” jinak â€žÄervenÃ½ pruhâ€œ vlevo u fotky. */
                         '@max-[767px]:px-0 @max-[767px]:pt-6 @max-[767px]:pb-0 @min-[768px]:py-0 @min-[768px]:pl-8 @min-[768px]:pr-0'
@@ -2334,7 +2371,7 @@ export default function CatalogGrid({ variant = 'live' }: { variant?: 'live' | '
                         {heroFanCovers.length ? (
                           <HeroRotatingFan covers={heroFanCovers} compact active={idx === heroSlide} priority={heroSlideImagePriority} />
                         ) : leftImageHasVideo ? (
-                          <HeroLeftVideo webm={heroVideoSrc} mp4={heroVideoMp4Src} poster={slideView.image} alt={slideView.title} active={idx === heroSlide} fill />
+                          <HeroLeftVideo webm={heroVideoSrc} mp4={heroVideoMp4Src} poster={slideView.image} alt={slideView.title} active={idx === heroSlide} fill={!leftVideoBleed} bleed={leftVideoBleed} bg={heroImageBg} />
                         ) : !(slideView as any).heroLive ? (
                           <img
                             src={slideView.image}
@@ -2371,7 +2408,7 @@ export default function CatalogGrid({ variant = 'live' }: { variant?: 'live' | '
                       style={{ gridTemplateColumns: `minmax(0, 1fr) ${leftImageColPct}%` }}
                     >
                       <div
-                        className={`flex min-w-0 shrink-0 flex-col justify-center px-5 pt-3 pb-1 @min-[720px]:min-h-0 @min-[720px]:overflow-hidden @min-[720px]:basis-auto @min-[720px]:px-6 @min-[720px]:pl-4 @min-[720px]:pr-6 ${leftImageBleed ? '@min-[720px]:py-8' : '@min-[720px]:pb-3'}`}
+                        className={`flex min-w-0 shrink-0 flex-col justify-center px-5 pt-3 pb-1 @min-[720px]:min-h-0 @min-[720px]:overflow-hidden @min-[720px]:basis-auto @min-[720px]:px-6 @min-[720px]:pl-4 @min-[720px]:pr-6 ${leftImageBleed ? '@min-[720px]:py-8' : '@min-[720px]:pb-3'} ${leftVideoBleed ? '@min-[768px]:pl-12 @min-[768px]:pr-8' : ''}`}
                         style={textWrapStyle}
                       >
                         <CmsHeroOrderedBlocks
@@ -2395,7 +2432,7 @@ export default function CatalogGrid({ variant = 'live' }: { variant?: 'live' | '
                         {heroFanCovers.length ? (
                           <HeroRotatingFan covers={heroFanCovers} active={idx === heroSlide} priority={heroSlideImagePriority} />
                         ) : leftImageHasVideo ? (
-                          <HeroLeftVideo webm={heroVideoSrc} mp4={heroVideoMp4Src} poster={slideView.image} alt={slideView.title} active={idx === heroSlide} />
+                          <HeroLeftVideo webm={heroVideoSrc} mp4={heroVideoMp4Src} poster={slideView.image} alt={slideView.title} active={idx === heroSlide} bleed={leftVideoBleed} bg={heroImageBg} />
                         ) : !(slideView as any).heroLive ? (
                           <img
                             src={slideView.image}
