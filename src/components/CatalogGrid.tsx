@@ -94,7 +94,8 @@ function HeroLeftVideo({
   );
 
   if (bleed) return <HeroVideoBleed bg={bg}>{media}</HeroVideoBleed>;
-  if (fill || cover) return <div className="absolute inset-0" style={bg ? { background: bg } : undefined}>{media}</div>;
+  if (cover) return <HeroVideoCover>{media}</HeroVideoCover>;
+  if (fill) return <div className="absolute inset-0">{media}</div>;
   return <HeroVideoFrame16x9>{media}</HeroVideoFrame16x9>;
 }
 
@@ -135,6 +136,44 @@ function HeroVideoFrame16x9({ children }: { children: React.ReactNode }) {
   );
 }
 
+
+/** Nejširší poměr boxu u `heroVideoFit: 'cover'`; čtvercové video se tak ořízne nahoře a dole nejvýš o ~17 %. */
+const HERO_VIDEO_COVER_MAX_RATIO = 1.2;
+
+/**
+ * `heroVideoFit: 'cover'` (čtvercové video): box vyplní celou výšku sloupce, šířku omezí na HERO_VIDEO_COVER_MAX_RATIO × výška,
+ * ať široký sloupec (velký monitor, tablet) video neořízne na pruh. Zbytek sloupce má barvu slidu.
+ * Vedle textu (grid) se box drží pravého okraje, pod textem (úzký displej) je uprostřed.
+ */
+function HeroVideoCover({ children }: { children: React.ReactNode }) {
+  const boxRef = useRef<HTMLDivElement>(null);
+  const [box, setBox] = useState<{ w: number; end: boolean } | null>(null);
+  useLayoutEffect(() => {
+    const el = boxRef.current;
+    if (!el) return;
+    const measure = () => {
+      const W = el.clientWidth;
+      const H = el.clientHeight;
+      if (!W || !H) return;
+      const w = Math.min(W, Math.round(H * HERO_VIDEO_COVER_MAX_RATIO));
+      const grand = el.parentElement?.parentElement;
+      const end = !!grand && getComputedStyle(grand).display === 'grid';
+      setBox((prev) => (prev && prev.w === w && prev.end === end ? prev : { w, end }));
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return (
+    <div ref={boxRef} className={`absolute inset-0 flex ${box?.end ? 'justify-end' : 'justify-center'}`}>
+      <div className="relative h-full overflow-hidden" style={{ width: box ? box.w : '100%' }}>
+        {children}
+      </div>
+    </div>
+  );
+}
 
 /** Výchozí délka zobrazení slidu v hero slideru. */
 const HERO_SLIDE_DEFAULT_MS = 4500;
@@ -2447,7 +2486,7 @@ export default function CatalogGrid({ variant = 'live' }: { variant?: 'live' | '
                         {heroFanCovers.length ? (
                           <HeroRotatingFan covers={heroFanCovers} compact active={idx === heroSlide} priority={heroSlideImagePriority} />
                         ) : leftImageHasVideo ? (
-                          <HeroLeftVideo webm={heroVideoSrc} mp4={heroVideoMp4Src} poster={slideView.image} alt={slideView.title} active={idx === heroSlide} once={Boolean((slideView as any).heroSlideSeconds)} fill={!leftVideoEdge} bleed={leftVideoEdge} bg={heroImageBg} />
+                          <HeroLeftVideo webm={heroVideoSrc} mp4={heroVideoMp4Src} poster={slideView.image} alt={slideView.title} active={idx === heroSlide} once={Boolean((slideView as any).heroSlideSeconds)} fill={!leftVideoEdge} bleed={leftVideoBleed} cover={leftVideoCover} bg={heroImageBg} />
                         ) : !(slideView as any).heroLive ? (
                           <img
                             src={slideView.image}
