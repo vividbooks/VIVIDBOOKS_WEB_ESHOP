@@ -24,6 +24,7 @@ function HeroLeftVideo({
   poster,
   alt,
   active,
+  once = false,
   fill = false,
   bleed = false,
   bg,
@@ -33,6 +34,8 @@ function HeroLeftVideo({
   poster: string;
   alt: string;
   active: boolean;
+  /** Slide má vlastní délku (heroSlideSeconds): video se přehraje jednou a zůstane stát na posledním záběru. */
+  once?: boolean;
   /** Úzký viewport: video vyplní celou spodní zónu (bez rámečku), jako obrázek. */
   fill?: boolean;
   /**
@@ -74,7 +77,7 @@ function HeroLeftVideo({
     <video
       ref={videoRef}
       autoPlay={active}
-      loop
+      loop={!once}
       muted
       playsInline
       preload={active ? 'auto' : 'metadata'}
@@ -2400,7 +2403,7 @@ export default function CatalogGrid({ variant = 'live' }: { variant?: 'live' | '
                         {heroFanCovers.length ? (
                           <HeroRotatingFan covers={heroFanCovers} compact active={idx === heroSlide} priority={heroSlideImagePriority} />
                         ) : leftImageHasVideo ? (
-                          <HeroLeftVideo webm={heroVideoSrc} mp4={heroVideoMp4Src} poster={slideView.image} alt={slideView.title} active={idx === heroSlide} fill={!leftVideoBleed} bleed={leftVideoBleed} bg={heroImageBg} />
+                          <HeroLeftVideo webm={heroVideoSrc} mp4={heroVideoMp4Src} poster={slideView.image} alt={slideView.title} active={idx === heroSlide} once={Boolean((slideView as any).heroSlideSeconds)} fill={!leftVideoBleed} bleed={leftVideoBleed} bg={heroImageBg} />
                         ) : !(slideView as any).heroLive ? (
                           <img
                             src={slideView.image}
@@ -2461,7 +2464,7 @@ export default function CatalogGrid({ variant = 'live' }: { variant?: 'live' | '
                         {heroFanCovers.length ? (
                           <HeroRotatingFan covers={heroFanCovers} active={idx === heroSlide} priority={heroSlideImagePriority} />
                         ) : leftImageHasVideo ? (
-                          <HeroLeftVideo webm={heroVideoSrc} mp4={heroVideoMp4Src} poster={slideView.image} alt={slideView.title} active={idx === heroSlide} bleed={leftVideoBleed} bg={heroImageBg} />
+                          <HeroLeftVideo webm={heroVideoSrc} mp4={heroVideoMp4Src} poster={slideView.image} alt={slideView.title} active={idx === heroSlide} once={Boolean((slideView as any).heroSlideSeconds)} bleed={leftVideoBleed} bg={heroImageBg} />
                         ) : !(slideView as any).heroLive ? (
                           <img
                             src={slideView.image}
